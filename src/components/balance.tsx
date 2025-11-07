@@ -36,7 +36,9 @@ export default function Balance() {
           </tr>
           <tr>
             <td>추정예수금</td>
-            <td>{`${formatAmount(evaluationBalence?.prsm_dpst_aset_amt)}원`}</td>
+            <td>{`${formatAmount(
+              evaluationBalence?.prsm_dpst_aset_amt
+            )}원`}</td>
           </tr>
         </tbody>
       </table>
