@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { kiwoomFetcher } from "@/lib/util/kiwoom-fetcher";
+import { kiwoomFetcher } from "@/lib/kiwoom/fetcher";
 import { AccountEval } from "@/lib/type/account-eval";
 
 // 계좌 평가잔고 내역요청 (kt00018)
