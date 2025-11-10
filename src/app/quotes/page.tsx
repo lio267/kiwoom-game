@@ -3,7 +3,7 @@
 import { useEffect, useMemo } from "react";
 import LiveChart from "@/components/LiveChart";
 import { wsClient } from "@/lib/kiwoom/wsClient";
-import { ensureAccessToken } from "@/lib/kiwoom/fetcher";
+import { ensureKiwoomAccessToken } from "@/hooks/useKiwoomToken";
 import { usePriceStore } from "@/lib/store/priceStore";
 
 const STATUS_LABELS = {
@@ -20,7 +20,7 @@ export default function QuotesPage() {
 
     const bootstrap = async () => {
       try {
-        await ensureAccessToken();
+        await ensureKiwoomAccessToken();
       } catch (error) {
         console.error("[QuotesPage] 토큰 확보 실패", error);
       }

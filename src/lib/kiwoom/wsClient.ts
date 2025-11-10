@@ -1,6 +1,6 @@
 "use client";
 
-import { ensureAccessToken } from "@/lib/kiwoom/fetcher";
+import { ensureKiwoomAccessToken } from "@/hooks/useKiwoomToken";
 import { getAccessToken } from "@/lib/kiwoom/token";
 import { usePriceStore } from "@/lib/store/priceStore";
 
@@ -151,7 +151,7 @@ class KiwoomWsClient {
       return stored;
     }
 
-    return ensureAccessToken();
+    return ensureKiwoomAccessToken();
   }
 
   private scheduleReconnect() {

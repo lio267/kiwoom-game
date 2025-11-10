@@ -1,6 +1,7 @@
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import ReactQueryProvider from "@/lib/provider/react-query-provider";
+import TokenProvider from "@/lib/provider/token-provider";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -11,8 +12,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata = {
-  title: "My App",
-  description: "Next.js app with React Query",
+  title: "Kiwoom Stock Viewer",
+  description: "Kiwoom REST + WebSocket stock viewer",
 };
 
 export default function RootLayout({
@@ -22,8 +23,12 @@ export default function RootLayout({
 }) {
   return (
     <html lang="ko">
-      <body className={`${geistSans.variable} ${geistMono.variable}`}>
-        <ReactQueryProvider>{children}</ReactQueryProvider>
+      <body
+        className={`${geistSans.variable} ${geistMono.variable} bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-50`}
+      >
+        <ReactQueryProvider>
+          <TokenProvider>{children}</TokenProvider>
+        </ReactQueryProvider>
       </body>
     </html>
   );

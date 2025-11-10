@@ -1,69 +1,94 @@
-import Image from "next/image";
-import Balance from "@/components/balance";
+"use client";
 
-export default function Home() {
+import { useEffect, useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { CandleChart } from "@/components/Chart";
+import { StockHeader } from "@/components/StockHeader";
+import { StockSearch } from "@/components/StockSearch";
+import { TimeSelector } from "@/components/TimeSelector";
+import { useCandleQuery } from "@/hooks/useCandleQuery";
+import { getStockSnapshot } from "@/lib/kiwoom-rest";
+import { useStockStore } from "@/store/useStockStore";
+import { useKiwoomToken } from "@/hooks/useKiwoomToken";
+
+export default function HomePage() {
+  const { token, loading: tokenLoading } = useKiwoomToken();
+  const queriesEnabled = Boolean(token) && !tokenLoading;
+  const [chartEnabled, setChartEnabled] = useState(false);
+  const [snapshotEnabled, setSnapshotEnabled] = useState(false);
+  const code = useStockStore((state) => state.selectedCode);
+  const name = useStockStore((state) => state.selectedName);
+  const timeframe = useStockStore((state) => state.timeframe);
+  const setTimeframe = useStockStore((state) => state.setTimeframe);
+
+  useEffect(() => {
+    if (!queriesEnabled) {
+      return;
+    }
+    const chartTimer = setTimeout(() => setChartEnabled(true), 200);
+    const snapshotTimer = setTimeout(() => setSnapshotEnabled(true), 800);
+
+    return () => {
+      clearTimeout(chartTimer);
+      clearTimeout(snapshotTimer);
+      setChartEnabled(false);
+      setSnapshotEnabled(false);
+    };
+  }, [queriesEnabled]);
+
+  const { data: candles = [], isLoading: candleLoading } = useCandleQuery({
+    code,
+    timeframe,
+    enabled: chartEnabled,
+  });
+
+  const { data: snapshot } = useQuery({
+    queryKey: ["snapshot", code],
+    queryFn: () => getStockSnapshot(code),
+    enabled: Boolean(code) && snapshotEnabled,
+    refetchInterval: snapshotEnabled ? 120_000 : false,
+    refetchOnWindowFocus: false,
+    retry: 2,
+    retryDelay: (attempt) => Math.min(15_000, 5_000 * (attempt + 1)),
+  });
+
+  const volume = useMemo(() => {
+    if (snapshot) {
+      return snapshot.volume;
+    }
+    const last = candles.at(-1);
+    return last?.volume ?? 0;
+  }, [snapshot, candles]);
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between bg-white py-32 px-16 dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <section className="w-full">
-          <Balance />
-        </section>
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <main className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-10">
+      <StockSearch />
+      <StockHeader
+        code={code}
+        name={name}
+        basePrice={snapshot?.currentPrice ?? candles.at(-1)?.close}
+        previousClose={snapshot?.previousClose ?? candles.at(-2)?.close}
+        volume={volume}
+      />
+      <section className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+        <div className="mb-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">
+            봉차트
+          </h2>
+          <TimeSelector value={timeframe} onChange={setTimeframe} />
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/8 px-5 transition-colors hover:border-transparent hover:bg-black/4 dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+        {tokenLoading ? (
+          <div className="flex h-80 items-center justify-center text-sm text-zinc-500">
+            토큰을 준비 중입니다...
+          </div>
+        ) : candleLoading || !chartEnabled ? (
+          <div className="flex h-80 items-center justify-center text-sm text-zinc-500">
+            차트 데이터를 불러오는 중입니다...
+          </div>
+        ) : (
+          <CandleChart data={candles} />
+        )}
+      </section>
+    </main>
   );
 }

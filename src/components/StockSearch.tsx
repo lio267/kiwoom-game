@@ -1,0 +1,116 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
+import { getStockList } from "@/lib/kiwoom-rest";
+import { StockItem } from "@/lib/type/stock";
+import { useStockStore } from "@/store/useStockStore";
+import { useKiwoomToken } from "@/hooks/useKiwoomToken";
+
+const MAX_RESULTS = 8;
+
+export function StockSearch() {
+  const router = useRouter();
+  const { token, loading: tokenLoading } = useKiwoomToken();
+  const [hydrated, setHydrated] = useState(false);
+  const setStocks = useStockStore((state) => state.setStocks);
+  const stocks = useStockStore((state) => state.stocks);
+  const setSelected = useStockStore((state) => state.setSelected);
+  const selectedCode = useStockStore((state) => state.selectedCode);
+  const [keyword, setKeyword] = useState("");
+
+  useEffect(() => {
+    // Hydration 이후에만 실제 UI를 표시하기 위한 플래그
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setHydrated(true);
+  }, []);
+
+  useQuery({
+    queryKey: ["stock-list"],
+    queryFn: getStockList,
+    enabled: Boolean(token) && hydrated,
+    staleTime: 1000 * 60 * 60,
+    refetchOnWindowFocus: false,
+    retry: 2,
+    retryDelay: (attempt) => Math.min(15_000, 5_000 * (attempt + 1)),
+    onSuccess: (data) => {
+      setStocks(data);
+    },
+  });
+
+  const filtered = useMemo(() => {
+    if (!keyword.trim()) {
+      return stocks.slice(0, MAX_RESULTS);
+    }
+
+    const lower = keyword.toLowerCase();
+    return stocks
+      .filter(
+        (item) =>
+          item.code.toLowerCase().includes(lower) ||
+          item.name.toLowerCase().includes(lower)
+      )
+      .slice(0, MAX_RESULTS);
+  }, [keyword, stocks]);
+
+  const handleSelect = (item: StockItem) => {
+    setSelected(item);
+    router.push(`/stock/${item.code}`);
+  };
+
+  if (!hydrated) {
+    return (
+      <div className="space-y-3">
+        <div className="h-10 w-full rounded-xl bg-zinc-100 dark:bg-zinc-800" />
+        <div className="grid gap-2 sm:grid-cols-2">
+          {Array.from({ length: MAX_RESULTS }).map((_, index) => (
+            <div
+              key={index}
+              className="h-12 rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900"
+            />
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-3">
+      <input
+        type="text"
+        value={keyword}
+        onChange={(event) => setKeyword(event.target.value)}
+        placeholder="종목명 또는 코드를 검색하세요"
+        className="w-full rounded-xl border border-zinc-200 px-4 py-2 text-sm focus:border-zinc-900 focus:outline-none dark:border-zinc-700 dark:bg-zinc-900"
+      />
+      <ul className="grid gap-2 sm:grid-cols-2">
+        {tokenLoading && (
+          <li className="text-sm text-zinc-500">토큰을 준비 중입니다...</li>
+        )}
+        {filtered.map((item) => {
+          const isActive = item.code === selectedCode;
+          return (
+            <li key={item.code}>
+              <button
+                type="button"
+                onClick={() => handleSelect(item)}
+                className={`flex w-full items-center justify-between rounded-xl border px-3 py-2 text-left text-sm transition ${
+                  isActive
+                    ? "border-zinc-900 bg-zinc-900 text-white dark:border-white dark:bg-white dark:text-zinc-900"
+                    : "border-zinc-200 hover:border-zinc-400 dark:border-zinc-700 dark:hover:border-zinc-500"
+                }`}
+              >
+                <span>{item.name}</span>
+                <span className="text-xs text-zinc-500">{item.code}</span>
+              </button>
+            </li>
+          );
+        })}
+        {filtered.length === 0 && !tokenLoading && (
+          <li className="text-sm text-zinc-500">검색 결과가 없습니다.</li>
+        )}
+      </ul>
+    </div>
+  );
+}
