@@ -2,20 +2,16 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { CandleChart } from "@/components/Chart";
 import { StockHeader } from "@/components/StockHeader";
 import { StockSearch } from "@/components/StockSearch";
 import { TimeSelector } from "@/components/TimeSelector";
-import { DailyCandleChart } from "@/components/chart/DailyCandleChart";
-import { WeeklyCandleChart } from "@/components/chart/WeeklyCandleChart";
-import { MonthlyCandleChart } from "@/components/chart/MonthlyCandleChart";
-import { YearlyCandleChart } from "@/components/chart/YearlyCandleChart";
-import { MinuteCandleChart } from "@/components/chart/MinuteCandleChart";
-import { useCandleQuery } from "@/hooks/useCandleQuery";
+import { UnifiedCandleChart } from "@/components/chart/UnifiedCandleChart";
+import { useCandleData } from "@/hooks/useCandleData";
 import { getStockSnapshot } from "@/lib/kiwoom-rest";
 import { useStockStore } from "@/store/useStockStore";
 import { useKiwoomToken } from "@/hooks/useKiwoomToken";
 import { useHydrated } from "@/hooks/useHydrated";
+import type { ChartTimeframe } from "@/types/chart";
 
 export default function HomePage() {
   const { token, loading: tokenLoading } = useKiwoomToken();
@@ -25,7 +21,8 @@ export default function HomePage() {
   const [snapshotEnabled, setSnapshotEnabled] = useState(false);
   const code = useStockStore((state) => state.selectedCode);
   const name = useStockStore((state) => state.selectedName);
-  const timeframe = useStockStore((state) => state.timeframe);
+  const timeframe = useStockStore((state) => state.timeframe as ChartTimeframe);
+  const minuteScope = useStockStore((state) => state.minuteScope);
   const setTimeframe = useStockStore((state) => state.setTimeframe);
 
   useEffect(() => {
@@ -43,9 +40,10 @@ export default function HomePage() {
     };
   }, [queriesEnabled]);
 
-  const { data: candles = [], isLoading: candleLoading } = useCandleQuery({
-    code,
+  const { data: candles = [] } = useCandleData({
+    stockCode: code,
     timeframe,
+    minuteScope,
     enabled: chartEnabled,
   });
 
@@ -68,13 +66,7 @@ export default function HomePage() {
   }, [snapshot, candles]);
 
   const tokenPending = !hydrated || tokenLoading;
-  const isDailyView = timeframe === "DAY";
-  const isWeeklyView = timeframe === "WEEK";
-  const isMonthlyView = timeframe === "MONTH";
-  const isYearlyView = timeframe === "YEAR";
-  const isMinuteView = timeframe === "MINUTE";
   const chartReady = chartEnabled && queriesEnabled;
-  const chartPending = !tokenPending && (!chartReady || candleLoading);
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-10">
@@ -97,22 +89,13 @@ export default function HomePage() {
           <div className="flex h-80 items-center justify-center text-sm text-zinc-500">
             토큰을 준비 중입니다...
           </div>
-        ) : isDailyView ? (
-          <DailyCandleChart stockCode={code} enabled={chartReady} />
-        ) : isWeeklyView ? (
-          <WeeklyCandleChart stockCode={code} enabled={chartReady} />
-        ) : isMonthlyView ? (
-          <MonthlyCandleChart stockCode={code} enabled={chartReady} />
-        ) : isYearlyView ? (
-          <YearlyCandleChart stockCode={code} enabled={chartReady} />
-        ) : isMinuteView ? (
-          <MinuteCandleChart stockCode={code} enabled={chartReady} />
-        ) : chartPending ? (
-          <div className="flex h-80 items-center justify-center text-sm text-zinc-500">
-            차트 데이터를 불러오는 중입니다...
-          </div>
         ) : (
-          <CandleChart data={candles} />
+          <UnifiedCandleChart
+            stockCode={code}
+            timeframe={timeframe}
+            minuteScope={minuteScope}
+            enabled={chartReady}
+          />
         )}
       </section>
     </main>

@@ -4,6 +4,7 @@ import {
   DEFAULT_STOCK_NAME,
 } from "@/lib/constants/kiwoom";
 import { StockItem, Timeframe } from "@/lib/type/stock";
+import type { MinuteScope } from "@/types/chart";
 
 export type ConnectionStatus = "disconnected" | "connecting" | "connected";
 
@@ -16,9 +17,11 @@ interface StockState {
   realtimePrice: number | null;
   realtimeVolume: number | null;
   realtimeTime?: string;
+  minuteScope: MinuteScope;
   setSelected: (stock: StockItem) => void;
   setStocks: (list: StockItem[]) => void;
   setTimeframe: (timeframe: Timeframe) => void;
+  setMinuteScope: (scope: MinuteScope) => void;
   setConnectionStatus: (status: ConnectionStatus) => void;
   updateRealtime: (payload: {
     price?: number;
@@ -36,6 +39,7 @@ export const useStockStore = create<StockState>((set) => ({
   realtimePrice: null,
   realtimeVolume: null,
   realtimeTime: undefined,
+  minuteScope: "1",
   setSelected: (stock) =>
     set({
       selectedCode: stock.code,
@@ -45,6 +49,7 @@ export const useStockStore = create<StockState>((set) => ({
     }),
   setStocks: (list) => set({ stocks: list }),
   setTimeframe: (timeframe) => set({ timeframe }),
+  setMinuteScope: (scope) => set({ minuteScope: scope }),
   setConnectionStatus: (status) => set({ connectionStatus: status }),
   updateRealtime: ({ price, volume, time }) =>
     set((state) => ({
