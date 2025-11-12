@@ -14,8 +14,10 @@ import {
 import { useCandleData } from "@/hooks/useCandleData";
 import {
   buildIndexTicks,
+  buildYearMarkers,
   formatXAxisLabel,
-  sortCandlesAscending,
+  getVisibleCandles,
+  maxTicksByTimeframe,
 } from "@/lib/kiwoom/chart";
 import type { ChartTimeframe, MinuteScope } from "@/types/chart";
 
@@ -25,14 +27,6 @@ interface UnifiedCandleChartProps {
   minuteScope?: MinuteScope;
   enabled?: boolean;
 }
-
-const MAX_TICKS: Record<ChartTimeframe, number> = {
-  YEAR: 8,
-  MONTH: 10,
-  WEEK: 10,
-  DAY: 10,
-  MINUTE: 12,
-};
 
 export function UnifiedCandleChart({
   stockCode,
@@ -47,19 +41,66 @@ export function UnifiedCandleChart({
     enabled,
   });
 
-  const chartData = useMemo(() => {
+  const visibleCandles = useMemo(() => {
     if (!data || data.length === 0) {
       return [];
     }
-    const sorted = sortCandlesAscending(data);
-    return sorted.map((candle, idx) => ({
+    return getVisibleCandles(data, timeframe);
+  }, [data, timeframe]);
+
+  const chartData = useMemo(() => {
+    return visibleCandles.map((candle, idx) => ({
       ...candle,
       idx,
     }));
-  }, [data]);
+  }, [visibleCandles]);
 
-  const maxTicks = MAX_TICKS[timeframe];
+  const yearMarkers = useMemo(() => {
+    if (timeframe !== "MONTH" || visibleCandles.length === 0) {
+      return [];
+    }
+    return buildYearMarkers(visibleCandles);
+  }, [visibleCandles, timeframe]);
+
+  const maxTicks = maxTicksByTimeframe[timeframe];
   const ticks = buildIndexTicks(chartData.length, maxTicks);
+  const priceMeta = useMemo(() => {
+    if (chartData.length === 0 || timeframe !== "MINUTE") {
+      return {
+        domain: ["dataMin", "dataMax"] as ["dataMin", "dataMax"],
+        stats: null as null | {
+          min: number;
+          max: number;
+          gap: number;
+          padding: number;
+        },
+      };
+    }
+
+    const closes = chartData.map((c) => c.close);
+    const minPrice = Math.min(...closes);
+    const maxPrice = Math.max(...closes);
+    const spread = Math.max(1, maxPrice - minPrice || minPrice * 0.01 || 1);
+    const padding = spread * 0.1;
+    const domain = [minPrice - padding, maxPrice + padding] as [number, number];
+
+    return {
+      domain,
+      stats: {
+        min: minPrice,
+        max: maxPrice,
+        gap: spread,
+        padding,
+      },
+    };
+  }, [chartData, timeframe]);
+
+  if (process.env.NODE_ENV !== "production" && timeframe === "MINUTE") {
+    console.debug("[DEBUG MINUTE DATA]", chartData.map((c) => ({ date: c.date, close: c.close })).slice(-20));
+    if (priceMeta.stats) {
+      console.debug("[DEBUG MINUTE DOMAIN]", priceMeta.stats);
+    }
+  }
 
   const loading = isLoading || isFetching || !enabled;
 
@@ -110,7 +151,8 @@ export function UnifiedCandleChart({
             width={64}
             axisLine={false}
             tickLine={false}
-            domain={["dataMin", "dataMax"]}
+            domain={priceMeta.domain}
+            tickCount={5}
           />
           <Tooltip
             formatter={(value, name) => {
@@ -128,6 +170,36 @@ export function UnifiedCandleChart({
               return candle?.date ?? "";
             }}
           />
+          {timeframe === "MONTH" && yearMarkers.length > 0 && (
+            <XAxis
+              xAxisId="year"
+              dataKey="idx"
+              type="number"
+              axisLine={false}
+              tickLine={false}
+              height={20}
+              ticks={yearMarkers.map((marker) => marker.idx)}
+              tick={({ x, y, payload }) => {
+                const marker = yearMarkers.find(
+                  (m) => m.idx === payload.value
+                );
+                if (!marker) {
+                  return null;
+                }
+                return (
+                  <text
+                    x={x}
+                    y={y + 12}
+                    textAnchor="middle"
+                    fontSize={10}
+                    fill="#9ca3af"
+                  >
+                    {marker.year}
+                  </text>
+                );
+              }}
+            />
+          )}
           {/* TODO: Replace Line with Candlestick series if lightweight-candles are introduced */}
           <Line
             yAxisId="price"

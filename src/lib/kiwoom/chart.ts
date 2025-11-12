@@ -46,6 +46,10 @@ export const parseNumber = (value?: string): number => {
   return Number.isNaN(numeric) ? 0 : numeric;
 };
 
+const parsePrice = (value?: string): number => {
+  return Math.abs(parseNumber(value));
+};
+
 const formatDate = (yyyymmdd: string) => {
   if (!yyyymmdd || yyyymmdd.length !== 8) {
     return yyyymmdd;
@@ -74,10 +78,10 @@ const mapRawToCandle = (raw: KiwoomDailyCandleRaw): Candle => ({
 
 const mapMinuteRawToCandle = (raw: KiwoomMinuteCandleRaw): Candle => ({
   date: formatMinuteDate(raw.cntr_tm),
-  open: parseNumber(raw.open_pric),
-  high: parseNumber(raw.high_pric),
-  low: parseNumber(raw.low_pric),
-  close: parseNumber(raw.cur_prc),
+  open: parsePrice(raw.open_pric),
+  high: parsePrice(raw.high_pric),
+  low: parsePrice(raw.low_pric),
+  close: parsePrice(raw.cur_prc),
   volume: parseNumber(raw.trde_qty),
 });
 
@@ -114,7 +118,15 @@ export async function fetchMinuteCandles(
   const data = await requestKiwoom<{
     stk_min_pole_chart_qry?: KiwoomMinuteCandleRaw[];
   }>(API_IDS.MINUTE, CHART_PATH, body);
-  return (data.stk_min_pole_chart_qry ?? []).map(mapMinuteRawToCandle).reverse();
+  if (process.env.NODE_ENV !== "production") {
+    console.debug(
+      "[MINUTE RAW]",
+      data.stk_min_pole_chart_qry?.slice(-5)
+    );
+  }
+  return (data.stk_min_pole_chart_qry ?? [])
+    .map(mapMinuteRawToCandle)
+    .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
 }
 
 export async function fetchDailyCandles(
@@ -171,6 +183,47 @@ export function sortCandlesAscending(candles: Candle[]): Candle[] {
   );
 }
 
+export function getVisibleCandles(
+  candles: Candle[],
+  timeframe: ChartTimeframe
+): Candle[] {
+  if (candles.length === 0) {
+    return [];
+  }
+
+  const sorted = sortCandlesAscending(candles);
+  const last = sorted[sorted.length - 1];
+  const lastTime = new Date(last.date).getTime();
+  const DAY_MS = 24 * 60 * 60 * 1000;
+
+  switch (timeframe) {
+    case "MONTH": {
+      const N = 36;
+      return sorted.slice(-N);
+    }
+    case "WEEK": {
+      const N = 24;
+      return sorted.slice(-N);
+    }
+    case "DAY": {
+      const N = 18;
+      return sorted.slice(-N);
+    }
+    case "MINUTE": {
+      const twoDays = 2 * DAY_MS;
+      const filtered = sorted.filter((candle) => {
+        const time = new Date(candle.date).getTime();
+        return lastTime - time <= twoDays;
+      });
+      const MAX = 400;
+      return filtered.length > MAX ? filtered.slice(-MAX) : filtered;
+    }
+    case "YEAR":
+    default:
+      return sorted;
+  }
+}
+
 export function formatXAxisLabel(timeframe: ChartTimeframe, date: string): string {
   const [ymd = "", hms] = date.split(" ");
   const [y = "", m = "", d = ""] = ymd.split("-");
@@ -179,7 +232,7 @@ export function formatXAxisLabel(timeframe: ChartTimeframe, date: string): strin
     case "YEAR":
       return y;
     case "MONTH":
-      return `${y.slice(2)}-${m}`;
+      return String(Number(m));
     case "WEEK":
     case "DAY":
       return `${m}-${d}`;
@@ -194,6 +247,14 @@ export function formatXAxisLabel(timeframe: ChartTimeframe, date: string): strin
       return date;
   }
 }
+
+export const maxTicksByTimeframe: Record<ChartTimeframe, number> = {
+  YEAR: 8,
+  MONTH: 10,
+  WEEK: 8,
+  DAY: 7,
+  MINUTE: 10,
+};
 
 export function buildIndexTicks(length: number, maxTicks: number): number[] {
   if (length <= 0 || maxTicks <= 0) {
@@ -212,4 +273,24 @@ export function buildIndexTicks(length: number, maxTicks: number): number[] {
   }
 
   return ticks;
+}
+
+export interface YearMarker {
+  idx: number;
+  year: string;
+}
+
+export function buildYearMarkers(candles: Candle[]): YearMarker[] {
+  const markers: YearMarker[] = [];
+  let prevYear: string | null = null;
+
+  candles.forEach((candle, idx) => {
+    const year = candle.date.slice(0, 4);
+    if (year !== prevYear) {
+      markers.push({ idx, year });
+      prevYear = year;
+    }
+  });
+
+  return markers;
 }
