@@ -9,6 +9,7 @@ import { TimeSelector } from "@/components/TimeSelector";
 import { DailyCandleChart } from "@/components/chart/DailyCandleChart";
 import { WeeklyCandleChart } from "@/components/chart/WeeklyCandleChart";
 import { MonthlyCandleChart } from "@/components/chart/MonthlyCandleChart";
+import { YearlyCandleChart } from "@/components/chart/YearlyCandleChart";
 import { MinuteCandleChart } from "@/components/chart/MinuteCandleChart";
 import { useCandleQuery } from "@/hooks/useCandleQuery";
 import { getStockSnapshot } from "@/lib/kiwoom-rest";
@@ -70,6 +71,7 @@ export default function HomePage() {
   const isDailyView = timeframe === "DAY";
   const isWeeklyView = timeframe === "WEEK";
   const isMonthlyView = timeframe === "MONTH";
+  const isYearlyView = timeframe === "YEAR";
   const isMinuteView = timeframe === "MINUTE";
   const chartReady = chartEnabled && queriesEnabled;
   const chartPending = !tokenPending && (!chartReady || candleLoading);
@@ -101,6 +103,8 @@ export default function HomePage() {
           <WeeklyCandleChart stockCode={code} enabled={chartReady} />
         ) : isMonthlyView ? (
           <MonthlyCandleChart stockCode={code} enabled={chartReady} />
+        ) : isYearlyView ? (
+          <YearlyCandleChart stockCode={code} enabled={chartReady} />
         ) : isMinuteView ? (
           <MinuteCandleChart stockCode={code} enabled={chartReady} />
         ) : chartPending ? (

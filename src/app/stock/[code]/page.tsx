@@ -7,6 +7,7 @@ import { CandleChart } from "@/components/Chart";
 import { DailyCandleChart } from "@/components/chart/DailyCandleChart";
 import { WeeklyCandleChart } from "@/components/chart/WeeklyCandleChart";
 import { MonthlyCandleChart } from "@/components/chart/MonthlyCandleChart";
+import { YearlyCandleChart } from "@/components/chart/YearlyCandleChart";
 import { MinuteCandleChart } from "@/components/chart/MinuteCandleChart";
 import { StockHeader } from "@/components/StockHeader";
 import { StockSearch } from "@/components/StockSearch";
@@ -94,6 +95,7 @@ export default function StockDetailPage() {
   const isDailyView = timeframe === "DAY";
   const isWeeklyView = timeframe === "WEEK";
   const isMonthlyView = timeframe === "MONTH";
+  const isYearlyView = timeframe === "YEAR";
   const isMinuteView = timeframe === "MINUTE";
   const chartReady = chartEnabled && queriesEnabled;
   const chartPending = !tokenPending && (!chartReady || isLoading);
@@ -125,6 +127,8 @@ export default function StockDetailPage() {
           <WeeklyCandleChart stockCode={activeCode} enabled={chartReady} />
         ) : isMonthlyView ? (
           <MonthlyCandleChart stockCode={activeCode} enabled={chartReady} />
+        ) : isYearlyView ? (
+          <YearlyCandleChart stockCode={activeCode} enabled={chartReady} />
         ) : isMinuteView ? (
           <MinuteCandleChart stockCode={activeCode} enabled={chartReady} />
         ) : chartPending ? (

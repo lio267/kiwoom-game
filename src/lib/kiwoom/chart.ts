@@ -4,6 +4,7 @@ import { Candle } from "@/lib/type/candle";
 const DAILY_CHART_API_ID = "ka10081";
 const WEEKLY_CHART_API_ID = "ka10082";
 const MONTHLY_CHART_API_ID = "ka10083";
+const YEARLY_CHART_API_ID = "ka10094";
 const MINUTE_CHART_API_ID = "ka10080";
 const CHART_PATH = "/api/dostk/chart";
 
@@ -32,6 +33,7 @@ export interface KiwoomMinuteCandleRaw {
 }
 
 export type KiwoomMonthlyCandleRaw = KiwoomDailyCandleRaw;
+export type KiwoomYearlyCandleRaw = KiwoomDailyCandleRaw;
 
 interface DailyChartResponse {
   return_code?: number | string;
@@ -79,6 +81,15 @@ const mapDailyRawToCandle = (raw: KiwoomDailyCandleRaw): Candle => ({
 });
 
 const mapMonthlyRawToCandle = (raw: KiwoomMonthlyCandleRaw): Candle => ({
+  date: formatDate(raw.dt),
+  open: toNumber(raw.open_pric),
+  high: toNumber(raw.high_pric),
+  low: toNumber(raw.low_pric),
+  close: toNumber(raw.cur_prc),
+  volume: toNumber(raw.trde_qty),
+});
+
+const mapYearlyRawToCandle = (raw: KiwoomYearlyCandleRaw): Candle => ({
   date: formatDate(raw.dt),
   open: toNumber(raw.open_pric),
   high: toNumber(raw.high_pric),
@@ -212,6 +223,32 @@ export async function fetchMonthlyCandles(
   }
 
   return rows.map(mapMonthlyRawToCandle).reverse();
+}
+
+export async function fetchYearlyCandles(
+  stockCode: string,
+  baseDate?: string,
+  adjustType: "0" | "1" = "1"
+): Promise<Candle[]> {
+  if (!stockCode) {
+    return [];
+  }
+
+  const body = buildRequestBody(stockCode, baseDate, adjustType);
+
+  const data = await requestKiwoom<{
+    stk_cd: string;
+    stk_yr_pole_chart_qry?: KiwoomYearlyCandleRaw[];
+    return_code?: number | string;
+    return_msg?: string;
+  }>(YEARLY_CHART_API_ID, CHART_PATH, body);
+
+  const rows = data.stk_yr_pole_chart_qry ?? [];
+  if (!rows.length) {
+    return [];
+  }
+
+  return rows.map(mapYearlyRawToCandle).reverse();
 }
 
 export async function fetchMinuteCandles(
