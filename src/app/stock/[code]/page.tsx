@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { CandleChart } from "@/components/Chart";
+import { DailyCandleChart } from "@/components/chart/DailyCandleChart";
 import { StockHeader } from "@/components/StockHeader";
 import { StockSearch } from "@/components/StockSearch";
 import { TimeSelector } from "@/components/TimeSelector";
@@ -12,9 +13,11 @@ import { getStockSnapshot } from "@/lib/kiwoom-rest";
 import { StockItem } from "@/lib/type/stock";
 import { useStockStore } from "@/store/useStockStore";
 import { useKiwoomToken } from "@/hooks/useKiwoomToken";
+import { useHydrated } from "@/hooks/useHydrated";
 
 export default function StockDetailPage() {
   const { token, loading: tokenLoading } = useKiwoomToken();
+  const hydrated = useHydrated();
   const queriesEnabled = Boolean(token) && !tokenLoading;
   const [chartEnabled, setChartEnabled] = useState(false);
   const [snapshotEnabled, setSnapshotEnabled] = useState(false);
@@ -84,6 +87,11 @@ export default function StockDetailPage() {
     return last?.volume ?? 0;
   }, [snapshot, candles]);
 
+  const tokenPending = !hydrated || tokenLoading;
+  const isDailyView = timeframe === "DAY";
+  const chartReady = chartEnabled && queriesEnabled;
+  const chartPending = !tokenPending && (!chartReady || isLoading);
+
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-10">
       <StockSearch />
@@ -101,11 +109,13 @@ export default function StockDetailPage() {
           </h2>
           <TimeSelector value={timeframe} onChange={setTimeframe} />
         </div>
-        {tokenLoading ? (
+        {tokenPending ? (
           <div className="flex h-80 items-center justify-center text-sm text-zinc-500">
             토큰을 준비 중입니다...
           </div>
-        ) : isLoading || !chartEnabled ? (
+        ) : isDailyView ? (
+          <DailyCandleChart stockCode={activeCode} enabled={chartReady} />
+        ) : chartPending ? (
           <div className="flex h-80 items-center justify-center text-sm text-zinc-500">
             차트 데이터를 불러오는 중입니다...
           </div>

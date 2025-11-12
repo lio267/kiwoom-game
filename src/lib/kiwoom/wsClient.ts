@@ -239,12 +239,15 @@ class KiwoomWsClient {
       const parsedPrice = this.parseNumber(rawPrice);
       const formattedTime = this.formatTime(rawTime);
 
+      const timestamp = rawTime?.length === 6 ? this.toUtcTimestamp(rawTime) : Date.now();
+
       usePriceStore
         .getState()
         .pushPrice({
           price: parsedPrice,
           rawTime: rawTime || "",
           timeLabel: formattedTime,
+          timestamp,
         });
 
       console.log("[KiwoomWsClient] REAL 수신", {
@@ -275,6 +278,22 @@ class KiwoomWsClient {
       minute: "2-digit",
       second: "2-digit",
     });
+  }
+
+  private toUtcTimestamp(time: string) {
+    const now = new Date();
+    const hh = Number(time.slice(0, 2));
+    const mm = Number(time.slice(2, 4));
+    const ss = Number(time.slice(4, 6));
+    const utc = Date.UTC(
+      now.getUTCFullYear(),
+      now.getUTCMonth(),
+      now.getUTCDate(),
+      hh - 9,
+      mm,
+      ss
+    );
+    return utc;
   }
 
   private send(payload: Record<string, unknown>) {

@@ -1,30 +1,25 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { getStockList } from "@/lib/kiwoom-rest";
 import { StockItem } from "@/lib/type/stock";
 import { useStockStore } from "@/store/useStockStore";
 import { useKiwoomToken } from "@/hooks/useKiwoomToken";
+import { useHydrated } from "@/hooks/useHydrated";
 
 const MAX_RESULTS = 8;
 
 export function StockSearch() {
   const router = useRouter();
   const { token, loading: tokenLoading } = useKiwoomToken();
-  const [hydrated, setHydrated] = useState(false);
+  const hydrated = useHydrated();
   const setStocks = useStockStore((state) => state.setStocks);
   const stocks = useStockStore((state) => state.stocks);
   const setSelected = useStockStore((state) => state.setSelected);
   const selectedCode = useStockStore((state) => state.selectedCode);
   const [keyword, setKeyword] = useState("");
-
-  useEffect(() => {
-    // Hydration 이후에만 실제 UI를 표시하기 위한 플래그
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setHydrated(true);
-  }, []);
 
   useQuery({
     queryKey: ["stock-list"],

@@ -1,17 +1,13 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import {
-  Chart as ChartJS,
-  CategoryScale,
-  LinearScale,
-  PointElement,
-  LineElement,
-  Tooltip,
-  Filler,
-  type ChartOptions,
-} from "chart.js";
-import { Line } from "react-chartjs-2";
+  createChart,
+  type IChartApi,
+  type ISeriesApi,
+  type AreaData,
+  type UTCTimestamp,
+} from "lightweight-charts";
 import {
   Card,
   CardContent,
@@ -20,80 +16,78 @@ import {
 } from "@/components/ui/card";
 import { usePriceStore } from "@/lib/store/priceStore";
 
-ChartJS.register(
-  CategoryScale,
-  LinearScale,
-  PointElement,
-  LineElement,
-  Tooltip,
-  Filler
-);
-
 export default function LiveChart() {
   const prices = usePriceStore((state) => state.prices);
   const latestPrice = prices.at(-1)?.price;
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const chartRef = useRef<IChartApi | null>(null);
+  const seriesRef = useRef<ISeriesApi<"Area"> | null>(null);
 
-  const chartData = useMemo(
-    () => ({
-      labels: prices.map((point, index) => point.timeLabel || `${index + 1}`),
-      datasets: [
-        {
-          label: "체결가",
-          data: prices.map((point) => point.price),
-          borderColor: "#2563eb",
-          backgroundColor: "rgba(37, 99, 235, 0.15)",
-          borderWidth: 2,
-          tension: 0.35,
-          pointRadius: 0,
-          fill: true,
-        },
-      ],
-    }),
-    [prices]
-  );
+  const seriesData = useMemo<AreaData[]>(() => {
+    return prices.map((point) => ({
+      time: Math.floor(point.timestamp / 1000) as UTCTimestamp,
+      value: point.price,
+    }));
+  }, [prices]);
 
-  const chartOptions = useMemo<ChartOptions<"line">>(
-    () => ({
-      responsive: true,
-      maintainAspectRatio: false,
-      animation: {
-        duration: 200,
+  useEffect(() => {
+    if (!containerRef.current) {
+      return;
+    }
+
+    const chart = createChart(containerRef.current, {
+      width: containerRef.current.clientWidth,
+      height: 240,
+      layout: {
+        background: { color: "#ffffff" },
+        textColor: "#0f172a",
       },
-      plugins: {
-        legend: {
-          display: false,
-        },
-        tooltip: {
-          callbacks: {
-            label: (context) =>
-              `${context.parsed.y?.toLocaleString?.("ko-KR") ?? context.parsed.y} 원`,
-          },
-        },
+      rightPriceScale: { borderVisible: false },
+      timeScale: { borderVisible: false, fixLeftEdge: true, fixRightEdge: true },
+      grid: {
+        vertLines: { color: "#f1f5f9" },
+        horzLines: { color: "#f1f5f9" },
       },
-      scales: {
-        x: {
-          grid: {
-            display: false,
-          },
-          ticks: {
-            maxTicksLimit: 8,
-          },
-        },
-        y: {
-          grid: {
-            color: "#e4e4e7",
-          },
-          ticks: {
-            callback: (value) =>
-              typeof value === "number"
-                ? value.toLocaleString("ko-KR")
-                : value,
-          },
-        },
-      },
-    }),
-    []
-  );
+    });
+
+    const series = chart.addAreaSeries({
+      lineColor: "#2563eb",
+      topColor: "rgba(37,99,235,0.25)",
+      bottomColor: "rgba(37,99,235,0.05)",
+      lineWidth: 2,
+    });
+
+    chartRef.current = chart;
+    seriesRef.current = series;
+
+    const resizeObserver = new ResizeObserver((entries) => {
+      if (!entries.length) {
+        return;
+      }
+      const { width } = entries[0].contentRect;
+      chart.applyOptions({ width });
+    });
+    resizeObserver.observe(containerRef.current);
+
+    return () => {
+      resizeObserver.disconnect();
+      chart.remove();
+      chartRef.current = null;
+      seriesRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!seriesRef.current) {
+      return;
+    }
+    if (seriesData.length === 0) {
+      seriesRef.current.setData([]);
+      return;
+    }
+    seriesRef.current.setData(seriesData);
+    chartRef.current?.timeScale().fitContent();
+  }, [seriesData]);
 
   return (
     <Card className="w-full">
@@ -111,7 +105,7 @@ export default function LiveChart() {
             실시간 데이터를 수신하는 중입니다...
           </div>
         ) : (
-          <Line data={chartData} options={chartOptions} />
+          <div ref={containerRef} className="h-full w-full" />
         )}
       </CardContent>
     </Card>

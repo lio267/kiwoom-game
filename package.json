@@ -11,11 +11,10 @@
   "dependencies": {
     "@tanstack/react-query": "^5.90.6",
     "axios": "^1.13.2",
-    "chart.js": "^4.5.1",
     "framer-motion": "^12.23.24",
+    "lightweight-charts": "^4.2.3",
     "next": "16.0.1",
     "react": "19.2.0",
-    "react-chartjs-2": "^5.3.1",
     "react-dom": "19.2.0",
     "recharts": "^2.15.4",
     "zustand": "^5.0.3"
@@ -25,6 +24,7 @@
     "@types/node": "^24.10.0",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/recharts": "^1.8.29",
     "eslint": "^9",
     "eslint-config-next": "16.0.1",
     "tailwindcss": "^4",

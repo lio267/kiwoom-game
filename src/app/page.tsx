@@ -6,13 +6,16 @@ import { CandleChart } from "@/components/Chart";
 import { StockHeader } from "@/components/StockHeader";
 import { StockSearch } from "@/components/StockSearch";
 import { TimeSelector } from "@/components/TimeSelector";
+import { DailyCandleChart } from "@/components/chart/DailyCandleChart";
 import { useCandleQuery } from "@/hooks/useCandleQuery";
 import { getStockSnapshot } from "@/lib/kiwoom-rest";
 import { useStockStore } from "@/store/useStockStore";
 import { useKiwoomToken } from "@/hooks/useKiwoomToken";
+import { useHydrated } from "@/hooks/useHydrated";
 
 export default function HomePage() {
   const { token, loading: tokenLoading } = useKiwoomToken();
+  const hydrated = useHydrated();
   const queriesEnabled = Boolean(token) && !tokenLoading;
   const [chartEnabled, setChartEnabled] = useState(false);
   const [snapshotEnabled, setSnapshotEnabled] = useState(false);
@@ -60,6 +63,11 @@ export default function HomePage() {
     return last?.volume ?? 0;
   }, [snapshot, candles]);
 
+  const tokenPending = !hydrated || tokenLoading;
+  const isDailyView = timeframe === "DAY";
+  const chartReady = chartEnabled && queriesEnabled;
+  const chartPending = !tokenPending && (!chartReady || candleLoading);
+
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-10">
       <StockSearch />
@@ -77,11 +85,13 @@ export default function HomePage() {
           </h2>
           <TimeSelector value={timeframe} onChange={setTimeframe} />
         </div>
-        {tokenLoading ? (
+        {tokenPending ? (
           <div className="flex h-80 items-center justify-center text-sm text-zinc-500">
             토큰을 준비 중입니다...
           </div>
-        ) : candleLoading || !chartEnabled ? (
+        ) : isDailyView ? (
+          <DailyCandleChart stockCode={code} enabled={chartReady} />
+        ) : chartPending ? (
           <div className="flex h-80 items-center justify-center text-sm text-zinc-500">
             차트 데이터를 불러오는 중입니다...
           </div>
