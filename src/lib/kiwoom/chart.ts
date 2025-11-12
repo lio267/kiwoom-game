@@ -2,7 +2,8 @@ import { requestKiwoom } from "@/lib/util/kiwoom-fetcher";
 import { Candle } from "@/lib/type/candle";
 
 const DAILY_CHART_API_ID = "ka10081";
-const DAILY_CHART_PATH = "/api/dostk/chart";
+const WEEKLY_CHART_API_ID = "ka10082";
+const CHART_PATH = "/api/dostk/chart";
 
 export interface KiwoomDailyCandleRaw {
   cur_prc: string;
@@ -70,6 +71,16 @@ const getBaseDate = () => {
   return `${year}${month}${day}`;
 };
 
+const buildRequestBody = (
+  stockCode: string,
+  baseDate?: string,
+  adjustType: "0" | "1" = "1"
+) => ({
+  stk_cd: stockCode,
+  base_dt: baseDate ?? getBaseDate(),
+  upd_stkpc_tp: adjustType,
+});
+
 const pickRows = (payload: DailyChartResponse) =>
   payload.stk_dt_pole_chart_qry ??
   payload.output1?.chart_data ??
@@ -89,15 +100,11 @@ export async function fetchDailyCandles(
     return [];
   }
 
-  const body = {
-    stk_cd: stockCode,
-    base_dt: baseDate ?? getBaseDate(),
-    upd_stkpc_tp: adjustType,
-  };
+  const body = buildRequestBody(stockCode, baseDate, adjustType);
 
   const data = await requestKiwoom<DailyChartResponse>(
     DAILY_CHART_API_ID,
-    DAILY_CHART_PATH,
+    CHART_PATH,
     body
   );
 
@@ -107,6 +114,32 @@ export async function fetchDailyCandles(
   }
 
   // API는 최신 → 과거 순서를 반환하므로 차트 접근성 위해 reverse
+  return rows.map(mapDailyRawToCandle).reverse();
+}
+
+export async function fetchWeeklyCandles(
+  stockCode: string,
+  baseDate?: string,
+  adjustType: "0" | "1" = "1"
+): Promise<Candle[]> {
+  if (!stockCode) {
+    return [];
+  }
+
+  const body = buildRequestBody(stockCode, baseDate, adjustType);
+
+  const data = await requestKiwoom<{
+    stk_cd: string;
+    stk_stk_pole_chart_qry?: KiwoomDailyCandleRaw[];
+    return_code?: number | string;
+    return_msg?: string;
+  }>(WEEKLY_CHART_API_ID, CHART_PATH, body);
+
+  const rows = data.stk_stk_pole_chart_qry ?? [];
+  if (!rows.length) {
+    return [];
+  }
+
   return rows.map(mapDailyRawToCandle).reverse();
 }
 
