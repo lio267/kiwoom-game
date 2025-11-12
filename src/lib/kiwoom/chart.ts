@@ -3,6 +3,7 @@ import { Candle } from "@/lib/type/candle";
 
 const DAILY_CHART_API_ID = "ka10081";
 const WEEKLY_CHART_API_ID = "ka10082";
+const MINUTE_CHART_API_ID = "ka10080";
 const CHART_PATH = "/api/dostk/chart";
 
 export interface KiwoomDailyCandleRaw {
@@ -16,6 +17,17 @@ export interface KiwoomDailyCandleRaw {
   pred_pre: string;
   pred_pre_sig: string;
   trde_tern_rt: string;
+}
+
+export interface KiwoomMinuteCandleRaw {
+  cur_prc: string;
+  trde_qty: string;
+  cntr_tm: string;
+  open_pric: string;
+  high_pric: string;
+  low_pric: string;
+  pred_pre: string;
+  pred_pre_sig: string;
 }
 
 interface DailyChartResponse {
@@ -56,6 +68,27 @@ const formatDate = (yyyymmdd: string) => {
 
 const mapDailyRawToCandle = (raw: KiwoomDailyCandleRaw): Candle => ({
   date: formatDate(raw.dt),
+  open: toNumber(raw.open_pric),
+  high: toNumber(raw.high_pric),
+  low: toNumber(raw.low_pric),
+  close: toNumber(raw.cur_prc),
+  volume: toNumber(raw.trde_qty),
+});
+
+const formatMinuteDate = (cntrTm: string) => {
+  if (!cntrTm || cntrTm.length < 12) {
+    return cntrTm;
+  }
+  const year = cntrTm.slice(0, 4);
+  const month = cntrTm.slice(4, 6);
+  const day = cntrTm.slice(6, 8);
+  const hour = cntrTm.slice(8, 10);
+  const minute = cntrTm.slice(10, 12);
+  return `${year}-${month}-${day} ${hour}:${minute}`;
+};
+
+const mapMinuteRawToCandle = (raw: KiwoomMinuteCandleRaw): Candle => ({
+  date: formatMinuteDate(raw.cntr_tm),
   open: toNumber(raw.open_pric),
   high: toNumber(raw.high_pric),
   low: toNumber(raw.low_pric),
@@ -141,6 +174,36 @@ export async function fetchWeeklyCandles(
   }
 
   return rows.map(mapDailyRawToCandle).reverse();
+}
+
+export async function fetchMinuteCandles(
+  stockCode: string,
+  ticScope: "1" | "3" | "5" | "10" | "15" | "30" | "45" | "60" = "1",
+  adjustType: "0" | "1" = "1"
+): Promise<Candle[]> {
+  if (!stockCode) {
+    return [];
+  }
+
+  const body = {
+    stk_cd: stockCode,
+    tic_scope: ticScope,
+    upd_stkpc_tp: adjustType,
+  };
+
+  const data = await requestKiwoom<{
+    stk_cd: string;
+    stk_min_pole_chart_qry?: KiwoomMinuteCandleRaw[];
+    return_code?: number | string;
+    return_msg?: string;
+  }>(MINUTE_CHART_API_ID, CHART_PATH, body);
+
+  const rows = data.stk_min_pole_chart_qry ?? [];
+  if (!rows.length) {
+    return [];
+  }
+
+  return rows.map(mapMinuteRawToCandle).reverse();
 }
 
 export type { Candle };

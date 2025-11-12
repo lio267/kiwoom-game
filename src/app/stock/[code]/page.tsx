@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { CandleChart } from "@/components/Chart";
 import { DailyCandleChart } from "@/components/chart/DailyCandleChart";
 import { WeeklyCandleChart } from "@/components/chart/WeeklyCandleChart";
+import { MinuteCandleChart } from "@/components/chart/MinuteCandleChart";
 import { StockHeader } from "@/components/StockHeader";
 import { StockSearch } from "@/components/StockSearch";
 import { TimeSelector } from "@/components/TimeSelector";
@@ -91,6 +92,7 @@ export default function StockDetailPage() {
   const tokenPending = !hydrated || tokenLoading;
   const isDailyView = timeframe === "DAY";
   const isWeeklyView = timeframe === "WEEK";
+  const isMinuteView = timeframe === "MINUTE";
   const chartReady = chartEnabled && queriesEnabled;
   const chartPending = !tokenPending && (!chartReady || isLoading);
 
@@ -119,6 +121,8 @@ export default function StockDetailPage() {
           <DailyCandleChart stockCode={activeCode} enabled={chartReady} />
         ) : isWeeklyView ? (
           <WeeklyCandleChart stockCode={activeCode} enabled={chartReady} />
+        ) : isMinuteView ? (
+          <MinuteCandleChart stockCode={activeCode} enabled={chartReady} />
         ) : chartPending ? (
           <div className="flex h-80 items-center justify-center text-sm text-zinc-500">
             차트 데이터를 불러오는 중입니다...

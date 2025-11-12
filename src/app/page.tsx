@@ -8,6 +8,7 @@ import { StockSearch } from "@/components/StockSearch";
 import { TimeSelector } from "@/components/TimeSelector";
 import { DailyCandleChart } from "@/components/chart/DailyCandleChart";
 import { WeeklyCandleChart } from "@/components/chart/WeeklyCandleChart";
+import { MinuteCandleChart } from "@/components/chart/MinuteCandleChart";
 import { useCandleQuery } from "@/hooks/useCandleQuery";
 import { getStockSnapshot } from "@/lib/kiwoom-rest";
 import { useStockStore } from "@/store/useStockStore";
@@ -67,6 +68,7 @@ export default function HomePage() {
   const tokenPending = !hydrated || tokenLoading;
   const isDailyView = timeframe === "DAY";
   const isWeeklyView = timeframe === "WEEK";
+  const isMinuteView = timeframe === "MINUTE";
   const chartReady = chartEnabled && queriesEnabled;
   const chartPending = !tokenPending && (!chartReady || candleLoading);
 
@@ -95,6 +97,8 @@ export default function HomePage() {
           <DailyCandleChart stockCode={code} enabled={chartReady} />
         ) : isWeeklyView ? (
           <WeeklyCandleChart stockCode={code} enabled={chartReady} />
+        ) : isMinuteView ? (
+          <MinuteCandleChart stockCode={code} enabled={chartReady} />
         ) : chartPending ? (
           <div className="flex h-80 items-center justify-center text-sm text-zinc-500">
             차트 데이터를 불러오는 중입니다...
