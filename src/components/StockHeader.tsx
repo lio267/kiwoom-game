@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { useRealtimeQuote } from "@/hooks/useRealtimeQuote";
+import { useRealtimeQuote } from "@/hooks/kiwoom/useRealtimeQuote";
 import { useStockStore } from "@/store/useStockStore";
 
 interface StockHeaderProps {

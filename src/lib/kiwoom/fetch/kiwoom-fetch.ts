@@ -1,45 +1,59 @@
 import axios from "axios";
 import { KIWOOM_API_BASE_URL } from "@/lib/constants/kiwoom";
-import { ensureKiwoomAccessToken } from "@/hooks/useKiwoomToken";
+import {
+  ensureKiwoomAccessToken,
+  ensureServerKiwoomAccessToken,
+} from "@/lib/kiwoom/token";
+import { getKiwoomEndpoint, KiwoomTR } from "./endpoint-map";
+import { isKiwoomSuccessCode, KiwoomApiError } from "./kiwoom-error";
 
 const MAX_RETRY = 3;
+const MOCK_API_BASE_URL =
+  process.env.NEXT_PUBLIC_KIWOOM_MOCK_API_URL ?? "https://mockapi.kiwoom.com";
+const SHOULD_USE_MOCK = process.env.NEXT_PUBLIC_KIWOOM_USE_MOCK === "true";
+
+const resolveBaseUrl = () =>
+  SHOULD_USE_MOCK ? MOCK_API_BASE_URL : KIWOOM_API_BASE_URL;
 
 const sleep = (ms: number) =>
   new Promise((resolve) => {
     setTimeout(resolve, ms);
   });
 
-const isSuccessCode = (code?: number | string) =>
-  code === undefined || Number(code ?? 1) === 0;
-
-export async function requestKiwoom<T>(
-  apiId: string,
-  path: string,
+export async function kiwoomFetch<T>(
+  tr: KiwoomTR,
   body?: Record<string, unknown>
 ): Promise<T> {
+  const endpoint = getKiwoomEndpoint(tr);
   let attempt = 0;
-  let token = await ensureKiwoomAccessToken();
+  const isServer = typeof window === "undefined";
+  const getToken = (force = false) =>
+    isServer
+      ? ensureServerKiwoomAccessToken(force)
+      : ensureKiwoomAccessToken(force);
+  let token = await getToken();
 
   while (attempt < MAX_RETRY) {
     try {
       const { data } = await axios.post<T>(
-        `${KIWOOM_API_BASE_URL}${path}`,
+        `${resolveBaseUrl()}${endpoint.path}`,
         body ?? {},
         {
           headers: {
             "Content-Type": "application/json;charset=UTF-8",
             Authorization: `Bearer ${token}`,
-            "api-id": apiId,
+            "api-id": endpoint.id,
           },
         }
       );
 
       const returnCode = (data as { return_code?: number | string } | null)
         ?.return_code;
-      if (!isSuccessCode(returnCode)) {
-        throw new Error(
+      if (!isKiwoomSuccessCode(returnCode)) {
+        throw new KiwoomApiError(
           (data as { return_msg?: string } | null)?.return_msg ||
-            "Kiwoom API error"
+            "Kiwoom API error",
+          returnCode
         );
       }
 
@@ -50,7 +64,7 @@ export async function requestKiwoom<T>(
 
       if (status === 401) {
         attempt += 1;
-        token = await ensureKiwoomAccessToken(true);
+        token = await getToken(true);
         continue;
       }
 
@@ -70,5 +84,5 @@ export async function requestKiwoom<T>(
     }
   }
 
-  throw new Error("Kiwoom request retry limit exceeded.");
+  throw new KiwoomApiError("Kiwoom request retry limit exceeded.");
 }

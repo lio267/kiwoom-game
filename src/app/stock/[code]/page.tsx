@@ -2,16 +2,15 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
 import { UnifiedCandleChart } from "@/components/chart/UnifiedCandleChart";
 import { StockHeader } from "@/components/StockHeader";
 import { StockSearch } from "@/components/StockSearch";
 import { TimeSelector } from "@/components/TimeSelector";
-import { useCandleData } from "@/hooks/useCandleData";
-import { getStockSnapshot } from "@/lib/kiwoom-rest";
+import { useCandleData } from "@/hooks/kiwoom/useCandleData";
+import { usePrice } from "@/hooks/kiwoom/usePrice";
 import { StockItem } from "@/lib/type/stock";
 import { useStockStore } from "@/store/useStockStore";
-import { useKiwoomToken } from "@/hooks/useKiwoomToken";
+import { useKiwoomToken } from "@/lib/kiwoom/token";
 import { useHydrated } from "@/hooks/useHydrated";
 import type { ChartTimeframe } from "@/types/chart";
 
@@ -71,14 +70,11 @@ export default function StockDetailPage() {
     enabled: chartEnabled,
   });
 
-  const { data: snapshot } = useQuery({
-    queryKey: ["snapshot", activeCode],
-    queryFn: () => getStockSnapshot(activeCode),
-    enabled: Boolean(activeCode) && snapshotEnabled,
-    refetchInterval: snapshotEnabled ? 120_000 : false,
-    refetchOnWindowFocus: false,
-    retry: 2,
-    retryDelay: (attempt) => Math.min(15_000, 5_000 * (attempt + 1)),
+  const { data: snapshot } = usePrice({
+    code: activeCode,
+    enabled: snapshotEnabled,
+    tokenReady: queriesEnabled,
+    refetchInterval: 120_000,
   });
 
   const volume = useMemo(() => {

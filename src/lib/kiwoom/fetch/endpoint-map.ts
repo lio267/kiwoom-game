@@ -1,0 +1,36 @@
+export const TR = {
+  CHART_MINUTE: "CHART_MINUTE",
+  CHART_DAY: "CHART_DAY",
+  CHART_WEEK: "CHART_WEEK",
+  CHART_MONTH: "CHART_MONTH",
+  CHART_YEAR: "CHART_YEAR",
+  STOCK_LIST: "STOCK_LIST",
+  STOCK_SNAPSHOT: "STOCK_SNAPSHOT",
+  ACCOUNT_EVAL: "ACCOUNT_EVAL",
+} as const;
+
+export type KiwoomTR = (typeof TR)[keyof typeof TR];
+
+type EndpointConfig = {
+  id: string;
+  path: string;
+};
+
+const endpointMap: Record<KiwoomTR, EndpointConfig> = {
+  [TR.CHART_MINUTE]: { id: "ka10080", path: "/api/dostk/chart" },
+  [TR.CHART_DAY]: { id: "ka10081", path: "/api/dostk/chart" },
+  [TR.CHART_WEEK]: { id: "ka10082", path: "/api/dostk/chart" },
+  [TR.CHART_MONTH]: { id: "ka10083", path: "/api/dostk/chart" },
+  [TR.CHART_YEAR]: { id: "ka10094", path: "/api/dostk/chart" },
+  [TR.STOCK_LIST]: { id: "ka10099", path: "/api/dostk/stkinfo" },
+  [TR.STOCK_SNAPSHOT]: { id: "ka20001", path: "/api/dostk/quot" },
+  [TR.ACCOUNT_EVAL]: { id: "kt00018", path: "/api/dostk/acnt" },
+};
+
+export const getKiwoomEndpoint = (tr: KiwoomTR): EndpointConfig => {
+  const endpoint = endpointMap[tr];
+  if (!endpoint) {
+    throw new Error(`Unknown Kiwoom TR: ${tr}`);
+  }
+  return endpoint;
+};

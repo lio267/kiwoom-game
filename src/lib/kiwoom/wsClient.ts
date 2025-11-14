@@ -1,7 +1,9 @@
 "use client";
 
-import { ensureKiwoomAccessToken } from "@/hooks/useKiwoomToken";
-import { getAccessToken } from "@/lib/kiwoom/token";
+import {
+  ensureKiwoomAccessToken,
+  getStoredKiwoomToken,
+} from "@/lib/kiwoom/token";
 import { usePriceStore } from "@/lib/store/priceStore";
 
 type StartOptions = {
@@ -146,7 +148,7 @@ class KiwoomWsClient {
       return this.token;
     }
 
-    const stored = getAccessToken();
+    const stored = getStoredKiwoomToken();
     if (stored) {
       return stored;
     }

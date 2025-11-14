@@ -1,13 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
-import { getStockList } from "@/lib/kiwoom-rest";
 import { StockItem } from "@/lib/type/stock";
 import { useStockStore } from "@/store/useStockStore";
-import { useKiwoomToken } from "@/hooks/useKiwoomToken";
+import { useKiwoomToken } from "@/lib/kiwoom/token";
 import { useHydrated } from "@/hooks/useHydrated";
+import { useStockList } from "@/hooks/kiwoom/useStockList";
 
 const MAX_RESULTS = 8;
 
@@ -20,19 +19,19 @@ export function StockSearch() {
   const setSelected = useStockStore((state) => state.setSelected);
   const selectedCode = useStockStore((state) => state.selectedCode);
   const [keyword, setKeyword] = useState("");
+  const tokenReady = Boolean(token) && hydrated;
+  const {
+    data: fetchedStocks,
+    isLoading: listLoading,
+    isFetching: listFetching,
+  } = useStockList({ tokenReady });
 
-  useQuery({
-    queryKey: ["stock-list"],
-    queryFn: getStockList,
-    enabled: Boolean(token) && hydrated,
-    staleTime: 1000 * 60 * 60,
-    refetchOnWindowFocus: false,
-    retry: 2,
-    retryDelay: (attempt) => Math.min(15_000, 5_000 * (attempt + 1)),
-    onSuccess: (data) => {
-      setStocks(data);
-    },
-  });
+  useEffect(() => {
+    if (!fetchedStocks) {
+      return;
+    }
+    setStocks(fetchedStocks);
+  }, [fetchedStocks, setStocks]);
 
   const filtered = useMemo(() => {
     if (!keyword.trim()) {
@@ -80,7 +79,7 @@ export function StockSearch() {
         className="w-full rounded-xl border border-zinc-200 px-4 py-2 text-sm focus:border-zinc-900 focus:outline-none dark:border-zinc-700 dark:bg-zinc-900"
       />
       <ul className="grid gap-2 sm:grid-cols-2">
-        {tokenLoading && (
+        {(tokenLoading || listLoading || listFetching) && (
           <li className="text-sm text-zinc-500">토큰을 준비 중입니다...</li>
         )}
         {filtered.map((item) => {

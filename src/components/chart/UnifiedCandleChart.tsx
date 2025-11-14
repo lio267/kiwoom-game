@@ -11,7 +11,7 @@ import {
   Line,
   Bar,
 } from "recharts";
-import { useCandleData } from "@/hooks/useCandleData";
+import { useCandleData } from "@/hooks/kiwoom/useCandleData";
 import {
   buildIndexTicks,
   buildYearMarkers,

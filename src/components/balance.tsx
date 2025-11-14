@@ -1,6 +1,6 @@
 "use client";
 
-import { useGetAccountEvalQuery } from "@/hooks/account-api";
+import { useGetAccountEvalQuery } from "@/hooks/kiwoom/useAccountEval";
 import { addComma } from "@/lib/util/add-comma";
 
 const formatAmount = (value?: string) => {

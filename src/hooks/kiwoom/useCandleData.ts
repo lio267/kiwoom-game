@@ -16,6 +16,7 @@ interface UseCandleDataProps {
   stockCode: string | null;
   minuteScope?: MinuteScope;
   enabled?: boolean;
+  tokenReady?: boolean;
 }
 
 export function useCandleData({
@@ -23,10 +24,13 @@ export function useCandleData({
   stockCode,
   minuteScope = "1",
   enabled = true,
+  tokenReady = true,
 }: UseCandleDataProps) {
+  const canFetch = Boolean(stockCode) && enabled && tokenReady;
+
   return useQuery<Candle[]>({
     queryKey: ["candles", timeframe, stockCode, minuteScope],
-    enabled: Boolean(stockCode) && enabled,
+    enabled: canFetch,
     queryFn: () => {
       if (!stockCode) {
         throw new Error("stockCode is required");

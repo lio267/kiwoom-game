@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { KIWOOM_WS_URL } from "@/lib/constants/kiwoom";
-import { ensureKiwoomAccessToken } from "@/hooks/useKiwoomToken";
+import { ensureKiwoomAccessToken } from "@/lib/kiwoom/token";
 import { useStockStore } from "@/store/useStockStore";
 
 type RealMessage = {

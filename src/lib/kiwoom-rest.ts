@@ -1,4 +1,5 @@
-import { requestKiwoom } from "@/lib/util/kiwoom-fetcher";
+import { kiwoomFetch } from "@/lib/kiwoom/fetch/kiwoom-fetch";
+import { TR } from "@/lib/kiwoom/fetch/endpoint-map";
 import {
   Candle,
   KiwoomDailyCandleRaw,
@@ -46,20 +47,16 @@ type SnapshotResponse = {
   };
 };
 
-const CHART_PATH = "/api/dostk/chart";
-const STOCK_INFO_PATH = "/api/dostk/stkinfo";
-const SNAPSHOT_PATH = "/api/dostk/quot";
-
 const chartConfig: Record<
   Timeframe,
-  { apiId: string; timeTp: string; extra?: Record<string, unknown> }
+  { tr: (typeof TR)[keyof typeof TR]; timeTp: string; extra?: Record<string, unknown> }
 > = {
-  DAY: { apiId: "ka10081", timeTp: "D" },
-  WEEK: { apiId: "ka10082", timeTp: "W" },
-  MONTH: { apiId: "ka10083", timeTp: "M" },
-  YEAR: { apiId: "ka10094", timeTp: "Y" },
+  DAY: { tr: TR.CHART_DAY, timeTp: "D" },
+  WEEK: { tr: TR.CHART_WEEK, timeTp: "W" },
+  MONTH: { tr: TR.CHART_MONTH, timeTp: "M" },
+  YEAR: { tr: TR.CHART_YEAR, timeTp: "Y" },
   MINUTE: {
-    apiId: "ka10080",
+    tr: TR.CHART_MINUTE,
     timeTp: "m",
     extra: {
       tic_scope: "1", // 1분봉
@@ -101,22 +98,14 @@ export async function fetchCandleSeries(
     ...(config.extra || {}),
   };
 
-  const data = await requestKiwoom<ChartResponse>(
-    config.apiId,
-    CHART_PATH,
-    body
-  );
+  const data = await kiwoomFetch<ChartResponse>(config.tr, body);
 
   const rows = pickChartRows(data);
   return rows.map(mapCandle);
 }
 
 export async function getStockList(): Promise<StockItem[]> {
-  const data = await requestKiwoom<StockListResponse>(
-    "ka10099",
-    STOCK_INFO_PATH,
-    {}
-  );
+  const data = await kiwoomFetch<StockListResponse>(TR.STOCK_LIST, {});
 
   const list = data.output ?? [];
   return list.map((item) => ({
@@ -146,7 +135,7 @@ const parseNumber = (value?: string) => {
 };
 
 export async function getStockSnapshot(code: string): Promise<StockSnapshot> {
-  const data = await requestKiwoom<SnapshotResponse>("ka20001", SNAPSHOT_PATH, {
+  const data = await kiwoomFetch<SnapshotResponse>(TR.STOCK_SNAPSHOT, {
     stk_cd: code,
   });
 

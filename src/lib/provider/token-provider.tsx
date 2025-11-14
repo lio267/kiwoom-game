@@ -1,7 +1,7 @@
 "use client";
 
 import { PropsWithChildren, useEffect } from "react";
-import { ensureKiwoomAccessToken } from "@/hooks/useKiwoomToken";
+import { ensureKiwoomAccessToken } from "@/lib/kiwoom/token";
 
 export default function TokenProvider({ children }: PropsWithChildren) {
   useEffect(() => {

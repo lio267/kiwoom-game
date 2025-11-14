@@ -3,7 +3,7 @@
 import { useEffect, useMemo } from "react";
 import LiveChart from "@/components/LiveChart";
 import { wsClient } from "@/lib/kiwoom/wsClient";
-import { ensureKiwoomAccessToken } from "@/hooks/useKiwoomToken";
+import { ensureKiwoomAccessToken } from "@/lib/kiwoom/token";
 import { usePriceStore } from "@/lib/store/priceStore";
 
 const STATUS_LABELS = {
