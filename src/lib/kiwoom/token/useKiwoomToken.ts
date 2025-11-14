@@ -1,3 +1,5 @@
+"use client";
+
 import { useEffect, useState } from "react";
 import { ensureKiwoomAccessToken } from "./ensure-token";
 import { isTokenValid } from "./token-utils";

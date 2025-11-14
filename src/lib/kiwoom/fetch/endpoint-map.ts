@@ -23,7 +23,8 @@ const endpointMap: Record<KiwoomTR, EndpointConfig> = {
   [TR.CHART_MONTH]: { id: "ka10083", path: "/api/dostk/chart" },
   [TR.CHART_YEAR]: { id: "ka10094", path: "/api/dostk/chart" },
   [TR.STOCK_LIST]: { id: "ka10099", path: "/api/dostk/stkinfo" },
-  [TR.STOCK_SNAPSHOT]: { id: "ka20001", path: "/api/dostk/quot" },
+  // ka10001 주식기본정보요청 (키움 REST 스펙 p.14)
+  [TR.STOCK_SNAPSHOT]: { id: "ka10001", path: "/api/dostk/stkinfo" },
   [TR.ACCOUNT_EVAL]: { id: "kt00018", path: "/api/dostk/acnt" },
 };
 

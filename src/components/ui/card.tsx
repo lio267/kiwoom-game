@@ -1,7 +1,5 @@
 import * as React from "react";
-
-const cn = (...classes: Array<string | undefined>) =>
-  classes.filter(Boolean).join(" ");
+import { cn } from "@/lib/utils";
 
 export type CardProps = React.HTMLAttributes<HTMLDivElement>;
 

@@ -1,10 +1,12 @@
 export interface KiwoomDailyCandleRaw {
-  cur_prc: string;
-  open_pric: string;
-  high_pric: string;
-  low_pric: string;
-  acc_trde_qty: string;
-  dt: string;
+  cur_prc?: string;
+  open_pric?: string;
+  high_pric?: string;
+  low_pric?: string;
+  acc_trde_qty?: string;
+  trde_qty?: string;
+  dt?: string;
+  cntr_tm?: string;
 }
 
 export interface Candle {
@@ -26,18 +28,18 @@ const parseNumber = (value?: string) => {
 };
 
 export const mapCandle = (raw: KiwoomDailyCandleRaw): Candle => {
-  const dateValue = raw.dt;
+  const dateValue = raw.dt || raw.cntr_tm || "";
   const formattedDate =
     dateValue && dateValue.length === 8
       ? `${dateValue.slice(0, 4)}-${dateValue.slice(4, 6)}-${dateValue.slice(6, 8)}`
       : raw.dt;
 
   return {
-    date: formattedDate,
+    date: formattedDate ?? dateValue,
     open: parseNumber(raw.open_pric),
     high: parseNumber(raw.high_pric),
     low: parseNumber(raw.low_pric),
     close: parseNumber(raw.cur_prc),
-    volume: parseNumber(raw.acc_trde_qty),
+    volume: parseNumber(raw.acc_trde_qty ?? raw.trde_qty),
   };
 };

@@ -1,8 +1,7 @@
 export { ensureKiwoomAccessToken } from "./ensure-token";
-export { useKiwoomToken } from "./useKiwoomToken";
+export { ensureServerKiwoomAccessToken } from "./server-token";
 export { getStoredKiwoomToken } from "./get-token";
 export {
   clearTokenSnapshot as clearKiwoomToken,
   readTokenSnapshot,
 } from "./token-storage";
-export { ensureServerKiwoomAccessToken } from "./server-token";

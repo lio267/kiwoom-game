@@ -1,25 +1,24 @@
 import { kiwoomFetch } from "@/lib/kiwoom/fetch/kiwoom-fetch";
 import { TR } from "@/lib/kiwoom/fetch/endpoint-map";
-import {
-  Candle,
-  KiwoomDailyCandleRaw,
-  mapCandle,
-} from "@/lib/type/candle";
+import { Candle, KiwoomDailyCandleRaw, mapCandle } from "@/lib/type/candle";
 import { StockItem, Timeframe } from "@/lib/type/stock";
 
+type ChartRow = KiwoomDailyCandleRaw & {
+  trde_qty?: string;
+  trde_prica?: string;
+  pred_pre?: string;
+  pred_pre_sig?: string;
+  trde_tern_rt?: string;
+};
+
 type ChartResponse = {
-  return_code: number | string;
-  return_msg: string;
-  output?: {
-    chart_data?: KiwoomDailyCandleRaw[];
-    result?: KiwoomDailyCandleRaw[];
-  };
-  output1?: {
-    chart_data?: KiwoomDailyCandleRaw[];
-    result?: KiwoomDailyCandleRaw[];
-  };
-  data?: KiwoomDailyCandleRaw[];
-  chart_data?: KiwoomDailyCandleRaw[];
+  return_code?: number | string;
+  return_msg?: string;
+  stk_min_pole_chart_qry?: ChartRow[];
+  stk_dt_pole_chart_qry?: ChartRow[];
+  stk_stk_pole_chart_qry?: ChartRow[];
+  stk_mth_pole_chart_qry?: ChartRow[];
+  stk_yr_pole_chart_qry?: ChartRow[];
 };
 
 type StockListResponse = {
@@ -33,48 +32,99 @@ type StockListResponse = {
 };
 
 type SnapshotResponse = {
-  return_code: number | string;
-  return_msg: string;
-  output?: {
-    stk_cd: string;
-    stk_nm: string;
-    cur_prc: string;
-    prdy_clpr: string;
-    prdy_vrss: string;
-    prdy_vrss_sign: string;
-    prdy_ctrt: string;
-    acc_trdvol: string;
-  };
+  stk_cd: string;
+  stk_nm: string;
+  cur_prc: string;
+  base_pric: string;
+  pred_pre: string;
+  flu_rt: string;
+  trde_qty: string;
 };
 
-const chartConfig: Record<
-  Timeframe,
-  { tr: (typeof TR)[keyof typeof TR]; timeTp: string; extra?: Record<string, unknown> }
-> = {
-  DAY: { tr: TR.CHART_DAY, timeTp: "D" },
-  WEEK: { tr: TR.CHART_WEEK, timeTp: "W" },
-  MONTH: { tr: TR.CHART_MONTH, timeTp: "M" },
-  YEAR: { tr: TR.CHART_YEAR, timeTp: "Y" },
+type ChartResponseKey = keyof Pick<
+  ChartResponse,
+  | "stk_min_pole_chart_qry"
+  | "stk_dt_pole_chart_qry"
+  | "stk_stk_pole_chart_qry"
+  | "stk_mth_pole_chart_qry"
+  | "stk_yr_pole_chart_qry"
+>;
+
+type ChartConfigEntry = {
+  tr: (typeof TR)[keyof typeof TR];
+  responseKey: ChartResponseKey;
+  requiresBaseDate: boolean;
+  minuteScope?: string;
+};
+
+const CHART_UPD_TYPE = "1"; // 키움 차트 TR 공통 필드 (키움 스펙 p.198~205)
+
+const chartConfig: Record<Timeframe, ChartConfigEntry> = {
   MINUTE: {
     tr: TR.CHART_MINUTE,
-    timeTp: "m",
-    extra: {
-      tic_scope: "1", // 1분봉
-    },
+    responseKey: "stk_min_pole_chart_qry",
+    requiresBaseDate: false,
+    minuteScope: "1",
+  },
+  DAY: {
+    tr: TR.CHART_DAY,
+    responseKey: "stk_dt_pole_chart_qry",
+    requiresBaseDate: true,
+  },
+  WEEK: {
+    tr: TR.CHART_WEEK,
+    responseKey: "stk_stk_pole_chart_qry",
+    requiresBaseDate: true,
+  },
+  MONTH: {
+    tr: TR.CHART_MONTH,
+    responseKey: "stk_mth_pole_chart_qry",
+    requiresBaseDate: true,
+  },
+  YEAR: {
+    tr: TR.CHART_YEAR,
+    responseKey: "stk_yr_pole_chart_qry",
+    requiresBaseDate: true,
   },
 };
 
 const formatDate = (date: Date) =>
   date.toISOString().slice(0, 10).replace(/-/g, "");
 
-const pickChartRows = (payload: ChartResponse) =>
-  payload.output1?.chart_data ??
-  payload.output?.chart_data ??
-  payload.chart_data ??
-  payload.output1?.result ??
-  payload.output?.result ??
-  payload.data ??
-  [];
+const buildChartRequestBody = (
+  code: string,
+  entry: ChartConfigEntry
+): Record<string, string> => {
+  const body: Record<string, string> = {
+    stk_cd: code,
+    upd_stkpc_tp: CHART_UPD_TYPE,
+  };
+
+  if (entry.requiresBaseDate) {
+    body.base_dt = formatDate(new Date());
+  }
+
+  if (entry.minuteScope) {
+    body.tic_scope = entry.minuteScope;
+  }
+
+  return body;
+};
+
+const normalizeCandleRows = (rows: ChartRow[]): KiwoomDailyCandleRaw[] =>
+  rows.map((row) => ({
+    cur_prc: row.cur_prc,
+    open_pric: row.open_pric,
+    high_pric: row.high_pric,
+    low_pric: row.low_pric,
+    acc_trde_qty: row.acc_trde_qty ?? row.trde_qty,
+    dt: row.dt ?? row.cntr_tm ?? "",
+  }));
+
+const toTimeValue = (value: string) => {
+  const time = new Date(value).getTime();
+  return Number.isNaN(time) ? 0 : time;
+};
 
 export async function fetchCandleSeries(
   code: string,
@@ -82,26 +132,13 @@ export async function fetchCandleSeries(
   limit = 120
 ): Promise<Candle[]> {
   const config = chartConfig[timeframe];
-  const today = new Date();
-  const endDate = formatDate(today);
-  const start = new Date();
-  start.setDate(today.getDate() - limit * 2);
-  const startDate = formatDate(start);
-
-  const body = {
-    stk_cd: code,
-    inq_strt_dt: startDate,
-    inq_end_dt: endDate,
-    adj_prc: "1",
-    req_cnt: String(limit),
-    time_tp: config.timeTp,
-    ...(config.extra || {}),
-  };
-
+  const body = buildChartRequestBody(code, config);
   const data = await kiwoomFetch<ChartResponse>(config.tr, body);
+  const rows = normalizeCandleRows(data[config.responseKey] ?? []);
+  const candles = rows.map(mapCandle).sort((a, b) => toTimeValue(a.date) - toTimeValue(b.date));
 
-  const rows = pickChartRows(data);
-  return rows.map(mapCandle);
+  const startIndex = Math.max(candles.length - limit, 0);
+  return candles.slice(startIndex);
 }
 
 export async function getStockList(): Promise<StockItem[]> {
@@ -135,27 +172,31 @@ const parseNumber = (value?: string) => {
 };
 
 export async function getStockSnapshot(code: string): Promise<StockSnapshot> {
-  const data = await kiwoomFetch<SnapshotResponse>(TR.STOCK_SNAPSHOT, {
+  if (!code) {
+    throw new Error("Stock code is required");
+  }
+
+  const payload = await kiwoomFetch<SnapshotResponse>(TR.STOCK_SNAPSHOT, {
     stk_cd: code,
   });
 
-  const output = data.output;
-  if (!output) {
+  if (!payload?.stk_cd) {
     throw new Error("No snapshot data");
   }
 
-  const currentPrice = parseNumber(output.cur_prc);
-  const previousClose = parseNumber(output.prdy_clpr);
-  const change = parseNumber(output.prdy_vrss);
-  const changeRate = Number(output.prdy_ctrt ?? 0);
-  const volume = parseNumber(output.acc_trdvol);
+  // ka10001 주식기본정보요청 응답 필드 (키움 스펙 p.14~16)
+  const currentPrice = parseNumber(payload.cur_prc);
+  const previousClose = parseNumber(payload.base_pric);
+  const change = parseNumber(payload.pred_pre);
+  const changeRate = Number(payload.flu_rt ?? 0);
+  const volume = parseNumber(payload.trde_qty);
 
   return {
-    code: output.stk_cd,
-    name: output.stk_nm,
+    code: payload.stk_cd,
+    name: payload.stk_nm,
     currentPrice,
     previousClose,
-    change: output.prdy_vrss_sign === "5" ? -change : change,
+    change,
     changeRate,
     volume,
   };

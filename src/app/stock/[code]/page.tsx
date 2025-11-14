@@ -10,7 +10,7 @@ import { useCandleData } from "@/hooks/kiwoom/useCandleData";
 import { usePrice } from "@/hooks/kiwoom/usePrice";
 import { StockItem } from "@/lib/type/stock";
 import { useStockStore } from "@/store/useStockStore";
-import { useKiwoomToken } from "@/lib/kiwoom/token";
+import { useKiwoomToken } from "@/lib/kiwoom/token/client";
 import { useHydrated } from "@/hooks/useHydrated";
 import type { ChartTimeframe } from "@/types/chart";
 
