@@ -77,14 +77,19 @@ export function StockSearchPanel() {
             검색어를 입력하면 최대 {MAX_RESULTS}개의 결과를 보여드립니다.
           </p>
         )}
-        {keyword.trim().length > 0 && isFetching && (
+        {keyword.trim().length > 0 && keyword.trim().length < 2 && (
+          <p className="text-sm text-zinc-500">
+            최소 2글자 이상 입력하면 검색을 시작합니다.
+          </p>
+        )}
+        {keyword.trim().length >= 2 && isFetching && (
           <div className="space-y-2">
             {Array.from({ length: 4 }).map((_, index) => (
               <Skeleton key={index} className="h-14 w-full" />
             ))}
           </div>
         )}
-        {keyword.trim().length > 0 && !isFetching && list.length === 0 && (
+        {keyword.trim().length >= 2 && !isFetching && list.length === 0 && (
           <p className="text-sm text-zinc-500">검색 결과가 없습니다.</p>
         )}
         <ul className="space-y-2">

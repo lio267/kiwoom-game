@@ -65,7 +65,7 @@ const limitChartData = <T extends { date: string }>(
 const formatAxisLabel = (
   timeframe: ChartTimeframe,
   rawValue: string,
-  index: number
+  _index: number
 ) => {
   if (!rawValue) {
     return "";
@@ -162,16 +162,16 @@ export function StockChartPanel() {
 
   const priceDomain = useMemo(() => {
     if (chartTimeframe !== "MINUTE" || chartPoints.length === 0) {
-      return ["auto", "auto"] as const;
+      return ["auto", "auto"];
     }
     const prices = chartPoints.map((point) => point.close);
     const min = Math.min(...prices);
     const max = Math.max(...prices);
     if (!Number.isFinite(min) || !Number.isFinite(max) || min === max) {
-      return ["auto", "auto"] as const;
+      return ["auto", "auto"];
     }
     const padding = (max - min) * 0.05 || min * 0.01;
-    return [min - padding, max + padding] as const;
+    return [min - padding, max + padding];
   }, [chartPoints, chartTimeframe]);
 
   useEffect(() => {

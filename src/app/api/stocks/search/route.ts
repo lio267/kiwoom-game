@@ -13,7 +13,9 @@ export async function GET(request: NextRequest) {
   const keyword = request.nextUrl.searchParams.get("q")?.trim() ?? "";
 
   // 검색어 없으면 그냥 빈 리스트
-  if (!keyword) {
+  const isSingleJamo = /^[\u3130-\u318F]$/.test(keyword);
+
+  if (!keyword || keyword.length < 2 || isSingleJamo) {
     return NextResponse.json({ results: [] });
   }
 
@@ -40,12 +42,10 @@ export async function GET(request: NextRequest) {
     const message =
       error instanceof Error ? error.message : "Unknown Kiwoom search error";
 
-    return NextResponse.json(
-      {
-        error: "Kiwoom search failed",
-        message,
-      },
-      { status: 500 }
-    );
+    return NextResponse.json({
+      results: [],
+      error: "Kiwoom search failed",
+      message,
+    });
   }
 }
