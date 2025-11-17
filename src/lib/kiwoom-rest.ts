@@ -122,6 +122,27 @@ const normalizeCandleRows = (rows: ChartRow[]): KiwoomDailyCandleRaw[] =>
   }));
 
 const toTimeValue = (value: string) => {
+  if (!value) {
+    return 0;
+  }
+
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return new Date(`${value}T00:00:00`).getTime();
+  }
+
+  if (/^\d{4}-\d{2}-\d{2}\s\d{2}:\d{2}$/.test(value)) {
+    return new Date(value.replace(" ", "T")).getTime();
+  }
+
+  if (/^\d{14}$/.test(value)) {
+    const year = Number(value.slice(0, 4));
+    const month = Number(value.slice(4, 6)) - 1;
+    const day = Number(value.slice(6, 8));
+    const hour = Number(value.slice(8, 10));
+    const minute = Number(value.slice(10, 12));
+    return new Date(year, month, day, hour, minute).getTime();
+  }
+
   const time = new Date(value).getTime();
   return Number.isNaN(time) ? 0 : time;
 };
