@@ -64,8 +64,7 @@ const limitChartData = <T extends { date: string }>(
 
 const formatAxisLabel = (
   timeframe: ChartTimeframe,
-  rawValue: string,
-  _index: number
+  rawValue: string
 ) => {
   if (!rawValue) {
     return "";
@@ -152,10 +151,10 @@ export function StockChartPanel() {
 
   const chartPoints = useMemo(
     () =>
-      limitedData.map((item, index) => ({
+      limitedData.map((item) => ({
         ...item,
         rawDate: item.date,
-        displayDate: formatAxisLabel(chartTimeframe, item.date, index),
+        displayDate: formatAxisLabel(chartTimeframe, item.date),
       })),
     [limitedData, chartTimeframe]
   );
