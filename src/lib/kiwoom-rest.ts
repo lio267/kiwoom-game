@@ -206,8 +206,10 @@ export async function getStockSnapshot(code: string): Promise<StockSnapshot> {
   }
 
   // ka10001 주식기본정보요청 응답 필드 (키움 스펙 p.14~16)
-  const currentPrice = parseNumber(payload.cur_prc);
-  const previousClose = parseNumber(payload.base_pric);
+  const toPositive = (value?: string) => Math.abs(parseNumber(value));
+
+  const currentPrice = toPositive(payload.cur_prc);
+  const previousClose = toPositive(payload.base_pric);
   const change = parseNumber(payload.pred_pre);
   const changeRate = Number(payload.flu_rt ?? 0);
   const volume = parseNumber(payload.trde_qty);

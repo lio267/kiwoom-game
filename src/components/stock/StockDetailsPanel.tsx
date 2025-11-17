@@ -73,7 +73,7 @@ export function StockDetailsPanel() {
         <div>
           <p className="text-sm text-zinc-500">현재가</p>
           <p className={`text-3xl font-semibold ${priceClass(change)}`}>
-            {price ? formatNumber(price) : "-"}
+            {price !== null && price !== undefined ? formatNumber(price) : "-"}
           </p>
           <p className="text-sm text-zinc-500">
             전일 {formatNumber(previousClose)} · 변동 {changeText} ({changeRateText})
