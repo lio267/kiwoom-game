@@ -18,23 +18,14 @@ const priceClass = (change?: number | null) => {
 };
 
 export function StockDetailsPanel() {
-  const {
-    selectedStock,
-    price,
-    previousClose,
-    change,
-    changeRate,
-    volume,
-    priceUpdatedAt,
-  } = useSelectedStockStore((state) => ({
-    selectedStock: state.selectedStock,
-    price: state.price,
-    previousClose: state.previousClose,
-    change: state.change,
-    changeRate: state.changeRate,
-    volume: state.volume,
-    priceUpdatedAt: state.priceUpdatedAt,
-  }));
+  const selectedStock = useSelectedStockStore((state) => state.selectedStock);
+  const price = useSelectedStockStore((state) => state.price);
+  const previousClose = useSelectedStockStore((state) => state.previousClose);
+  const change = useSelectedStockStore((state) => state.change);
+  const changeRate = useSelectedStockStore((state) => state.changeRate);
+  const volume = useSelectedStockStore((state) => state.volume);
+  const priceUpdatedAt = useSelectedStockStore((state) => state.priceUpdatedAt);
+  const isFetchingPrice = useSelectedStockStore((state) => state.isFetchingPrice);
 
   if (!selectedStock) {
     return (
@@ -59,12 +50,15 @@ export function StockDetailsPanel() {
     changeRate !== null && changeRate !== undefined
       ? `${changeRate > 0 ? "+" : ""}${changeRate.toFixed(2)}%`
       : "-";
+  const pending = isFetchingPrice;
 
   return (
     <Card className="h-full">
       <CardHeader className="space-y-2">
         <div className="flex items-center gap-3">
-          <CardTitle className="text-2xl">{selectedStock.name}</CardTitle>
+          <CardTitle className="text-2xl">
+            {selectedStock.name}
+          </CardTitle>
           <Badge variant="outline">{selectedStock.marketName || "시장 미정"}</Badge>
         </div>
         <p className="text-sm text-zinc-500">{selectedStock.code}</p>
@@ -78,6 +72,9 @@ export function StockDetailsPanel() {
           <p className="text-sm text-zinc-500">
             전일 {formatNumber(previousClose)} · 변동 {changeText} ({changeRateText})
           </p>
+          {pending && (
+            <p className="text-xs text-zinc-400">실시간 데이터를 불러오는 중...</p>
+          )}
           {priceUpdatedAt && (
             <p className="text-xs text-zinc-400">
               업데이트: {new Date(priceUpdatedAt).toLocaleTimeString("ko-KR")}

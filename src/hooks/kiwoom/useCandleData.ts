@@ -19,6 +19,24 @@ interface UseCandleDataProps {
   tokenReady?: boolean;
 }
 
+const buildChartTerm = (
+  timeframe: ChartTimeframe,
+  minuteScope: MinuteScope
+) => {
+  if (timeframe === "MINUTE") {
+    return `MINUTE-${minuteScope}`;
+  }
+  return timeframe;
+};
+
+export const getChartQueryKey = (
+  stockCode: string | null,
+  timeframe: ChartTimeframe,
+  minuteScope: MinuteScope
+) => ["chart", stockCode ?? null, buildChartTerm(timeframe, minuteScope)] as const;
+
+const CHART_REFETCH_INTERVAL = 3_000;
+
 export function useCandleData({
   timeframe,
   stockCode,
@@ -29,7 +47,7 @@ export function useCandleData({
   const canFetch = Boolean(stockCode) && enabled && tokenReady;
 
   return useQuery<Candle[]>({
-    queryKey: ["candles", timeframe, stockCode, minuteScope],
+    queryKey: getChartQueryKey(stockCode, timeframe, minuteScope),
     enabled: canFetch,
     queryFn: () => {
       if (!stockCode) {
@@ -50,7 +68,8 @@ export function useCandleData({
           return [];
       }
     },
-    staleTime: 60_000,
+    staleTime: CHART_REFETCH_INTERVAL,
+    refetchInterval: canFetch ? CHART_REFETCH_INTERVAL : false,
     refetchOnWindowFocus: false,
   });
 }

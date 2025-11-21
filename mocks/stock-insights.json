@@ -1,0 +1,536 @@
+{
+  "005930": {
+    "code": "005930",
+    "name": "삼성전자",
+    "updatedAt": "2024-01-10T09:00:00+09:00",
+    "investors": {
+      "netFlows": [
+        { "date": "2023-12-27", "individual": -31500, "foreign": 40200, "institution": -8700 },
+        { "date": "2023-12-28", "individual": -26800, "foreign": 35800, "institution": -9000 },
+        { "date": "2023-12-29", "individual": -15000, "foreign": 24200, "institution": -9200 },
+        { "date": "2024-01-02", "individual": 12000, "foreign": -16000, "institution": 4000 },
+        { "date": "2024-01-03", "individual": 9800, "foreign": -6200, "institution": -3600 },
+        { "date": "2024-01-04", "individual": -2200, "foreign": 5100, "institution": -2900 },
+        { "date": "2024-01-05", "individual": -18500, "foreign": 23000, "institution": -4500 },
+        { "date": "2024-01-08", "individual": -14200, "foreign": 18400, "institution": -4200 },
+        { "date": "2024-01-09", "individual": -10400, "foreign": 12800, "institution": -2400 },
+        { "date": "2024-01-10", "individual": -7800, "foreign": 9300, "institution": -1500 }
+      ],
+      "programTrading": [
+        { "date": "2024-01-02", "arbitrage": 950, "nonArbitrage": -420 },
+        { "date": "2024-01-03", "arbitrage": 870, "nonArbitrage": -510 },
+        { "date": "2024-01-04", "arbitrage": 620, "nonArbitrage": -300 },
+        { "date": "2024-01-05", "arbitrage": 540, "nonArbitrage": -260 },
+        { "date": "2024-01-08", "arbitrage": 710, "nonArbitrage": -320 },
+        { "date": "2024-01-09", "arbitrage": 630, "nonArbitrage": -280 },
+        { "date": "2024-01-10", "arbitrage": 580, "nonArbitrage": -240 }
+      ],
+      "shortSale": [
+        { "date": "2024-01-02", "volume": 812000, "balance": 12850000 },
+        { "date": "2024-01-03", "volume": 785000, "balance": 12920000 },
+        { "date": "2024-01-04", "volume": 732000, "balance": 12874000 },
+        { "date": "2024-01-05", "volume": 710000, "balance": 12788000 },
+        { "date": "2024-01-08", "volume": 682000, "balance": 12695000 },
+        { "date": "2024-01-09", "volume": 668000, "balance": 12620000 },
+        { "date": "2024-01-10", "volume": 654000, "balance": 12543000 }
+      ]
+    },
+    "financials": {
+      "annual": [
+        {
+          "period": "2020",
+          "revenue": 236806000,
+          "operatingIncome": 35995000,
+          "netIncome": 26409000,
+          "operatingMargin": 15.2,
+          "netMargin": 11.2,
+          "debtRatio": 38.8,
+          "ebitda": 57520000,
+          "capex": 38900000,
+          "freeCashFlow": 22300000
+        },
+        {
+          "period": "2021",
+          "revenue": 279604000,
+          "operatingIncome": 51633000,
+          "netIncome": 39716000,
+          "operatingMargin": 18.5,
+          "netMargin": 14.2,
+          "debtRatio": 36.4,
+          "ebitda": 71280000,
+          "capex": 48000000,
+          "freeCashFlow": 28400000
+        },
+        {
+          "period": "2022",
+          "revenue": 302231000,
+          "operatingIncome": 43376000,
+          "netIncome": 5565000,
+          "operatingMargin": 14.4,
+          "netMargin": 1.8,
+          "debtRatio": 41.1,
+          "ebitda": 63200000,
+          "capex": 53200000,
+          "freeCashFlow": 8800000
+        },
+        {
+          "period": "2023",
+          "revenue": 258900000,
+          "operatingIncome": 6280000,
+          "netIncome": 8400000,
+          "operatingMargin": 2.4,
+          "netMargin": 3.2,
+          "debtRatio": 39.6,
+          "ebitda": 31800000,
+          "capex": 46600000,
+          "freeCashFlow": 6200000
+        }
+      ],
+      "quarterly": [
+        {
+          "period": "2023-Q1",
+          "revenue": 63200000,
+          "operatingIncome": 640000,
+          "netIncome": 1500000,
+          "operatingMargin": 1.0,
+          "netMargin": 2.4,
+          "debtRatio": 38.7,
+          "ebitda": 7200000,
+          "capex": 9800000,
+          "freeCashFlow": 2100000
+        },
+        {
+          "period": "2023-Q2",
+          "revenue": 60000000,
+          "operatingIncome": 670000,
+          "netIncome": 1400000,
+          "operatingMargin": 1.1,
+          "netMargin": 2.3,
+          "debtRatio": 38.9,
+          "ebitda": 7900000,
+          "capex": 11500000,
+          "freeCashFlow": 1900000
+        },
+        {
+          "period": "2023-Q3",
+          "revenue": 67500000,
+          "operatingIncome": 2400000,
+          "netIncome": 2200000,
+          "operatingMargin": 3.6,
+          "netMargin": 3.3,
+          "debtRatio": 39.3,
+          "ebitda": 8300000,
+          "capex": 11800000,
+          "freeCashFlow": 2600000
+        },
+        {
+          "period": "2023-Q4",
+          "revenue": 68500000,
+          "operatingIncome": 2570000,
+          "netIncome": 2300000,
+          "operatingMargin": 3.8,
+          "netMargin": 3.4,
+          "debtRatio": 39.6,
+          "ebitda": 8500000,
+          "capex": 11800000,
+          "freeCashFlow": 2600000
+        }
+      ],
+      "consensus": [
+        {
+          "broker": "키움증권",
+          "rating": "매수",
+          "targetPrice": 88000,
+          "updatedAt": "2024-01-08",
+          "summary": "메모리 업사이클로 실적 저점 통과"
+        },
+        {
+          "broker": "신한투자증권",
+          "rating": "Strong Buy",
+          "targetPrice": 92000,
+          "updatedAt": "2024-01-05",
+          "summary": "H2부터 낸드, 시스템 반도체 회복 기대"
+        }
+      ]
+    },
+    "news": [
+      {
+        "id": "005930-news-001",
+        "title": "삼성전자, 1월 D램 가격 인상 소식",
+        "summary": "글로벌 공급사 조정으로 인해 D램 고정거래가격이 8% 상승, 메모리 업황 턴어라운드 기대.",
+        "source": "EToday",
+        "category": "news",
+        "publishedAt": "2024-01-09T08:30:00+09:00",
+        "url": "https://news.example.com/articles/samsung-dram"
+      },
+      {
+        "id": "005930-filing-001",
+        "title": "삼성전자, 2023년 4분기 잠정 실적 공시",
+        "summary": "매출 67.8조원, 영업이익 2.8조원으로 시장 기대 상회. 메모리 적자 축소 확인.",
+        "source": "DART",
+        "category": "filing",
+        "publishedAt": "2024-01-09T18:10:00+09:00",
+        "url": "https://dart.example.com/005930/2023Q4"
+      },
+      {
+        "id": "005930-report-001",
+        "title": "외국계 증권사 리포트: 목표주가 9.5만원 유지",
+        "summary": "AI 서버와 DDR5 수요 증가로 상반기 견조한 수익성 확보 전망.",
+        "source": "Morgan Stanley",
+        "category": "report",
+        "publishedAt": "2024-01-08T09:00:00+09:00",
+        "url": "https://reports.example.com/ms-samsung"
+      }
+    ]
+  },
+  "000660": {
+    "code": "000660",
+    "name": "SK하이닉스",
+    "updatedAt": "2024-01-10T09:00:00+09:00",
+    "investors": {
+      "netFlows": [
+        { "date": "2023-12-27", "individual": -14500, "foreign": 21000, "institution": -6500 },
+        { "date": "2023-12-28", "individual": -16800, "foreign": 22600, "institution": -5800 },
+        { "date": "2023-12-29", "individual": -15800, "foreign": 19800, "institution": -4000 },
+        { "date": "2024-01-02", "individual": 6200, "foreign": -9200, "institution": 3000 },
+        { "date": "2024-01-03", "individual": 4500, "foreign": -6100, "institution": 1600 },
+        { "date": "2024-01-04", "individual": -3100, "foreign": 5400, "institution": -2300 },
+        { "date": "2024-01-05", "individual": -4200, "foreign": 7200, "institution": -3000 },
+        { "date": "2024-01-08", "individual": -5800, "foreign": 8900, "institution": -3100 },
+        { "date": "2024-01-09", "individual": -4600, "foreign": 7600, "institution": -3000 },
+        { "date": "2024-01-10", "individual": -4300, "foreign": 6900, "institution": -2600 }
+      ],
+      "programTrading": [
+        { "date": "2024-01-02", "arbitrage": 320, "nonArbitrage": -140 },
+        { "date": "2024-01-03", "arbitrage": 310, "nonArbitrage": -120 },
+        { "date": "2024-01-04", "arbitrage": 280, "nonArbitrage": -110 },
+        { "date": "2024-01-05", "arbitrage": 260, "nonArbitrage": -90 },
+        { "date": "2024-01-08", "arbitrage": 270, "nonArbitrage": -100 },
+        { "date": "2024-01-09", "arbitrage": 250, "nonArbitrage": -90 },
+        { "date": "2024-01-10", "arbitrage": 240, "nonArbitrage": -80 }
+      ],
+      "shortSale": [
+        { "date": "2024-01-02", "volume": 412000, "balance": 8780000 },
+        { "date": "2024-01-03", "volume": 406000, "balance": 8810000 },
+        { "date": "2024-01-04", "volume": 398000, "balance": 8790000 },
+        { "date": "2024-01-05", "volume": 372000, "balance": 8700000 },
+        { "date": "2024-01-08", "volume": 360000, "balance": 8620000 },
+        { "date": "2024-01-09", "volume": 348000, "balance": 8540000 },
+        { "date": "2024-01-10", "volume": 336000, "balance": 8450000 }
+      ]
+    },
+    "financials": {
+      "annual": [
+        {
+          "period": "2020",
+          "revenue": 31800000,
+          "operatingIncome": 5053000,
+          "netIncome": 4245000,
+          "operatingMargin": 15.9,
+          "netMargin": 13.3,
+          "debtRatio": 61.2,
+          "ebitda": 9260000,
+          "capex": 9600000,
+          "freeCashFlow": 1400000
+        },
+        {
+          "period": "2021",
+          "revenue": 42700000,
+          "operatingIncome": 12200000,
+          "netIncome": 9660000,
+          "operatingMargin": 28.6,
+          "netMargin": 22.6,
+          "debtRatio": 58.3,
+          "ebitda": 18400000,
+          "capex": 10800000,
+          "freeCashFlow": 5400000
+        },
+        {
+          "period": "2022",
+          "revenue": 44200000,
+          "operatingIncome": 7160000,
+          "netIncome": 2790000,
+          "operatingMargin": 16.2,
+          "netMargin": 6.3,
+          "debtRatio": 66.5,
+          "ebitda": 13800000,
+          "capex": 13500000,
+          "freeCashFlow": 2200000
+        },
+        {
+          "period": "2023",
+          "revenue": 31000000,
+          "operatingIncome": -8990000,
+          "netIncome": -4650000,
+          "operatingMargin": -29.0,
+          "netMargin": -15.0,
+          "debtRatio": 72.4,
+          "ebitda": 4200000,
+          "capex": 11500000,
+          "freeCashFlow": -3200000
+        }
+      ],
+      "quarterly": [
+        {
+          "period": "2023-Q1",
+          "revenue": 7900000,
+          "operatingIncome": -3170000,
+          "netIncome": -2050000,
+          "operatingMargin": -40.1,
+          "netMargin": -25.9,
+          "debtRatio": 70.2,
+          "ebitda": 850000,
+          "capex": 2850000,
+          "freeCashFlow": -1100000
+        },
+        {
+          "period": "2023-Q2",
+          "revenue": 7400000,
+          "operatingIncome": -2590000,
+          "netIncome": -1450000,
+          "operatingMargin": -35.0,
+          "netMargin": -19.6,
+          "debtRatio": 71.0,
+          "ebitda": 980000,
+          "capex": 2800000,
+          "freeCashFlow": -900000
+        },
+        {
+          "period": "2023-Q3",
+          "revenue": 7800000,
+          "operatingIncome": -1640000,
+          "netIncome": -980000,
+          "operatingMargin": -21.0,
+          "netMargin": -12.6,
+          "debtRatio": 72.1,
+          "ebitda": 1020000,
+          "capex": 2700000,
+          "freeCashFlow": -600000
+        },
+        {
+          "period": "2023-Q4",
+          "revenue": 7900000,
+          "operatingIncome": -1590000,
+          "netIncome": -870000,
+          "operatingMargin": -20.1,
+          "netMargin": -11.0,
+          "debtRatio": 72.4,
+          "ebitda": 1150000,
+          "capex": 2650000,
+          "freeCashFlow": -500000
+        }
+      ],
+      "consensus": [
+        {
+          "broker": "NH투자증권",
+          "rating": "매수",
+          "targetPrice": 170000,
+          "updatedAt": "2024-01-09",
+          "summary": "HBM3E 증설과 AI 수요 확대가 실적 개선 견인"
+        },
+        {
+          "broker": "Citigroup",
+          "rating": "Buy",
+          "targetPrice": 180000,
+          "updatedAt": "2024-01-05",
+          "summary": "HBM ASP 상승으로 2024년 흑자 전환 예상"
+        }
+      ]
+    },
+    "news": [
+      {
+        "id": "000660-news-001",
+        "title": "SK하이닉스, HBM3E 양산 준비 완료",
+        "summary": "미국 하이엔드 GPU 고객사 대상으로 HBM3E 공급 승인 획득.",
+        "source": "Bloomberg",
+        "category": "news",
+        "publishedAt": "2024-01-08T21:00:00+09:00",
+        "url": "https://news.example.com/hynix-hbm"
+      },
+      {
+        "id": "000660-report-001",
+        "title": "국내 증권사 리포트: 목표주가 상향",
+        "summary": "HBM 증설 속도와 ASP 상승 반영해 목표주가 19만원 제시.",
+        "source": "KB증권",
+        "category": "report",
+        "publishedAt": "2024-01-10T07:30:00+09:00",
+        "url": "https://reports.example.com/kb-hynix"
+      }
+    ]
+  },
+  "035420": {
+    "code": "035420",
+    "name": "NAVER",
+    "updatedAt": "2024-01-10T09:00:00+09:00",
+    "investors": {
+      "netFlows": [
+        { "date": "2023-12-27", "individual": 2200, "foreign": -1100, "institution": -1100 },
+        { "date": "2023-12-28", "individual": 1800, "foreign": -900, "institution": -900 },
+        { "date": "2023-12-29", "individual": 2600, "foreign": -1200, "institution": -1400 },
+        { "date": "2024-01-02", "individual": -3200, "foreign": 2100, "institution": 1100 },
+        { "date": "2024-01-03", "individual": -1500, "foreign": 1000, "institution": 500 },
+        { "date": "2024-01-04", "individual": -900, "foreign": 600, "institution": 300 },
+        { "date": "2024-01-05", "individual": -700, "foreign": 500, "institution": 200 },
+        { "date": "2024-01-08", "individual": -800, "foreign": 600, "institution": 200 },
+        { "date": "2024-01-09", "individual": -900, "foreign": 700, "institution": 200 },
+        { "date": "2024-01-10", "individual": -1100, "foreign": 900, "institution": 200 }
+      ],
+      "programTrading": [
+        { "date": "2024-01-02", "arbitrage": 120, "nonArbitrage": -60 },
+        { "date": "2024-01-03", "arbitrage": 110, "nonArbitrage": -50 },
+        { "date": "2024-01-04", "arbitrage": 90, "nonArbitrage": -40 },
+        { "date": "2024-01-05", "arbitrage": 80, "nonArbitrage": -35 },
+        { "date": "2024-01-08", "arbitrage": 70, "nonArbitrage": -30 },
+        { "date": "2024-01-09", "arbitrage": 60, "nonArbitrage": -25 },
+        { "date": "2024-01-10", "arbitrage": 55, "nonArbitrage": -22 }
+      ],
+      "shortSale": [
+        { "date": "2024-01-02", "volume": 182000, "balance": 2980000 },
+        { "date": "2024-01-03", "volume": 176000, "balance": 2960000 },
+        { "date": "2024-01-04", "volume": 168000, "balance": 2940000 },
+        { "date": "2024-01-05", "volume": 162000, "balance": 2910000 },
+        { "date": "2024-01-08", "volume": 156000, "balance": 2880000 },
+        { "date": "2024-01-09", "volume": 152000, "balance": 2860000 },
+        { "date": "2024-01-10", "volume": 148000, "balance": 2840000 }
+      ]
+    },
+    "financials": {
+      "annual": [
+        {
+          "period": "2020",
+          "revenue": 5170000,
+          "operatingIncome": 1080000,
+          "netIncome": 847000,
+          "operatingMargin": 20.9,
+          "netMargin": 16.4,
+          "debtRatio": 54.2,
+          "ebitda": 1580000,
+          "capex": 620000,
+          "freeCashFlow": 510000
+        },
+        {
+          "period": "2021",
+          "revenue": 6640000,
+          "operatingIncome": 1300000,
+          "netIncome": 1160000,
+          "operatingMargin": 19.6,
+          "netMargin": 17.5,
+          "debtRatio": 63.4,
+          "ebitda": 1920000,
+          "capex": 720000,
+          "freeCashFlow": 570000
+        },
+        {
+          "period": "2022",
+          "revenue": 8480000,
+          "operatingIncome": 1290000,
+          "netIncome": 1050000,
+          "operatingMargin": 15.2,
+          "netMargin": 12.4,
+          "debtRatio": 66.5,
+          "ebitda": 2050000,
+          "capex": 880000,
+          "freeCashFlow": 520000
+        },
+        {
+          "period": "2023",
+          "revenue": 9100000,
+          "operatingIncome": 1420000,
+          "netIncome": 1180000,
+          "operatingMargin": 15.6,
+          "netMargin": 13.0,
+          "debtRatio": 64.8,
+          "ebitda": 2120000,
+          "capex": 960000,
+          "freeCashFlow": 610000
+        }
+      ],
+      "quarterly": [
+        {
+          "period": "2023-Q1",
+          "revenue": 2250000,
+          "operatingIncome": 330000,
+          "netIncome": 270000,
+          "operatingMargin": 14.7,
+          "netMargin": 12.0,
+          "debtRatio": 64.1,
+          "ebitda": 520000,
+          "capex": 260000,
+          "freeCashFlow": 150000
+        },
+        {
+          "period": "2023-Q2",
+          "revenue": 2280000,
+          "operatingIncome": 348000,
+          "netIncome": 290000,
+          "operatingMargin": 15.3,
+          "netMargin": 12.7,
+          "debtRatio": 64.5,
+          "ebitda": 530000,
+          "capex": 240000,
+          "freeCashFlow": 160000
+        },
+        {
+          "period": "2023-Q3",
+          "revenue": 2290000,
+          "operatingIncome": 356000,
+          "netIncome": 300000,
+          "operatingMargin": 15.5,
+          "netMargin": 13.1,
+          "debtRatio": 64.8,
+          "ebitda": 540000,
+          "capex": 230000,
+          "freeCashFlow": 170000
+        },
+        {
+          "period": "2023-Q4",
+          "revenue": 2280000,
+          "operatingIncome": 390000,
+          "netIncome": 320000,
+          "operatingMargin": 17.1,
+          "netMargin": 14.0,
+          "debtRatio": 64.9,
+          "ebitda": 530000,
+          "capex": 230000,
+          "freeCashFlow": 180000
+        }
+      ],
+      "consensus": [
+        {
+          "broker": "미래에셋증권",
+          "rating": "매수",
+          "targetPrice": 260000,
+          "updatedAt": "2024-01-04",
+          "summary": "검색광고 회복 + 클라우드 흑자 전환"
+        },
+        {
+          "broker": "JP Morgan",
+          "rating": "Overweight",
+          "targetPrice": 270000,
+          "updatedAt": "2024-01-03",
+          "summary": "글로벌 AI 연계 서비스 모멘텀 부각"
+        }
+      ]
+    },
+    "news": [
+      {
+        "id": "035420-news-001",
+        "title": "네이버, 하이퍼클로바X 업그레이드 공개",
+        "summary": "SME/콘텐츠 고객 대상 AI 기능을 통합 제공하는 전략 발표.",
+        "source": "Maeil Business",
+        "category": "news",
+        "publishedAt": "2024-01-09T10:30:00+09:00",
+        "url": "https://news.example.com/naver-ai"
+      },
+      {
+        "id": "035420-report-001",
+        "title": "투자의견 유지: e커머스 구조 재편 효과",
+        "summary": "자회사 포트폴리오 정비로 수익성 개선세 지속 전망.",
+        "source": "Nomura",
+        "category": "report",
+        "publishedAt": "2024-01-08T17:00:00+09:00",
+        "url": "https://reports.example.com/nomura-naver"
+      }
+    ]
+  }
+}

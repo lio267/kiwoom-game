@@ -1,24 +1,30 @@
 {
   "name": "kiwoom-restart",
   "version": "0.1.0",
+  "type": "module",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "ws-server": "node ws-server.js"
   },
   "dependencies": {
+    "@radix-ui/react-slot": "^1.2.4",
     "@tanstack/react-query": "^5.90.6",
     "axios": "^1.13.2",
+    "dotenv": "^17.2.3",
     "framer-motion": "^12.23.24",
     "lightweight-charts": "^4.2.3",
     "next": "16.0.1",
+    "next-auth": "^4.24.13",
     "react": "19.2.0",
     "react-dom": "19.2.0",
     "recharts": "^2.15.4",
     "sonner": "^2.0.7",
     "use-sync-external-store": "^1.6.0",
+    "ws": "^8.18.3",
     "zustand": "^5.0.3"
   },
   "devDependencies": {

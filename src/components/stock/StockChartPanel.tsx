@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import {
   Bar,
   CartesianGrid,
@@ -11,7 +11,6 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { toast } from "sonner";
 import {
   Card,
   CardContent,
@@ -19,8 +18,15 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
 import { useSelectedStockStore } from "@/hooks/useSelectedStockStore";
 import type { ChartTimeframe } from "@/types/chart";
+import {
+  intervalToTimeframe,
+  useChartSettings,
+} from "@/store/chartSettingsStore";
+import { formatNumber } from "@/lib/utils";
+import { usePolling } from "@/hooks/usePolling";
 
 const timeframeLabel: Record<ChartTimeframe, string> = {
   MINUTE: "분봉",
@@ -124,26 +130,79 @@ const formatYAxisTick = (value: number | string) =>
     maximumFractionDigits: 0,
   }).format(Number(value));
 
-export function StockChartPanel() {
-  const {
-    selectedStock,
-    chartData,
-    chartTimeframe,
-    setChartTimeframe,
-    fetchChartData,
-    isFetchingChart,
-  } = useSelectedStockStore((state) => ({
-    selectedStock: state.selectedStock,
-    chartData: state.chartData,
-    chartTimeframe: state.chartTimeframe,
-    setChartTimeframe: state.setChartTimeframe,
-    fetchChartData: state.fetchChartData,
-    isFetchingChart: state.isFetchingChart,
-  }));
-  const selectedCode = selectedStock?.code;
-  const lastFetchRef = useRef<{ code: string; timeframe: ChartTimeframe } | null>(
-    null
+type CandleShapeProps = {
+  x: number;
+  width: number;
+  payload: ChartDataItem;
+  yAxis?: {
+    scale?: (value: number) => number;
+  };
+};
+
+const CandleShape = ({ x, width, payload, yAxis }: CandleShapeProps) => {
+  const scale = yAxis?.scale;
+  if (typeof scale !== "function") {
+    return null;
+  }
+  const openY = scale(payload.open);
+  const closeY = scale(payload.close);
+  const highY = scale(payload.high);
+  const lowY = scale(payload.low);
+
+  if (
+    [openY, closeY, highY, lowY].some(
+      (value) => typeof value !== "number" || Number.isNaN(value)
+    )
+  ) {
+    return null;
+  }
+
+  const isRising = payload.close >= payload.open;
+  const color = isRising ? "#16a34a" : "#ef4444";
+  const centerX = x + width / 2;
+  const bodyTop = Math.min(openY as number, closeY as number);
+  const bodyBottom = Math.max(openY as number, closeY as number);
+  const bodyHeight = Math.max(bodyBottom - bodyTop, 1);
+  const bodyWidth = Math.max(width * 0.6, 4);
+
+  return (
+    <g>
+      <line
+        x1={centerX}
+        x2={centerX}
+        y1={highY as number}
+        y2={lowY as number}
+        stroke={color}
+        strokeWidth={1.5}
+      />
+      <rect
+        x={centerX - bodyWidth / 2}
+        y={bodyTop}
+        width={bodyWidth}
+        height={bodyHeight}
+        fill={color}
+        rx={1}
+        opacity={0.9}
+      />
+    </g>
   );
+};
+
+export function StockChartPanel() {
+  const selectedStock = useSelectedStockStore((state) => state.selectedStock);
+  const chartTimeframe = useSelectedStockStore((state) => state.chartTimeframe);
+  const setChartTimeframe = useSelectedStockStore(
+    (state) => state.setChartTimeframe
+  );
+  const chartData = useSelectedStockStore((state) => state.chartData);
+  const fetchChartData = useSelectedStockStore((state) => state.fetchChartData);
+  const isFetchingChart = useSelectedStockStore(
+    (state) => state.isFetchingChart
+  );
+  const intervalPreset = useChartSettings((state) => state.intervalPreset);
+  const chartStyle = useChartSettings((state) => state.chartStyle);
+  const showIndicators = useChartSettings((state) => state.showIndicators);
+  const selectedCode = selectedStock?.code;
   const limitedData = useMemo(
     () => limitChartData(chartData, chartTimeframe),
     [chartData, chartTimeframe]
@@ -158,6 +217,25 @@ export function StockChartPanel() {
       })),
     [limitedData, chartTimeframe]
   );
+  const chartStyleLabel = chartStyle === "line" ? "라인" : "캔들";
+  const indicatorLabel = showIndicators ? "ON" : "OFF";
+  const tooltipFormatter = (
+    value: number | string,
+    _name: string | number,
+    entry: { payload?: ChartDataItem; dataKey?: string }
+  ): [string, string] => {
+    if (entry?.dataKey === "volume") {
+      return [`${formatNumber(value)}주`, "거래량"];
+    }
+    if (chartStyle === "candle" && entry?.payload) {
+      const payload = entry.payload;
+      return [
+        `${formatNumber(value)}원`,
+        `종가 (O:${formatNumber(payload.open)} · H:${formatNumber(payload.high)} · L:${formatNumber(payload.low)})`,
+      ];
+    }
+    return [`${formatYAxisTick(value)}`, "종가"];
+  };
 
   const priceDomain = useMemo(() => {
     if (chartTimeframe !== "MINUTE" || chartPoints.length === 0) {
@@ -174,24 +252,27 @@ export function StockChartPanel() {
   }, [chartPoints, chartTimeframe]);
 
   useEffect(() => {
+    const preset = intervalToTimeframe[intervalPreset];
+    setChartTimeframe(preset);
+  }, [intervalPreset, setChartTimeframe]);
+
+  const pollChartData = useCallback(async () => {
     if (!selectedCode) {
       return;
     }
-    if (
-      lastFetchRef.current &&
-      lastFetchRef.current.code === selectedCode &&
-      lastFetchRef.current.timeframe === chartTimeframe
-    ) {
-      return;
-    }
-    lastFetchRef.current = { code: selectedCode, timeframe: chartTimeframe };
-
-    fetchChartData(selectedCode, chartTimeframe).catch((error) => {
+    try {
+      await fetchChartData(selectedCode, chartTimeframe);
+    } catch (error) {
       const message =
         error instanceof Error ? error.message : "차트 데이터를 불러오지 못했습니다.";
       toast.error(message);
-    });
-  }, [selectedCode, chartTimeframe, fetchChartData]);
+    }
+  }, [chartTimeframe, fetchChartData, selectedCode]);
+
+  usePolling(pollChartData, 30_000, {
+    enabled: Boolean(selectedCode),
+    immediate: true,
+  });
 
   if (!selectedStock) {
     return (
@@ -210,14 +291,30 @@ export function StockChartPanel() {
 
   return (
     <Card className="h-full">
-      <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <CardTitle>차트</CardTitle>
+      <CardHeader className="space-y-4">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <CardTitle>차트</CardTitle>
+          <div className="flex flex-wrap gap-4 text-xs uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
+            <span>
+              스타일{" "}
+              <span className="font-semibold text-zinc-900 dark:text-white">
+                {chartStyleLabel}
+              </span>
+            </span>
+            <span>
+              지표{" "}
+              <span className="font-semibold text-zinc-900 dark:text-white">
+                {indicatorLabel}
+              </span>
+            </span>
+          </div>
+        </div>
         <div className="flex flex-wrap gap-2">
           {timeframes.map((tf) => (
             <Button
               key={tf}
               type="button"
-              variant={chartTimeframe === tf ? "default" : "outline"}
+              variant={chartTimeframe === tf ? "primary" : "outline"}
               onClick={() => setChartTimeframe(tf)}
             >
               {timeframeLabel[tf]}
@@ -232,7 +329,7 @@ export function StockChartPanel() {
           </div>
         ) : (
           <ResponsiveContainer width="100%" height="100%">
-            <ComposedChart data={chartPoints} margin={{ top: 12, right: 24, left: 0, bottom: 0 }}>
+            <ComposedChart data={chartPoints} margin={{ top: 12, right: 24, left: 4, bottom: 0 }}>
               <CartesianGrid strokeDasharray="4 4" stroke="#e4e4e7" />
               <XAxis
                 dataKey="displayDate"
@@ -252,16 +349,12 @@ export function StockChartPanel() {
                 domain={priceDomain}
                 yAxisId="price"
               />
-              <YAxis
-                hide
-                yAxisId="volume"
-                orientation="left"
-                domain={[0, "auto"]}
-              />
+              <YAxis hide yAxisId="volume" orientation="left" domain={[0, "auto"]} />
               <Tooltip
                 contentStyle={{
-                  borderRadius: "0.75rem",
-                  border: "1px solid rgba(24,24,27,0.1)",
+                  borderRadius: "1rem",
+                  border: "1px solid rgba(24,24,27,0.12)",
+                  background: "rgba(255,255,255,0.95)",
                 }}
                 labelFormatter={(label, payload) => {
                   const rawValue =
@@ -270,25 +363,37 @@ export function StockChartPanel() {
                       : (label as string);
                   return formatTooltipLabel(chartTimeframe, rawValue);
                 }}
-                formatter={(value: number | string) => formatYAxisTick(value)}
+                formatter={tooltipFormatter}
               />
-              <Bar
-                yAxisId="volume"
-                dataKey="volume"
-                barSize={8}
-                fill="#c7d2fe"
-                radius={[2, 2, 0, 0]}
-                opacity={0.7}
-              />
-              <Line
-                yAxisId="price"
-                type="monotone"
-                dataKey="close"
-                stroke="#4f46e5"
-                strokeWidth={2}
-                dot={false}
-                isAnimationActive={false}
-              />
+              {showIndicators && (
+                <Bar
+                  yAxisId="volume"
+                  dataKey="volume"
+                  barSize={8}
+                  fill="#c7d2fe"
+                  radius={[2, 2, 0, 0]}
+                  opacity={0.7}
+                />
+              )}
+              {chartStyle === "candle" ? (
+                <Bar
+                  yAxisId="price"
+                  dataKey="close"
+                  barSize={12}
+                  isAnimationActive={false}
+                  shape={(props) => <CandleShape {...(props as CandleShapeProps)} />}
+                />
+              ) : (
+                <Line
+                  yAxisId="price"
+                  type="monotone"
+                  dataKey="close"
+                  stroke="#4f46e5"
+                  strokeWidth={2}
+                  dot={false}
+                  isAnimationActive={false}
+                />
+              )}
             </ComposedChart>
           </ResponsiveContainer>
         )}

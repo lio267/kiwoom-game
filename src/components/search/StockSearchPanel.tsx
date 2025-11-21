@@ -23,11 +23,9 @@ const MAX_RESULTS = 10;
 export function StockSearchPanel() {
   const [keyword, setKeyword] = useState("");
   const debouncedKeyword = useDebouncedValue(keyword, 350);
-  const { selectedStock, setSelectedStock } = useSelectedStockStore(
-    (state) => ({
-      selectedStock: state.selectedStock,
-      setSelectedStock: state.setSelectedStock,
-    })
+  const selectedStock = useSelectedStockStore((state) => state.selectedStock);
+  const setSelectedStock = useSelectedStockStore(
+    (state) => state.setSelectedStock
   );
 
   const {
@@ -45,10 +43,12 @@ export function StockSearchPanel() {
     }
   }, [isError, error]);
 
-  const list = useMemo(
-    () => results.slice(0, MAX_RESULTS),
-    [results]
-  );
+  const list = useMemo(() => {
+    if (!Array.isArray(results)) {
+      return [];
+    }
+    return results.slice(0, MAX_RESULTS);
+  }, [results]);
 
   const handleSelect = (item: StockInfoItem) => {
     if (selectedStock?.code === item.code) {

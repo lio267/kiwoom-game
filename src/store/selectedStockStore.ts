@@ -109,6 +109,7 @@ export const selectedStockStore = createStore<SelectedStockState>((set, get) => 
         isFetchingPrice: false,
       });
     } catch (error) {
+      lastPriceCode = null;
       set({ isFetchingPrice: false });
       throw error;
     }
@@ -134,6 +135,7 @@ export const selectedStockStore = createStore<SelectedStockState>((set, get) => 
         isFetchingChart: false,
       });
     } catch (error) {
+      lastChartKey = null;
       set({ isFetchingChart: false });
       throw error;
     }

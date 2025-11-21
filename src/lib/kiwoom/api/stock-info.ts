@@ -8,6 +8,14 @@ import { ensureServerKiwoomAccessToken } from "@/lib/kiwoom/token";
  * TR: ka10099
  */
 const STOCK_INFO_URL = `${KIWOOM_API_BASE_URL}/api/dostk/stkinfo`;
+const STOCK_LIST_MAX_RETRY = 3;
+const STOCK_LIST_TOKEN_RETRY = 2;
+const RATE_LIMIT_BACKOFF_BASE_MS = 1000;
+const RATE_LIMIT_BACKOFF_MAX_MS = 15000;
+const sleep = (ms: number) =>
+  new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
 
 /**
  * 시장 코드
@@ -83,51 +91,87 @@ const mapRows = (rows?: StockInfoListRow[]): StockInfoItem[] =>
  * 단일 호출 (연속조회 1회)
  */
 export async function fetchStockInfoList(
-  token: string,
+  initialToken: string,
   { market = "0", contYn = "N", nextKey = "" }: FetchListOptions = {}
 ): Promise<FetchListResult> {
-  if (!token) {
+  if (!initialToken) {
     throw new Error("[Kiwoom] Access token is missing");
   }
 
-  const response = await fetch(STOCK_INFO_URL, {
-    method: "POST",
-    cache: "no-store",
-    headers: {
-      "Content-Type": "application/json;charset=UTF-8",
-      authorization: `Bearer ${token}`,
-      "cont-yn": contYn,
-      "next-key": nextKey,
-      "api-id": "ka10099",
-    },
-    body: JSON.stringify({ mrkt_tp: market }),
-  });
+  let token = initialToken;
 
-  if (!response.ok) {
-    const message = await response.text().catch(() => "");
-    throw new Error(
-      `[Kiwoom] Stock list request failed (${response.status}): ${message}`
-    );
+  tokenLoop: for (let tokenAttempt = 0; tokenAttempt < STOCK_LIST_TOKEN_RETRY; tokenAttempt++) {
+    if (tokenAttempt > 0) {
+      token = await ensureServerKiwoomAccessToken(true);
+    }
+
+    let attempt = 0;
+
+    while (attempt < STOCK_LIST_MAX_RETRY) {
+      const response = await fetch(STOCK_INFO_URL, {
+        method: "POST",
+        cache: "no-store",
+        headers: {
+          "Content-Type": "application/json;charset=UTF-8",
+          authorization: `Bearer ${token}`,
+          "cont-yn": contYn,
+          "next-key": nextKey,
+          "api-id": "ka10099",
+        },
+        body: JSON.stringify({ mrkt_tp: market }),
+      });
+
+      if (response.status === 429 && attempt < STOCK_LIST_MAX_RETRY - 1) {
+        const delay = Math.min(
+          RATE_LIMIT_BACKOFF_MAX_MS,
+          RATE_LIMIT_BACKOFF_BASE_MS * Math.pow(3, attempt)
+        );
+        const message = await response.text().catch(() => "");
+        console.warn(
+          `[Kiwoom] Stock list 429 rate limit. retrying in ${
+            delay / 1000
+          }s (attempt ${attempt + 1})${message ? ` - ${message}` : ""}`
+        );
+        await sleep(delay);
+        attempt += 1;
+        continue;
+      }
+
+      if (!response.ok) {
+        const message = await response.text().catch(() => "");
+        throw new Error(
+          `[Kiwoom] Stock list request failed (${response.status}): ${message}`
+        );
+      }
+
+      const payload = (await response.json()) as StockInfoResponse;
+      const returnCode = Number(payload.return_code ?? 0);
+
+      if (returnCode === 8005 && tokenAttempt < STOCK_LIST_TOKEN_RETRY - 1) {
+        console.warn("[Kiwoom] Stock list token invalid (8005). refreshing token.");
+        continue tokenLoop;
+      }
+
+      if (returnCode !== 0) {
+        throw new Error(
+          `[Kiwoom] API error (${payload.return_code ?? "unknown"}): ${
+            payload.return_msg || "Unknown Kiwoom error"
+          }`
+        );
+      }
+
+      const contHeader = (response.headers.get("cont-yn") ?? "N").toUpperCase();
+      const nextHeader = response.headers.get("next-key") ?? "";
+
+      return {
+        data: mapRows(payload.list),
+        contYn: contHeader === "Y" ? "Y" : "N",
+        nextKey: nextHeader,
+      };
+    }
   }
 
-  const payload = (await response.json()) as StockInfoResponse;
-
-  if (Number(payload.return_code ?? 1) !== 0) {
-    throw new Error(
-      `[Kiwoom] API error (${payload.return_code ?? "unknown"}): ${
-        payload.return_msg || "Unknown Kiwoom error"
-      }`
-    );
-  }
-
-  const contHeader = (response.headers.get("cont-yn") ?? "N").toUpperCase();
-  const nextHeader = response.headers.get("next-key") ?? "";
-
-  return {
-    data: mapRows(payload.list),
-    contYn: contHeader === "Y" ? "Y" : "N",
-    nextKey: nextHeader,
-  };
+  throw new Error("[Kiwoom] Stock list request retry limit exceeded.");
 }
 
 type FetchAllOptions = {

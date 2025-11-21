@@ -59,6 +59,18 @@ export async function kiwoomFetch<T>(
 
       return data;
     } catch (error: unknown) {
+      if (error instanceof KiwoomApiError) {
+        const numericCode =
+          typeof error.code === "string" || typeof error.code === "number"
+            ? Number(error.code)
+            : undefined;
+        if (numericCode === 8005 && attempt < MAX_RETRY - 1) {
+          console.warn("[Kiwoom] Token invalid (8005). refreshing token.");
+          attempt += 1;
+          token = await getToken(true);
+          continue;
+        }
+      }
       const status = (error as { response?: { status?: number } })?.response
         ?.status;
 

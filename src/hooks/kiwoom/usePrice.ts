@@ -1,3 +1,6 @@
+"use client";
+
+import { usePathname } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { getStockSnapshot, type StockSnapshot } from "@/lib/kiwoom-rest";
 
@@ -14,7 +17,9 @@ export function usePrice({
   tokenReady = true,
   refetchInterval = 120_000,
 }: UsePriceOptions) {
-  const canFetch = Boolean(code) && enabled && tokenReady;
+  const pathname = usePathname();
+  const isRealtimePage = pathname?.startsWith("/realtime");
+  const canFetch = Boolean(code) && enabled && tokenReady && !isRealtimePage;
 
   return useQuery<StockSnapshot>({
     queryKey: ["snapshot", code],
