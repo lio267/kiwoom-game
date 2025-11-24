@@ -1,95 +1,71 @@
 "use client";
 
+import { useMemo } from "react";
 import { useSelectedStockStore } from "@/hooks/useSelectedStockStore";
-import { useStockInsights } from "@/hooks/useStockInsights";
 import { useNewsSearch } from "@/hooks/useNewsSearch";
-import { StockInvestorPanel } from "./StockInvestorPanel";
-import { StockFinancialsPanel } from "./StockFinancialsPanel";
+import { ThemeInsightPanel } from "@/components/themes/ThemeInsightPanel";
 import { StockNewsPanel } from "./StockNewsPanel";
-import type { StockInsightsPayload } from "@/types/insights";
 import { SectionCard } from "@/components/common/SectionCard";
+import { useRealtimeSettings } from "@/store/realtimeSettingsStore";
 
-const EMPTY_INVESTORS: StockInsightsPayload["investors"] = {
-  netFlows: [],
-  programTrading: [],
-  shortSale: [],
-};
-
-const EMPTY_FINANCIALS: StockInsightsPayload["financials"] = {
-  annual: [],
-  quarterly: [],
-  consensus: [],
-};
-
-const buildNewsQuery = (
-  stock: { name?: string | null; code?: string | null } | null | undefined
-) => {
-  if (!stock) {
-    return "";
-  }
-  const parts = new Set<string>();
-  const rawName = stock.name?.trim();
-  if (rawName) {
-    parts.add(rawName);
-    const compact = rawName.replace(/\s+/g, "");
-    if (compact && compact !== rawName) {
-      parts.add(compact);
+const buildNewsQuery = (name?: string | null, code?: string | null) => {
+  const set = new Set<string>();
+  if (name?.trim()) {
+    set.add(name.trim());
+    const compact = name.replace(/\s+/g, "");
+    if (compact !== name) {
+      set.add(compact);
     }
   }
-  const code = stock.code?.trim();
-  if (code) {
-    parts.add(code);
+  if (code?.trim()) {
+    set.add(code.trim());
   }
-  return Array.from(parts)
-    .filter((value) => value.length > 0)
+  return Array.from(set)
+    .filter(Boolean)
     .join(" OR ");
 };
 
 export function StockInsightsSection() {
   const selectedStock = useSelectedStockStore((state) => state.selectedStock);
+  const refreshIntervalMs =
+    useRealtimeSettings((state) => state.refreshIntervalSec) * 1000;
   const code = selectedStock?.code;
+  const newsQuery = useMemo(
+    () => buildNewsQuery(selectedStock?.name, code),
+    [selectedStock?.name, code]
+  );
 
   const {
-    data,
-    isLoading,
-    isFetching,
-    isError,
-  } = useStockInsights(code, { enabled: Boolean(code) });
-
-  const newsQuery = buildNewsQuery(selectedStock);
-  const {
-    data: newsResults,
-    isLoading: isNewsLoading,
-    isFetching: isNewsFetching,
+    data: newsResults = [],
+    isLoading: newsLoading,
     isError: isNewsError,
     error: newsError,
   } = useNewsSearch(newsQuery);
 
-  const investors = data?.investors ?? EMPTY_INVESTORS;
-  const financials = data?.financials ?? EMPTY_FINANCIALS;
-  const updatedAt = data?.updatedAt;
-  const pending = isLoading || isFetching;
-  const newsPending = isNewsLoading || isNewsFetching;
+  // Convert NewsItem to StockNewsItem format
+  const newsItems = useMemo(
+    () =>
+      newsResults.map((item) => ({
+        id: String(item.id),
+        title: item.title,
+        summary: item.summary,
+        source: item.source,
+        publishedAt: item.publishedAt,
+        category: item.category as "news" | "filing" | "report",
+        url: item.url,
+      })),
+    [newsResults]
+  );
 
   if (!code) {
     return (
       <SectionCard
         title="심화 분석 섹션"
-        description="종목 검색에서 티커를 선택하면 수급/재무/뉴스 데이터가 여기에 표시됩니다."
+        description="종목을 선택하면 수급, 재무제표, 뉴스 카드가 표시됩니다."
         padding="md"
       >
-        <p className="py-6 text-sm text-zinc-500">
-          왼쪽 패널에서 종목을 먼저 선택해주세요.
-        </p>
-      </SectionCard>
-    );
-  }
-
-  if (isError && !pending) {
-    return (
-      <SectionCard title="심화 분석 섹션" padding="md">
-        <p className="text-sm text-red-500">
-          종목 인사이트를 불러오는 중 오류가 발생했습니다. 잠시 뒤 다시 시도해주세요.
+        <p className="py-4 text-sm text-zinc-500">
+          왼쪽에서 종목을 검색·선택해주세요.
         </p>
       </SectionCard>
     );
@@ -97,14 +73,11 @@ export function StockInsightsSection() {
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">
-      <StockInvestorPanel
-        investors={investors}
-        updatedAt={updatedAt}
-        isLoading={pending && !data}
-      />
-      <StockFinancialsPanel financials={financials} isLoading={pending && !data} />
       <div className="lg:col-span-2">
-        {isNewsError && !newsPending ? (
+        <ThemeInsightPanel />
+      </div>
+      <div className="lg:col-span-2">
+        {isNewsError ? (
           <SectionCard title="뉴스·공시" padding="md">
             <p className="py-4 text-sm text-red-500">
               뉴스를 불러오는 중 오류가 발생했습니다.{" "}
@@ -112,11 +85,7 @@ export function StockInsightsSection() {
             </p>
           </SectionCard>
         ) : (
-          <StockNewsPanel
-            items={newsResults ?? []}
-            code={newsQuery}
-            isLoading={newsPending}
-          />
+          <StockNewsPanel items={newsItems} code={newsQuery} isLoading={newsLoading} />
         )}
       </div>
     </div>

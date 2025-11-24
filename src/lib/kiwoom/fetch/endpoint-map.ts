@@ -7,6 +7,8 @@ export const TR = {
   STOCK_LIST: "STOCK_LIST",
   STOCK_SNAPSHOT: "STOCK_SNAPSHOT",
   ACCOUNT_EVAL: "ACCOUNT_EVAL",
+  INDUSTRY_LIST: "INDUSTRY_LIST",
+  INDUSTRY_STOCKS: "INDUSTRY_STOCKS",
 } as const;
 
 export type KiwoomTR = (typeof TR)[keyof typeof TR];
@@ -26,6 +28,9 @@ const endpointMap: Record<KiwoomTR, EndpointConfig> = {
   // ka10001 주식기본정보요청 (키움 REST 스펙 p.14)
   [TR.STOCK_SNAPSHOT]: { id: "ka10001", path: "/api/dostk/stkinfo" },
   [TR.ACCOUNT_EVAL]: { id: "kt00018", path: "/api/dostk/acnt" },
+  // Industry TR endpoints
+  [TR.INDUSTRY_LIST]: { id: "MK010101", path: "/uapi/domestic-stock/v1/market/industry" },
+  [TR.INDUSTRY_STOCKS]: { id: "MK010102", path: "/uapi/domestic-stock/v1/market/industry-stock" },
 };
 
 export const getKiwoomEndpoint = (tr: KiwoomTR): EndpointConfig => {

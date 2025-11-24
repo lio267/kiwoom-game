@@ -224,3 +224,66 @@ export async function getStockSnapshot(code: string): Promise<StockSnapshot> {
     volume,
   };
 }
+
+// Industry API types
+export interface Industry {
+  id: string;
+  name: string;
+}
+
+type IndustryListResponse = {
+  return_code?: number | string;
+  return_msg?: string;
+  output?: Array<{
+    upj_cd: string;
+    upj_nm: string;
+  }>;
+};
+
+type IndustryStocksResponse = {
+  return_code?: number | string;
+  return_msg?: string;
+  output?: Array<{
+    stk_cd: string;
+  }>;
+};
+
+/**
+ * Fetch industry (sector) list from Kiwoom API
+ * TR: MK010101 - 업종 리스트 조회
+ */
+export async function fetchIndustryList(): Promise<Industry[]> {
+  try {
+    const data = await kiwoomFetch<IndustryListResponse>(TR.INDUSTRY_LIST, {
+      fid_cond_mrkt_div_code: "J", // J = 전체 시장
+    });
+
+    const list = data.output ?? [];
+    return list.map((item) => ({
+      id: item.upj_cd,
+      name: item.upj_nm,
+    }));
+  } catch (error) {
+    console.warn("Failed to fetch industry list from Kiwoom API:", error);
+    throw error;
+  }
+}
+
+/**
+ * Fetch stocks for a specific industry from Kiwoom API
+ * TR: MK010102 - 업종별 종목 조회
+ */
+export async function fetchIndustryStocks(industryCode: string): Promise<string[]> {
+  try {
+    const data = await kiwoomFetch<IndustryStocksResponse>(TR.INDUSTRY_STOCKS, {
+      fid_cond_mrkt_div_code: "J",
+      fid_input_upj_code: industryCode,
+    });
+
+    const list = data.output ?? [];
+    return list.map((item) => item.stk_cd);
+  } catch (error) {
+    console.warn(`Failed to fetch stocks for industry ${industryCode}:`, error);
+    throw error;
+  }
+}
