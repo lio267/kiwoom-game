@@ -17,6 +17,13 @@ const priceClass = (change?: number | null) => {
   return "text-zinc-900 dark:text-zinc-50";
 };
 
+const formatPriceValue = (value?: number | null) => {
+  if (value === null || value === undefined) {
+    return "-";
+  }
+  return formatNumber(Math.abs(value));
+};
+
 export function StockDetailsPanel() {
   const selectedStock = useSelectedStockStore((state) => state.selectedStock);
   const price = useSelectedStockStore((state) => state.price);
@@ -67,10 +74,10 @@ export function StockDetailsPanel() {
         <div>
           <p className="text-sm text-zinc-500">현재가</p>
           <p className={`text-3xl font-semibold ${priceClass(change)}`}>
-            {price !== null && price !== undefined ? formatNumber(price) : "-"}
+            {formatPriceValue(price)}
           </p>
           <p className="text-sm text-zinc-500">
-            전일 {formatNumber(previousClose)} · 변동 {changeText} ({changeRateText})
+            전일 {formatPriceValue(previousClose)} · 변동 {changeText} ({changeRateText})
           </p>
           {pending && (
             <p className="text-xs text-zinc-400">실시간 데이터를 불러오는 중...</p>

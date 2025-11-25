@@ -35,7 +35,8 @@ export const getChartQueryKey = (
   minuteScope: MinuteScope
 ) => ["chart", stockCode ?? null, buildChartTerm(timeframe, minuteScope)] as const;
 
-const CHART_REFETCH_INTERVAL = 3_000;
+const STALE_TIME_MS = 1_000 * 60 * 5;
+const CACHE_TIME_MS = 1_000 * 60 * 10;
 
 export function useCandleData({
   timeframe,
@@ -68,8 +69,9 @@ export function useCandleData({
           return [];
       }
     },
-    staleTime: CHART_REFETCH_INTERVAL,
-    refetchInterval: canFetch ? CHART_REFETCH_INTERVAL : false,
+    staleTime: STALE_TIME_MS,
+    cacheTime: CACHE_TIME_MS,
+    refetchInterval: false,
     refetchOnWindowFocus: false,
   });
 }

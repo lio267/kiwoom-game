@@ -63,7 +63,7 @@ export function RealtimePriceCard() {
             }
           >
             {lastPrice !== null && lastPrice !== undefined
-              ? formatNumber(lastPrice)
+              ? formatNumber(Math.abs(lastPrice))
               : targetStock
                 ? "대기 중"
                 : "-"}

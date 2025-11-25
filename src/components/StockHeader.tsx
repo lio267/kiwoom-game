@@ -34,6 +34,7 @@ export function StockHeader({
 
   const textColor =
     change > 0 ? "text-red-500" : change < 0 ? "text-blue-500" : "text-zinc-900";
+  const formattedDisplayPrice = Math.abs(displayPrice).toLocaleString("ko-KR");
 
   return (
     <section className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
@@ -46,7 +47,7 @@ export function StockHeader({
         </div>
         <div className="text-right">
           <p className={`text-3xl font-bold ${textColor}`}>
-            {displayPrice.toLocaleString("ko-KR")}
+            {formattedDisplayPrice}
           </p>
           <p className="text-sm text-zinc-500">
             {change >= 0 ? "+" : ""}

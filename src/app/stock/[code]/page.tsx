@@ -1,10 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { useParams } from "next/navigation";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
 import { UnifiedCandleChart } from "@/components/chart/UnifiedCandleChart";
 import { StockHeader } from "@/components/StockHeader";
-import { StockSearch } from "@/components/StockSearch";
 import { TimeSelector } from "@/components/TimeSelector";
 import { useCandleData } from "@/hooks/kiwoom/useCandleData";
 import { usePrice } from "@/hooks/kiwoom/usePrice";
@@ -13,8 +12,11 @@ import { useStockStore } from "@/store/useStockStore";
 import { useKiwoomToken } from "@/lib/kiwoom/token/client";
 import { useHydrated } from "@/hooks/useHydrated";
 import type { ChartTimeframe } from "@/types/chart";
+import { AICommentaryPanel } from "@/components/stock/AICommentaryPanel";
+import { SearchStockInput } from "@/components/SearchStockInput";
 
 export default function StockDetailPage() {
+  const router = useRouter();
   const { token, loading: tokenLoading } = useKiwoomToken();
   const hydrated = useHydrated();
   const queriesEnabled = Boolean(token) && !tokenLoading;
@@ -53,9 +55,11 @@ export default function StockDetailPage() {
     if (!queriesEnabled) {
       return;
     }
+    console.log("StockDetailPage: Starting timers", { activeCode, queriesEnabled });
     const chartTimer = setTimeout(() => setChartEnabled(true), 200);
     const snapshotTimer = setTimeout(() => setSnapshotEnabled(true), 800);
     return () => {
+      console.log("StockDetailPage: Cleanup timers", { activeCode, queriesEnabled });
       clearTimeout(chartTimer);
       clearTimeout(snapshotTimer);
       setChartEnabled(false);
@@ -87,10 +91,28 @@ export default function StockDetailPage() {
 
   const tokenPending = !hydrated || tokenLoading;
   const chartReady = chartEnabled && queriesEnabled;
+  const handleSearchSelect = useCallback(
+    (nextCode: string) => {
+      if (!nextCode) {
+        return;
+      }
+      router.push(`/stock/${nextCode}`);
+      if (typeof window !== "undefined") {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    },
+    [router]
+  );
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-10">
-      <StockSearch />
+      <div className="w-full">
+        <SearchStockInput
+          onSelect={handleSearchSelect}
+          placeholder="다른 종목을 검색하세요"
+          className="w-full"
+        />
+      </div>
       <StockHeader
         code={activeCode}
         name={snapshot?.name ?? name}
@@ -117,6 +139,10 @@ export default function StockDetailPage() {
             enabled={chartReady}
           />
         )}
+      </section>
+
+      <section>
+        <AICommentaryPanel code={activeCode} />
       </section>
     </main>
   );

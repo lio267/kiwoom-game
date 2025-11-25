@@ -30,8 +30,16 @@ export function StockSearch() {
     if (!fetchedStocks) {
       return;
     }
+    // Prevent infinite loop if stocks are already set to the same reference
+    if (stocks === fetchedStocks) {
+      return;
+    }
+    // Also check if content is same (optimization)
+    if (stocks.length > 0 && stocks.length === fetchedStocks.length && stocks[0].code === fetchedStocks[0].code) {
+       return;
+    }
     setStocks(fetchedStocks);
-  }, [fetchedStocks, setStocks]);
+  }, [fetchedStocks, setStocks, stocks]);
 
   const filtered = useMemo(() => {
     if (!keyword.trim()) {

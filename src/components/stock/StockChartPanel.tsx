@@ -125,10 +125,21 @@ const formatTooltipLabel = (
   return rawLabel;
 };
 
+const ensurePositiveNumber = (value: number | string) => {
+  const numeric = typeof value === "string" ? Number(value) : value;
+  if (!Number.isFinite(numeric)) {
+    return 0;
+  }
+  return Math.abs(numeric);
+};
+
+const formatPriceValue = (value: number | string) =>
+  formatNumber(ensurePositiveNumber(value));
+
 const formatYAxisTick = (value: number | string) =>
   new Intl.NumberFormat("ko-KR", {
     maximumFractionDigits: 0,
-  }).format(Number(value));
+  }).format(ensurePositiveNumber(value));
 
 type CandleShapeProps = {
   x: number;
@@ -230,8 +241,8 @@ export function StockChartPanel() {
     if (chartStyle === "candle" && entry?.payload) {
       const payload = entry.payload;
       return [
-        `${formatNumber(value)}원`,
-        `종가 (O:${formatNumber(payload.open)} · H:${formatNumber(payload.high)} · L:${formatNumber(payload.low)})`,
+        `${formatPriceValue(value)}원`,
+        `종가 (O:${formatPriceValue(payload.open)} · H:${formatPriceValue(payload.high)} · L:${formatPriceValue(payload.low)})`,
       ];
     }
     return [`${formatYAxisTick(value)}`, "종가"];

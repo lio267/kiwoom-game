@@ -5,6 +5,7 @@ import { useCompareStocks } from "@/hooks/useCompareStocks";
 import { useCompareStore } from "@/store/useCompareStore";
 import { SectionCard } from "@/components/common/SectionCard";
 import { StockSearchInput } from "@/components/common/StockSearchInput";
+import { CompareThemeSelector } from "./CompareThemeSelector";
 import type { StockInfoItem } from "@/lib/kiwoom/api/stock-info";
 import { Badge } from "@/components/ui/badge";
 
@@ -113,6 +114,10 @@ export function CompareSearchPanel() {
             <li>· 곧 실제 API 연동 시에도 동일한 컴포넌트 구조를 유지합니다.</li>
           </ul>
         </div>
+      </div>
+
+      <div className="mt-6">
+        <CompareThemeSelector />
       </div>
 
       <div className="mt-6 space-y-4">

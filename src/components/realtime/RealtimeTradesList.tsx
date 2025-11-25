@@ -34,7 +34,7 @@ export function RealtimeTradesList() {
               >
                 <div>
                   <p className={`font-semibold ${sideColor[trade.side] ?? ""}`}>
-                    {formatNumber(trade.price)}
+                    {formatNumber(Math.abs(trade.price))}
                   </p>
                   <p className="text-xs text-zinc-500">
                     {new Date(trade.timestamp).toLocaleTimeString("ko-KR")}

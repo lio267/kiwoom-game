@@ -21,11 +21,10 @@ export function ComparePageContent() {
   const intervalPreset = useChartSettings((state) => state.intervalPreset);
   const codes = useMemo(() => selections.map((item) => item.code), [selections]);
   const hasEnoughSelection = codes.length >= 2;
-  const { data, isLoading, isFetching } = useCompareData(
-    codes,
-    period,
-    true
-  );
+  const { data, isLoading, isFetching } = useCompareData(codes, period, true);
+  const hasData = Boolean(data);
+  const isInitialLoading = isLoading && !hasData;
+  const isBackgroundRefreshing = isFetching && hasData;
   useEffect(() => {
     setPeriod(intervalToComparePeriod[intervalPreset]);
   }, [intervalPreset, setPeriod]);
@@ -47,13 +46,15 @@ export function ComparePageContent() {
 
       <CompareChartSection
         response={data}
-        isLoading={isLoading || isFetching}
+        isLoading={isInitialLoading}
+        isRefreshing={isBackgroundRefreshing}
         hasEnoughSelection={hasEnoughSelection}
       />
 
       <CompareMetricsTable
         response={data}
-        isLoading={isLoading || isFetching}
+        isLoading={isInitialLoading}
+        isRefreshing={isBackgroundRefreshing}
         hasEnoughSelection={hasEnoughSelection}
       />
     </main>

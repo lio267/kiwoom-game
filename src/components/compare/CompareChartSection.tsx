@@ -26,6 +26,7 @@ const dateFormatter = new Intl.DateTimeFormat("ko-KR", {
 type CompareChartProps = {
   response?: CompareApiResponse;
   isLoading: boolean;
+  isRefreshing: boolean;
   hasEnoughSelection: boolean;
 };
 
@@ -51,6 +52,7 @@ const renderLegend = ({ payload }: LegendProps) => {
 export function CompareChartSection({
   response,
   isLoading,
+  isRefreshing,
   hasEnoughSelection,
 }: CompareChartProps) {
   const compareData = response?.data ?? null;
@@ -93,7 +95,7 @@ export function CompareChartSection({
         </p>
       )}
       {!isLoading && hasEnoughSelection && chartData.length > 0 && compareData && (
-        <div className="h-[420px] w-full">
+        <div className="relative h-[420px] w-full">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart
               data={chartData}
@@ -149,6 +151,11 @@ export function CompareChartSection({
               ))}
             </LineChart>
           </ResponsiveContainer>
+          {isRefreshing && (
+            <div className="pointer-events-none absolute right-4 top-4 rounded-full border border-zinc-200 bg-white/90 px-3 py-1 text-xs font-medium text-zinc-500 shadow-sm dark:border-zinc-700 dark:bg-zinc-900/80 dark:text-zinc-300">
+              데이터 업데이트 중...
+            </div>
+          )}
         </div>
       )}
     </SectionCard>

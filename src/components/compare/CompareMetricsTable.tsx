@@ -67,6 +67,7 @@ const columns: Array<{
 type CompareTableProps = {
   response?: CompareApiResponse;
   isLoading: boolean;
+  isRefreshing: boolean;
   hasEnoughSelection: boolean;
 };
 
@@ -80,6 +81,7 @@ const sortIcon = (active: boolean, dir: "asc" | "desc") => {
 export function CompareMetricsTable({
   response,
   isLoading,
+  isRefreshing,
   hasEnoughSelection,
 }: CompareTableProps) {
   const compareRows = response?.data ?? null;
@@ -127,7 +129,7 @@ export function CompareMetricsTable({
         </p>
       )}
       {!isLoading && hasEnoughSelection && compareRows && (
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           <table className="w-full min-w-[720px] border-separate border-spacing-y-2 text-sm">
             <thead>
               <tr className="text-left text-xs uppercase text-zinc-500">
@@ -197,6 +199,11 @@ export function CompareMetricsTable({
               ))}
             </tbody>
           </table>
+          {isRefreshing && (
+            <div className="pointer-events-none absolute right-4 top-4 rounded-full border border-zinc-200 bg-white/90 px-3 py-1 text-xs font-medium text-zinc-500 shadow-sm dark:border-zinc-700 dark:bg-zinc-900/80 dark:text-zinc-300">
+              데이터 업데이트 중...
+            </div>
+          )}
         </div>
       )}
     </SectionCard>

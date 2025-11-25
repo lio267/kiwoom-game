@@ -9,6 +9,7 @@ const navItems = [
   { href: "/", label: "홈" },
   { href: "/stocks", label: "종목 조회" },
   { href: "/compare", label: "종목 비교" },
+  { href: "/ai-insights", label: "AI 코멘터리" },
   { href: "/realtime", label: "실시간 시세" },
   { href: "/settings", label: "설정" },
 ];

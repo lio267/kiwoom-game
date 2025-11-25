@@ -28,13 +28,15 @@ type StockBasicInfo = {
 };
 
 function StockRow({ code }: { code: string }) {
-  const { data, isLoading } = useQuery<StockBasicInfo>({
+  const { data, isLoading, isError } = useQuery<StockBasicInfo>({
     queryKey: ["stock-basic", code],
     queryFn: async () => {
       const res = await fetch(`/api/stocks/${code}/basic`);
       if (!res.ok) throw new Error("Failed");
       return res.json();
     },
+    retry: false, // Don't retry failed requests
+    staleTime: 1000 * 60, // Cache for 1 minute
   });
 
   if (isLoading) {
@@ -49,13 +51,13 @@ function StockRow({ code }: { code: string }) {
     );
   }
 
-  if (!data?.output) {
+  if (isError || !data?.output) {
     return (
-      <TableRow>
+      <TableRow className="opacity-50">
         <TableCell>{code}</TableCell>
-        <TableCell>-</TableCell>
-        <TableCell colSpan={4} className="text-center text-red-400">
-          데이터 없음
+        <TableCell className="text-zinc-400">-</TableCell>
+        <TableCell colSpan={4} className="text-center text-zinc-400 text-xs">
+          {isError ? "일시적 오류" : "데이터 없음"}
         </TableCell>
       </TableRow>
     );
@@ -72,7 +74,7 @@ function StockRow({ code }: { code: string }) {
   return (
     <TableRow className="hover:bg-zinc-50 dark:hover:bg-zinc-800/50">
       <TableCell className="font-medium">
-        <Link href={`/stocks/${code}`} className="hover:underline">
+        <Link href={`/stock/${code}`} className="hover:underline">
           {code}
         </Link>
       </TableCell>

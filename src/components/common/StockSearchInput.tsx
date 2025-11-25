@@ -66,6 +66,11 @@ export function StockSearchInput({
   };
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "Enter" && results[safeActiveIndex]) {
+      event.preventDefault();
+      handleSelect(results[safeActiveIndex]);
+      return;
+    }
     if (!open) {
       return;
     }
@@ -77,9 +82,6 @@ export function StockSearchInput({
       setActiveIndex((prev) =>
         prev - 1 < 0 ? Math.max(results.length - 1, 0) : prev - 1
       );
-    } else if (event.key === "Enter" && results[safeActiveIndex]) {
-      event.preventDefault();
-      handleSelect(results[safeActiveIndex]);
     }
   };
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { memo, useMemo } from "react";
 import {
   ResponsiveContainer,
   ComposedChart,
@@ -28,7 +28,27 @@ interface UnifiedCandleChartProps {
   enabled?: boolean;
 }
 
-export function UnifiedCandleChart({
+const toPositiveNumber = (value: number | string) => {
+  const numeric = typeof value === "string" ? Number(value) : value;
+  if (!Number.isFinite(numeric)) {
+    return 0;
+  }
+  return Math.abs(numeric);
+};
+
+const formatPriceLabel = (value: number | string) =>
+  toPositiveNumber(value).toLocaleString("ko-KR");
+
+const arePropsEqual = (
+  prev: Readonly<UnifiedCandleChartProps>,
+  next: Readonly<UnifiedCandleChartProps>
+) =>
+  prev.stockCode === next.stockCode &&
+  prev.timeframe === next.timeframe &&
+  prev.minuteScope === next.minuteScope &&
+  prev.enabled === next.enabled;
+
+export const UnifiedCandleChart = memo(function UnifiedCandleChart({
   stockCode,
   timeframe,
   minuteScope = "1",
@@ -41,12 +61,13 @@ export function UnifiedCandleChart({
     enabled,
   });
 
+  const chartDataMemo = useMemo(() => data ?? [], [data]);
   const visibleCandles = useMemo(() => {
-    if (!data || data.length === 0) {
+    if (chartDataMemo.length === 0) {
       return [];
     }
-    return getVisibleCandles(data, timeframe);
-  }, [data, timeframe]);
+    return getVisibleCandles(chartDataMemo, timeframe);
+  }, [chartDataMemo, timeframe]);
 
   const chartData = useMemo(() => {
     return visibleCandles.map((candle, idx) => ({
@@ -102,9 +123,13 @@ export function UnifiedCandleChart({
     }
   }
 
-  const loading = isLoading || isFetching || !enabled;
+  const hasSourceData = chartDataMemo.length > 0;
+  const shouldShowLoading =
+    (!enabled && !hasSourceData) || (isLoading && !hasSourceData);
+  const shouldShowError = isError && !hasSourceData;
+  const isBackgroundFetching = isFetching && hasSourceData;
 
-  if (loading) {
+  if (shouldShowLoading) {
     return (
       <div className="flex h-96 items-center justify-center text-sm text-muted-foreground">
         차트 데이터를 불러오는 중입니다...
@@ -112,7 +137,7 @@ export function UnifiedCandleChart({
     );
   }
 
-  if (isError || chartData.length === 0) {
+  if (shouldShowError || chartData.length === 0) {
     return (
       <div className="flex h-96 items-center justify-center text-sm text-destructive">
         차트 데이터를 불러오는데 실패했습니다.
@@ -121,7 +146,7 @@ export function UnifiedCandleChart({
   }
 
   return (
-    <div className="h-96 w-full">
+    <div className="relative h-96 w-full">
       <ResponsiveContainer width="100%" height="100%">
         <ComposedChart data={chartData}>
           <CartesianGrid strokeDasharray="3 3" vertical={false} />
@@ -147,7 +172,7 @@ export function UnifiedCandleChart({
             yAxisId="price"
             orientation="right"
             tick={{ fontSize: 11 }}
-            tickFormatter={(value: number) => value.toLocaleString("ko-KR")}
+            tickFormatter={(value: number) => formatPriceLabel(value)}
             width={64}
             axisLine={false}
             tickLine={false}
@@ -157,7 +182,7 @@ export function UnifiedCandleChart({
           <Tooltip
             formatter={(value, name) => {
               if (name === "close") {
-                return [`${Number(value).toLocaleString("ko-KR")}원`, "종가"];
+                return [`${formatPriceLabel(value)}원`, "종가"];
               }
               if (name === "volume") {
                 return [`${Number(value).toLocaleString("ko-KR")}`, "거래량"];
@@ -219,6 +244,13 @@ export function UnifiedCandleChart({
           />
         </ComposedChart>
       </ResponsiveContainer>
+      {isBackgroundFetching && (
+        <div className="pointer-events-none absolute right-4 top-4 rounded-full border border-zinc-200 bg-white/90 px-3 py-1 text-xs font-medium text-zinc-500 shadow-sm dark:border-zinc-800 dark:bg-zinc-900/80 dark:text-zinc-300">
+          데이터 업데이트 중...
+        </div>
+      )}
     </div>
   );
-}
+}, arePropsEqual);
+
+UnifiedCandleChart.displayName = "UnifiedCandleChart";
