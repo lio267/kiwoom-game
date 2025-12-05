@@ -1,0 +1,48 @@
+# OAuth_접근토큰폐기
+
+
+메뉴 위치 OAuth 인증 > 접근토큰폐기 > 접근토큰폐기(au10002)
+API 명 접근토큰폐기
+API ID au10002
+기본정보
+Method POST
+운영 도메인 https://api.kiwoom.com
+모의투자 도메인 https://mockapi.kiwoom.com(KRX만 지원가능)
+URL /oauth2/revoke
+Format JSON
+Content-Type application/json;charset=UTF-8
+개요
+Request
+구분 Element 한글명 TypeRequire
+dLength Description
+Header api-id TR명 String Y 10 
+Header authorization 접근토큰 String Y 1000토큰 지정시 토큰타입("Bearer") 붙혀서 호출 
+ 예) Bearer Egicyx...
+Header cont-yn 연속조회여부 String N 1응답 Header의 연속조회여부값이 Y일 경우 다음데이터
+요청시 응답 Header의 cont-yn값 세팅
+Header next-key 연속조회키 String N 50응답 Header의 연속조회여부값이 Y일 경우 다음데이터
+요청시 응답 Header의 next-key값 세팅
+Body appkey 앱키 String Y 
+Body secretkey 시크릿키 String Y 
+Body token 접근토큰 String Y 
+Response
+구분 Element 한글명 TypeRequire
+dLength Description
+Header api-id TR명 String Y 10 
+Header cont-yn 연속조회여부 String N 1 다음 데이터가 있을시 Y값 전달
+Header next-key 연속조회키 String N 50 다음 데이터가 있을시 다음 키값 전달
+Request Example
+{
+    "appkey": "AxserEsdcredca.....",
+    "secretkey": "SEefdcwcforehDre2fdvc....",
+    "token": "WQJCwyqInphKnR3bSRtB9NE1lv..."
+}
+Response Example
+{
+    "return_code": 0,
+    "return_msg": "정상적으로 처리되었습니다"
+}
+9 / 526
+키움 REST API
+
+

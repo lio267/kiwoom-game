@@ -2,7 +2,6 @@
 
 import { useRouter } from "next/navigation";
 import { SearchStockInput } from "@/components/SearchStockInput";
-import { PageHeader } from "@/components/common/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 

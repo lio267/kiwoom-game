@@ -12,19 +12,13 @@ const featureCards = [
   {
     title: "종목 비교 분석",
     description:
-      "선택한 여러 종목의 수익률과 재무 지표를 정규화된 차트 및 표로 한눈에 비교하세요.",
+      "선택한 여러 종목의 수익률과 지표를 정규화된 차트와 표에서 한눈에 비교하세요.",
     href: "/compare",
-  },
-  {
-    title: "실시간 시세 스트리밍",
-    description:
-      "웹소켓 기반 실시간 체결/호가 스트림을 위한 구조를 확보하고, 고빈도 데이터에 대비하세요.",
-    href: "/realtime",
   },
   {
     title: "환경 설정",
     description:
-      "차트 타입, 데이터 보존 기간, 실시간 스트림 정책 등을 한 곳에서 제어할 수 있도록 준비되어 있습니다.",
+      "차트 타입과 데이터 보존 기간 등 기본 설정을 한 곳에서 제어할 수 있도록 준비되어 있습니다.",
     href: "/settings",
   },
 ];
@@ -37,14 +31,14 @@ export default function HomePage() {
           Kiwoom Trading Workspace
         </p>
         <h1 className="mt-4 text-4xl font-bold leading-tight text-zinc-950 dark:text-zinc-50">
-          종목 분석부터 실시간 체결까지,
+          종목 분석부터 비교 인사이트까지,
           <br />
-          하나의 확장형 플랫폼으로.
+          꼭 필요한 화면만 가볍게.
         </h1>
         <p className="mt-6 max-w-2xl text-lg text-zinc-600 dark:text-zinc-300">
-          REST + WebSocket 아키텍처를 모두 고려한 Next.js 기반 템플릿입니다. 기존에
-          만들어둔 종목 조회 화면은 `/stocks` 페이지에 정착시키고, 실시간 기능은
-          `/realtime`에서 바로 확장할 수 있습니다.
+          REST 기반으로 설계된 Next.js 템플릿입니다. 만들어둔 종목 조회 화면을
+          `/stocks` 페이지에서 활용하고, 비교/설정 화면으로 자연스럽게 확장할 수
+          있습니다.
         </p>
         <div className="mt-8 flex flex-wrap gap-4">
           <Button asChild size="lg">
@@ -54,7 +48,7 @@ export default function HomePage() {
             <Link href="/compare">종목 비교 분석</Link>
           </Button>
           <Button asChild size="lg" variant="outline">
-            <Link href="/realtime">실시간 시세 보기</Link>
+            <Link href="/settings">환경 설정</Link>
           </Button>
         </div>
         <div className="mt-6 max-w-sm">

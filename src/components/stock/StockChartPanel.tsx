@@ -11,6 +11,8 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import type { TooltipProps, BarProps } from "recharts";
+import type { ReactElement } from "react";
 import {
   Card,
   CardContent,
@@ -21,6 +23,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { useSelectedStockStore } from "@/hooks/useSelectedStockStore";
 import type { ChartTimeframe } from "@/types/chart";
+import type { ChartDataItem } from "@/store/selectedStockStore";
 import {
   intervalToTimeframe,
   useChartSettings,
@@ -142,15 +145,18 @@ const formatYAxisTick = (value: number | string) =>
   }).format(ensurePositiveNumber(value));
 
 type CandleShapeProps = {
-  x: number;
-  width: number;
-  payload: ChartDataItem;
+  x?: number;
+  width?: number;
+  payload?: ChartDataItem;
   yAxis?: {
     scale?: (value: number) => number;
   };
 };
 
 const CandleShape = ({ x, width, payload, yAxis }: CandleShapeProps) => {
+  if (typeof x !== "number" || typeof width !== "number" || !payload) {
+    return null;
+  }
   const scale = yAxis?.scale;
   if (typeof scale !== "function") {
     return null;
@@ -199,6 +205,21 @@ const CandleShape = ({ x, width, payload, yAxis }: CandleShapeProps) => {
   );
 };
 
+type BarShapeFn = Extract<
+  BarProps["shape"],
+  (props: unknown, ...rest: unknown[]) => ReactElement
+>;
+type BarShapeProps = BarShapeFn extends (
+  props: infer P,
+  ...rest: unknown[]
+) => unknown
+  ? P
+  : never;
+
+const renderCandleShape: BarShapeFn = (props: BarShapeProps) => (
+  <CandleShape {...(props as CandleShapeProps)} />
+);
+
 export function StockChartPanel() {
   const selectedStock = useSelectedStockStore((state) => state.selectedStock);
   const chartTimeframe = useSelectedStockStore((state) => state.chartTimeframe);
@@ -230,16 +251,17 @@ export function StockChartPanel() {
   );
   const chartStyleLabel = chartStyle === "line" ? "라인" : "캔들";
   const indicatorLabel = showIndicators ? "ON" : "OFF";
-  const tooltipFormatter = (
-    value: number | string,
-    _name: string | number,
-    entry: { payload?: ChartDataItem; dataKey?: string }
-  ): [string, string] => {
-    if (entry?.dataKey === "volume") {
+  const tooltipFormatter: TooltipProps<number | string, string>["formatter"] = (
+    value,
+    _name,
+    entry
+  ) => {
+    const dataKey = typeof entry?.dataKey === "string" ? entry.dataKey : undefined;
+    if (dataKey === "volume") {
       return [`${formatNumber(value)}주`, "거래량"];
     }
     if (chartStyle === "candle" && entry?.payload) {
-      const payload = entry.payload;
+      const payload = entry.payload as ChartDataItem;
       return [
         `${formatPriceValue(value)}원`,
         `종가 (O:${formatPriceValue(payload.open)} · H:${formatPriceValue(payload.high)} · L:${formatPriceValue(payload.low)})`,
@@ -392,7 +414,7 @@ export function StockChartPanel() {
                   dataKey="close"
                   barSize={12}
                   isAnimationActive={false}
-                  shape={(props) => <CandleShape {...(props as CandleShapeProps)} />}
+                  shape={renderCandleShape}
                 />
               ) : (
                 <Line

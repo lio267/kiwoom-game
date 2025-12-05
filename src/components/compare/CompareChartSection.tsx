@@ -10,8 +10,8 @@ import {
   Tooltip,
   XAxis,
   YAxis,
-  type LegendProps,
 } from "recharts";
+import type { Props as DefaultLegendContentProps } from "recharts/types/component/DefaultLegendContent";
 import { SectionCard } from "@/components/common/SectionCard";
 import { CompareApiResponse } from "@/types/compare";
 import { ComparePeriodToggle } from "./ComparePeriodToggle";
@@ -30,21 +30,27 @@ type CompareChartProps = {
   hasEnoughSelection: boolean;
 };
 
-const renderLegend = ({ payload }: LegendProps) => {
+const renderLegend = ({ payload }: DefaultLegendContentProps) => {
   if (!payload?.length) {
     return null;
   }
   return (
     <ul className="flex flex-wrap gap-x-6 gap-y-2 text-xs font-medium text-zinc-500 dark:text-zinc-400">
-      {payload.map((entry) => (
-        <li key={entry.dataKey} className="flex items-center gap-2">
-          <span
-            className="h-2 w-2 rounded-full"
-            style={{ backgroundColor: entry.color }}
-          />
-          <span>{entry.value}</span>
-        </li>
-      ))}
+      {payload.map((entry, index) => {
+        const dataKey =
+          typeof entry.dataKey === "function"
+            ? `fn-${index}`
+            : String(entry.dataKey ?? index);
+        return (
+          <li key={dataKey} className="flex items-center gap-2">
+            <span
+              className="h-2 w-2 rounded-full"
+              style={{ backgroundColor: entry.color }}
+            />
+            <span>{entry.value}</span>
+          </li>
+        );
+      })}
     </ul>
   );
 };

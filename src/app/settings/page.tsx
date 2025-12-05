@@ -1,6 +1,5 @@
 import { PageHeader } from "@/components/common/PageHeader";
 import { ChartSettingsPanel } from "@/components/settings/ChartSettingsPanel";
-import { RealtimeSettingsPanel } from "@/components/settings/RealtimeSettingsPanel";
 
 export default function SettingsPage() {
   return (
@@ -10,10 +9,7 @@ export default function SettingsPage() {
         title="환경 설정"
         subtitle="실제 API와 연결되기 전이라도 UI에서 동일한 흐름으로 옵션을 구성해 둘 수 있도록 mock 상태를 저장합니다."
       />
-      <div className="grid gap-6 lg:grid-cols-2">
-        <ChartSettingsPanel />
-        <RealtimeSettingsPanel />
-      </div>
+      <ChartSettingsPanel />
     </div>
   );
 }

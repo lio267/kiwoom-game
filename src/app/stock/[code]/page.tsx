@@ -15,6 +15,9 @@ import type { ChartTimeframe } from "@/types/chart";
 import { AICommentaryPanel } from "@/components/stock/AICommentaryPanel";
 import { SearchStockInput } from "@/components/SearchStockInput";
 
+const CHART_TIMER_DELAY_MS = 10_000;
+const SNAPSHOT_TIMER_DELAY_MS = 60_000;
+
 export default function StockDetailPage() {
   const router = useRouter();
   const { token, loading: tokenLoading } = useKiwoomToken();
@@ -56,8 +59,11 @@ export default function StockDetailPage() {
       return;
     }
     console.log("StockDetailPage: Starting timers", { activeCode, queriesEnabled });
-    const chartTimer = setTimeout(() => setChartEnabled(true), 200);
-    const snapshotTimer = setTimeout(() => setSnapshotEnabled(true), 800);
+    const chartTimer = setTimeout(() => setChartEnabled(true), CHART_TIMER_DELAY_MS);
+    const snapshotTimer = setTimeout(
+      () => setSnapshotEnabled(true),
+      SNAPSHOT_TIMER_DELAY_MS
+    );
     return () => {
       console.log("StockDetailPage: Cleanup timers", { activeCode, queriesEnabled });
       clearTimeout(chartTimer);
@@ -67,7 +73,7 @@ export default function StockDetailPage() {
     };
   }, [queriesEnabled, activeCode]);
 
-  const { data: candles = [] } = useCandleData({
+  const { data: candles } = useCandleData({
     stockCode: activeCode,
     timeframe,
     minuteScope,
@@ -140,7 +146,6 @@ export default function StockDetailPage() {
           />
         )}
       </section>
-
       <section>
         <AICommentaryPanel code={activeCode} />
       </section>

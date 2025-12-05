@@ -18,7 +18,7 @@ export function AICommentaryPanel({ code }: { code: string }) {
       if (!res.ok) throw new Error("Failed to fetch AI commentary");
       return res.json();
     },
-    staleTime: 1000 * 60 * 5, // 5 minutes
+    staleTime: 1000 * 60 * 5,
     retry: false,
   });
 
@@ -27,7 +27,6 @@ export function AICommentaryPanel({ code }: { code: string }) {
       <CardHeader className="flex flex-row items-center justify-between border-b border-zinc-100 bg-zinc-50/50 px-6 py-4 dark:border-zinc-800 dark:bg-zinc-900/50">
         <div className="flex items-center gap-2">
           <div className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400">
-            {/* Sparkles Icon */}
             <svg
               xmlns="http://www.w3.org/2000/svg"
               width="16"
@@ -58,7 +57,6 @@ export function AICommentaryPanel({ code }: { code: string }) {
           disabled={isLoading || isRefetching}
           className="h-8 w-8 p-0 text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
         >
-          {/* RefreshCw Icon */}
           <svg
             xmlns="http://www.w3.org/2000/svg"
             width="16"
@@ -88,7 +86,6 @@ export function AICommentaryPanel({ code }: { code: string }) {
           </div>
         ) : isError ? (
           <div className="flex flex-col items-center justify-center py-6 text-center text-zinc-500">
-            {/* AlertCircle Icon */}
             <svg
               xmlns="http://www.w3.org/2000/svg"
               width="32"
@@ -112,11 +109,9 @@ export function AICommentaryPanel({ code }: { code: string }) {
           </div>
         ) : (
           <div className="prose prose-sm max-w-none text-zinc-700 dark:prose-invert dark:text-zinc-300">
-            <p className="leading-relaxed whitespace-pre-wrap">
-              {data?.mockResponse}
-            </p>
+            <p className="whitespace-pre-wrap leading-relaxed">{data?.mockResponse}</p>
             <div className="mt-4 rounded-lg bg-zinc-100 p-3 text-xs text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
-              <p className="font-medium mb-1">💡 분석에 사용된 프롬프트 (개발자용)</p>
+              <p className="mb-1 font-medium">💡 분석에 사용된 프롬프트 (개발자용)</p>
               <pre className="whitespace-pre-wrap break-all font-mono text-[10px] leading-tight opacity-70">
                 {data?.prompt}
               </pre>

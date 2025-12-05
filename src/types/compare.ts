@@ -35,3 +35,12 @@ export interface CompareApiResponse {
   period: ComparePeriod;
   data: CompareStockResponse[];
 }
+
+export interface RecommendedStock {
+  code: string;
+  name: string;
+  market: string;
+  price: number;
+  volume: number;
+  tradingValue: number;
+}

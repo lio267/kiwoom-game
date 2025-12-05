@@ -23,11 +23,7 @@ interface StockState {
   setTimeframe: (timeframe: Timeframe) => void;
   setMinuteScope: (scope: MinuteScope) => void;
   setConnectionStatus: (status: ConnectionStatus) => void;
-  updateRealtime: (payload: {
-    price?: number;
-    volume?: number;
-    time?: string;
-  }) => void;
+  updateRealtime: (payload: { price?: number; volume?: number; time?: string }) => void;
 }
 
 export const useStockStore = create<StockState>((set) => ({

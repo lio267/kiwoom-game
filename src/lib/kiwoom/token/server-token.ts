@@ -28,3 +28,8 @@ export async function ensureServerKiwoomAccessToken(
 
   return serverTokenPromise;
 }
+
+export async function ensureServerKiwoomTokenSnapshot() {
+  await ensureServerKiwoomAccessToken();
+  return serverSnapshot;
+}

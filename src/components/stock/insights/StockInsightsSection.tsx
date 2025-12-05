@@ -6,7 +6,6 @@ import { useNewsSearch } from "@/hooks/useNewsSearch";
 import { ThemeInsightPanel } from "@/components/themes/ThemeInsightPanel";
 import { StockNewsPanel } from "./StockNewsPanel";
 import { SectionCard } from "@/components/common/SectionCard";
-import { useRealtimeSettings } from "@/store/realtimeSettingsStore";
 
 const buildNewsQuery = (name?: string | null, code?: string | null) => {
   const set = new Set<string>();
@@ -27,8 +26,6 @@ const buildNewsQuery = (name?: string | null, code?: string | null) => {
 
 export function StockInsightsSection() {
   const selectedStock = useSelectedStockStore((state) => state.selectedStock);
-  const refreshIntervalMs =
-    useRealtimeSettings((state) => state.refreshIntervalSec) * 1000;
   const code = selectedStock?.code;
   const newsQuery = useMemo(
     () => buildNewsQuery(selectedStock?.name, code),

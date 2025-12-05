@@ -105,7 +105,7 @@ export function calculateMACD(
   const signalLine: number[] = [];
   const histogram: number[] = [];
   
-  let signalIdx = 0;
+  const signalIdx = 0;
   for (let i = 0; i < data.length; i++) {
     if (isNaN(macdLine[i])) {
       signalLine.push(NaN);

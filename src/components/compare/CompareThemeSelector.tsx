@@ -3,10 +3,19 @@
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { useCompareStore } from "@/store/useCompareStore";
+import type { CompareStockItem } from "@/store/useCompareStore";
 import type { Theme } from "@/data/themes";
 
-export function CompareThemeSelector() {
-  const addSelection = useCompareStore((state) => state.addSelection);
+type CompareThemeSelectorProps = {
+  stocksByCode: Map<string, CompareStockItem>;
+  isStockMapLoading?: boolean;
+};
+
+export function CompareThemeSelector({
+  stocksByCode,
+  isStockMapLoading = false,
+}: CompareThemeSelectorProps) {
+  const addMultipleStocks = useCompareStore((state) => state.addMultipleStocks);
   const resetSelections = useCompareStore((state) => state.resetSelections);
 
   const { data: themes = [], isLoading } = useQuery<Theme[]>({
@@ -18,19 +27,37 @@ export function CompareThemeSelector() {
     },
   });
 
-  const handleThemeSelect = async (theme: Theme) => {
-    // Clear existing selections
-    resetSelections();
-    
-    // Add all stocks from the theme (up to 5)
-    const stocksToAdd = theme.stocks.slice(0, 5);
-    for (const code of stocksToAdd) {
-      addSelection({ 
-        code, 
-        name: code,
-        market: "THEME"
-      });
+  const stockMapReady = stocksByCode.size > 0;
+
+  const handleThemeSelect = (theme: Theme) => {
+    if (!stockMapReady) {
+      return;
     }
+
+    const resolved: CompareStockItem[] = [];
+    const seen = new Set<string>();
+    for (const code of theme.stocks) {
+      if (resolved.length >= 5) {
+        break;
+      }
+      if (seen.has(code)) {
+        continue;
+      }
+      const stock = stocksByCode.get(code);
+      if (!stock) {
+        continue;
+      }
+      resolved.push(stock);
+      seen.add(code);
+    }
+
+    if (resolved.length === 0) {
+      console.warn(`[CompareThemeSelector] No stock metadata for theme ${theme.name}`);
+      return;
+    }
+
+    resetSelections();
+    addMultipleStocks(resolved);
   };
 
   if (isLoading) {
@@ -44,7 +71,11 @@ export function CompareThemeSelector() {
           테마별 빠른 비교
         </h3>
         <p className="text-xs text-zinc-500">
-          테마를 선택하면 해당 종목들이 자동으로 추가됩니다
+          {stockMapReady
+            ? "테마를 선택하면 해당 종목들이 자동으로 추가됩니다"
+            : isStockMapLoading
+              ? "필수 종목 정보를 불러오는 중입니다..."
+              : "종목 정보를 불러오지 못했습니다. 새로고침 후 다시 시도하세요."}
         </p>
       </div>
       <div className="flex flex-wrap gap-2">
@@ -54,6 +85,7 @@ export function CompareThemeSelector() {
             variant="outline"
             size="sm"
             onClick={() => handleThemeSelect(theme)}
+            disabled={!stockMapReady || theme.stocks.length === 0}
             className="text-xs"
           >
             {theme.name} ({theme.stocks.length}개)

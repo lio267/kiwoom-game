@@ -3,30 +3,51 @@
 import { useMemo, useState } from "react";
 import { useCompareStocks } from "@/hooks/useCompareStocks";
 import { useCompareStore } from "@/store/useCompareStore";
+import type { CompareStockItem } from "@/store/useCompareStore";
 import { SectionCard } from "@/components/common/SectionCard";
 import { StockSearchInput } from "@/components/common/StockSearchInput";
 import { CompareThemeSelector } from "./CompareThemeSelector";
 import type { StockInfoItem } from "@/lib/kiwoom/api/stock-info";
 import { Badge } from "@/components/ui/badge";
+import { useRecommendedStocks } from "@/hooks/useRecommendedStocks";
 
 const MAX_RECOMMENDATIONS = 6;
 
 export function CompareSearchPanel() {
   const [dragSource, setDragSource] = useState<string | null>(null);
-  const { data: universe = [], isLoading } = useCompareStocks();
+  const { data: universe = [], isLoading: isUniverseLoading } = useCompareStocks();
   const selections = useCompareStore((state) => state.selections);
   const addSelection = useCompareStore((state) => state.addSelection);
   const removeSelection = useCompareStore((state) => state.removeSelection);
   const reorderSelection = useCompareStore((state) => state.reorderSelection);
+  const excludeCodes = useMemo(
+    () => selections.map((item) => item.code),
+    [selections]
+  );
+  const {
+    data: recommendedStocks = [],
+    isLoading: isRecommendedLoading,
+  } = useRecommendedStocks({
+    limit: MAX_RECOMMENDATIONS,
+    exclude: excludeCodes,
+  });
+
+  const stocksByCode = useMemo(() => {
+    const map = new Map<string, CompareStockItem>();
+    universe.forEach((item) => {
+      map.set(item.code, item);
+    });
+    return map;
+  }, [universe]);
 
   const recommendations = useMemo(
     () =>
-      universe
+      recommendedStocks
         .filter(
           (item) => !selections.find((selected) => selected.code === item.code)
         )
         .slice(0, MAX_RECOMMENDATIONS),
-    [selections, universe]
+    [recommendedStocks, selections]
   );
 
   const handleDragStart = (code: string) => setDragSource(code);
@@ -117,7 +138,10 @@ export function CompareSearchPanel() {
       </div>
 
       <div className="mt-6">
-        <CompareThemeSelector />
+        <CompareThemeSelector
+          stocksByCode={stocksByCode}
+          isStockMapLoading={isUniverseLoading}
+        />
       </div>
 
       <div className="mt-6 space-y-4">
@@ -125,6 +149,9 @@ export function CompareSearchPanel() {
           <div>
             <p className="text-sm font-semibold text-zinc-900 dark:text-white">
               추천 종목
+            </p>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              현재 추천 종목은 실시간 거래량 상위 6개 기준으로 자동 선정됩니다.
             </p>
             <p className="text-xs text-zinc-500">
               키움 종목 리스트 중 아직 선택하지 않은 종목만 노출됩니다.
@@ -135,12 +162,12 @@ export function CompareSearchPanel() {
           </Badge>
         </div>
         <div className="rounded-[26px] border border-dashed border-zinc-200/70 p-4 dark:border-zinc-800/70">
-          {isLoading && (
+          {isRecommendedLoading && (
             <p className="py-4 text-center text-sm text-zinc-500">
               추천 종목을 불러오는 중입니다...
             </p>
           )}
-          {!isLoading && recommendations.length === 0 ? (
+          {!isRecommendedLoading && recommendations.length === 0 ? (
             <p className="py-4 text-center text-sm text-zinc-500">
               선택 가능한 추천 종목이 없습니다.
             </p>

@@ -11,6 +11,7 @@ import {
   Line,
   Bar,
 } from "recharts";
+import type { ValueType } from "recharts/types/component/DefaultTooltipContent";
 import { useCandleData } from "@/hooks/kiwoom/useCandleData";
 import {
   buildIndexTicks,
@@ -39,6 +40,14 @@ const toPositiveNumber = (value: number | string) => {
 const formatPriceLabel = (value: number | string) =>
   toPositiveNumber(value).toLocaleString("ko-KR");
 
+const toPrimitiveValue = (value: ValueType): number | string => {
+  if (Array.isArray(value)) {
+    const [first] = value;
+    return first ?? 0;
+  }
+  return value ?? 0;
+};
+
 const arePropsEqual = (
   prev: Readonly<UnifiedCandleChartProps>,
   next: Readonly<UnifiedCandleChartProps>
@@ -61,7 +70,7 @@ export const UnifiedCandleChart = memo(function UnifiedCandleChart({
     enabled,
   });
 
-  const chartDataMemo = useMemo(() => data ?? [], [data]);
+  const chartDataMemo = useMemo(() => data, [data]);
   const visibleCandles = useMemo(() => {
     if (chartDataMemo.length === 0) {
       return [];
@@ -181,13 +190,18 @@ export const UnifiedCandleChart = memo(function UnifiedCandleChart({
           />
           <Tooltip
             formatter={(value, name) => {
+              const primitiveValue = toPrimitiveValue(value);
               if (name === "close") {
-                return [`${formatPriceLabel(value)}원`, "종가"];
+                return [`${formatPriceLabel(primitiveValue)}원`, "종가"];
               }
               if (name === "volume") {
-                return [`${Number(value).toLocaleString("ko-KR")}`, "거래량"];
+                const numeric = Number(primitiveValue);
+                const formatted = Number.isFinite(numeric)
+                  ? numeric.toLocaleString("ko-KR")
+                  : "0";
+                return [formatted, "거래량"];
               }
-              return [value, name];
+              return [primitiveValue, name];
             }}
             labelFormatter={(value) => {
               const idx = Number(value);
@@ -209,7 +223,7 @@ export const UnifiedCandleChart = memo(function UnifiedCandleChart({
                   (m) => m.idx === payload.value
                 );
                 if (!marker) {
-                  return null;
+                  return <></>;
                 }
                 return (
                   <text

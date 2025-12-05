@@ -1,8 +1,6 @@
 "use client";
 
 import { useMemo } from "react";
-import { useRealtimeQuote } from "@/hooks/kiwoom/useRealtimeQuote";
-import { useStockStore } from "@/store/useStockStore";
 
 interface StockHeaderProps {
   code: string;
@@ -19,9 +17,7 @@ export function StockHeader({
   previousClose,
   volume,
 }: StockHeaderProps) {
-  const { price: livePrice, time } = useRealtimeQuote(code);
-  const connectionStatus = useStockStore((state) => state.connectionStatus);
-  const displayPrice = livePrice ?? basePrice ?? 0;
+  const displayPrice = basePrice ?? 0;
 
   const { change, changeRate } = useMemo(() => {
     if (!previousClose) {
@@ -65,12 +61,10 @@ export function StockHeader({
           </p>
         </div>
         <div>
-          <p className="text-xs text-zinc-400">실시간 체결</p>
-          <p className="font-medium">{time ?? "-"}</p>
-        </div>
-        <div>
-          <p className="text-xs text-zinc-400">연결 상태</p>
-          <p className="font-medium capitalize">{connectionStatus}</p>
+          <p className="text-xs text-zinc-400">전일 종가</p>
+          <p className="font-medium">
+            {(previousClose ?? 0).toLocaleString("ko-KR")}
+          </p>
         </div>
       </div>
     </section>

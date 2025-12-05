@@ -1,6 +1,6 @@
 "use client";
 
-import { useStore } from "zustand";
+import { useStoreWithEqualityFn } from "zustand/traditional";
 import {
   selectedStockStore,
   type SelectedStockState,
@@ -10,5 +10,5 @@ export function useSelectedStockStore<T>(
   selector: (state: SelectedStockState) => T,
   equalityFn: (a: T, b: T) => boolean = Object.is
 ): T {
-  return useStore(selectedStockStore, selector, equalityFn);
+  return useStoreWithEqualityFn(selectedStockStore, selector, equalityFn);
 }

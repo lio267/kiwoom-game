@@ -8,7 +8,6 @@ import { CompareMetricsTable } from "@/components/compare/CompareMetricsTable";
 import { useCompareStore } from "@/store/useCompareStore";
 import { useCompareData } from "@/hooks/useCompareData";
 import { PageHeader } from "@/components/common/PageHeader";
-import { MarketSummaryCard } from "@/components/compare/MarketSummaryCard";
 import { Button } from "@/components/ui/button";
 import {
   intervalToComparePeriod,
@@ -58,8 +57,6 @@ export function ComparePageContent() {
         isRefreshing={isBackgroundRefreshing}
         hasEnoughSelection={hasEnoughSelection}
       />
-
-      <MarketSummaryCard />
     </main>
   );
 }

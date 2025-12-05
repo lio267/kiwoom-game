@@ -2,12 +2,13 @@ import { NextResponse } from "next/server";
 import { getMockStockInsights } from "@/lib/mock/stockInsights";
 
 type RouteParams = {
-  params: {
-    code?: string;
-  };
+  params: Promise<{
+    code: string;
+  }>;
 };
 
-export async function GET(_request: Request, { params }: RouteParams) {
+export async function GET(_request: Request, props: RouteParams) {
+  const params = await props.params;
   const code = params.code ?? "";
   const payload = getMockStockInsights(code);
 

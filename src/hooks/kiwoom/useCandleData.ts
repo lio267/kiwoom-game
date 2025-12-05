@@ -1,14 +1,14 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import {
-  Candle,
   fetchDailyCandles,
   fetchMinuteCandles,
   fetchMonthlyCandles,
   fetchWeeklyCandles,
   fetchYearlyCandles,
 } from "@/lib/kiwoom/chart";
+import type { Candle } from "@/lib/type/candle";
 import type { ChartTimeframe, MinuteScope } from "@/types/chart";
 
 interface UseCandleDataProps {
@@ -38,16 +38,19 @@ export const getChartQueryKey = (
 const STALE_TIME_MS = 1_000 * 60 * 5;
 const CACHE_TIME_MS = 1_000 * 60 * 10;
 
+type CandleQueryResult = Omit<UseQueryResult<Candle[]>, "data"> & {
+  data: Candle[];
+};
+
 export function useCandleData({
   timeframe,
   stockCode,
   minuteScope = "1",
   enabled = true,
   tokenReady = true,
-}: UseCandleDataProps) {
+}: UseCandleDataProps): CandleQueryResult {
   const canFetch = Boolean(stockCode) && enabled && tokenReady;
-
-  return useQuery<Candle[]>({
+  const query = useQuery<Candle[]>({
     queryKey: getChartQueryKey(stockCode, timeframe, minuteScope),
     enabled: canFetch,
     queryFn: () => {
@@ -70,8 +73,12 @@ export function useCandleData({
       }
     },
     staleTime: STALE_TIME_MS,
-    cacheTime: CACHE_TIME_MS,
+    gcTime: CACHE_TIME_MS,
     refetchInterval: false,
     refetchOnWindowFocus: false,
   });
+  return {
+    ...query,
+    data: query.data ?? [],
+  };
 }
