@@ -1,6 +1,6 @@
 "use client";
 
-import { ComparePeriod } from "@/types/compare";
+import { ComparePeriod } from "@/types";
 import { useCompareStore } from "@/store/useCompareStore";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 

@@ -16,7 +16,7 @@ import {
   formatNumber,
   formatSignedNumber,
 } from "@/lib/utils";
-import type { StockInsightsPayload } from "@/types/insights";
+import type { StockInsightsPayload } from "@/types";
 
 type InvestorPanelProps = {
   investors: StockInsightsPayload["investors"];

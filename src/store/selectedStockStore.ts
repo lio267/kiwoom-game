@@ -1,8 +1,6 @@
 import { createStore } from "zustand/vanilla";
-import type { StockInfoItem } from "@/lib/kiwoom/api/stock-info";
-import { fetchCandleSeries, getStockSnapshot } from "@/lib/kiwoom-rest";
-import type { ChartTimeframe } from "@/types/chart";
-import type { Candle } from "@/lib/type/candle";
+import type { Candle, ChartTimeframe, StockInfoItem } from "@/types";
+import { fetchCandleSeries, getStockSnapshot } from "@/lib/api/quote";
 
 export interface ChartDataItem {
   date: string;

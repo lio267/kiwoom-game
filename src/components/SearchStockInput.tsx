@@ -2,7 +2,7 @@
 
 import { useCallback } from "react";
 import { useRouter } from "next/navigation";
-import type { StockInfoItem } from "@/lib/kiwoom/api/stock-info";
+import type { StockInfoItem } from "@/types";
 import { StockSearchInput as BaseStockSearchInput } from "@/components/common/StockSearchInput";
 
 type SearchStockInputProps = {

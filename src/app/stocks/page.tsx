@@ -4,7 +4,6 @@ import Link from "next/link";
 import { StockSearchPanel } from "@/components/search/StockSearchPanel";
 import { StockDetailsPanel } from "@/components/stock/StockDetailsPanel";
 import { StockChartPanel } from "@/components/stock/StockChartPanel";
-import { SelectedStockEffects } from "@/components/stock/SelectedStockEffects";
 import { StockInsightsSection } from "@/components/stock/insights/StockInsightsSection";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -12,7 +11,6 @@ import { Button } from "@/components/ui/button";
 export default function StocksPage() {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-10 sm:py-12 lg:py-16">
-      <SelectedStockEffects />
       <PageHeader
         eyebrow="STOCKS"
         title="종목 조회"

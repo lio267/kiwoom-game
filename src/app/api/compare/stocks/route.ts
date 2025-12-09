@@ -1,10 +1,8 @@
 "use server";
 
 import { NextResponse } from "next/server";
-import {
-  ensureStockUniverse,
-  type StockInfoItem,
-} from "@/lib/kiwoom/api/stock-info";
+import { ensureStockUniverse } from "@/lib/kiwoom/api/stock-info";
+import type { StockInfoItem } from "@/types";
 import type { CompareStockItem } from "@/store/useCompareStore";
 import { THEMES } from "@/data/themes";
 

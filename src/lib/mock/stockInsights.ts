@@ -1,6 +1,6 @@
 import rawDataset from "../../../mocks/stock-insights.json";
 import { DEFAULT_STOCK_CODE, DEFAULT_STOCK_NAME } from "@/lib/constants/kiwoom";
-import type { StockInsightsPayload } from "@/types/insights";
+import type { StockInsightsPayload } from "@/types";
 
 type StockInsightsMap = Record<string, StockInsightsPayload>;
 

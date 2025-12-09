@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
-import type { StockInfoItem } from "@/lib/kiwoom/api/stock-info";
+import type { StockInfoItem } from "@/types";
 
 type StockSearchInputProps = {
   placeholder?: string;
@@ -26,23 +26,27 @@ export function StockSearchInput({
   const [activeIndex, setActiveIndex] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const { data, isFetching } = useQuery({
+  const fetchSearchResults = useCallback(async (query: string) => {
+    const params = new URLSearchParams();
+    if (query) {
+      params.set("q", query);
+    }
+    const response = await fetch(`/api/stock/search?${params.toString()}`);
+    if (!response.ok) {
+      throw new Error("종목 검색에 실패했습니다.");
+    }
+    const payload = (await response.json()) as SearchResponse;
+    return payload.data;
+  }, []);
+
+  const { data = [], isFetching } = useQuery({
     queryKey: ["stock-search", debouncedKeyword],
-    queryFn: async () => {
-      const params = new URLSearchParams();
-      if (debouncedKeyword) {
-        params.set("q", debouncedKeyword);
-      }
-      const response = await fetch(`/api/stock/search?${params.toString()}`);
-      if (!response.ok) {
-        throw new Error("종목 검색에 실패했습니다.");
-      }
-      return (await response.json()) as SearchResponse;
-    },
+    queryFn: () => fetchSearchResults(debouncedKeyword),
     staleTime: 60_000,
+    placeholderData: () => [],
   });
 
-  const results = useMemo(() => data?.data ?? [], [data?.data]);
+  const results = useMemo(() => data, [data]);
 
   useEffect(() => {
     const handler = (event: MouseEvent) => {
@@ -54,21 +58,55 @@ export function StockSearchInput({
     return () => document.removeEventListener("mousedown", handler);
   }, []);
 
-  const safeActiveIndex = Math.min(
-    activeIndex,
-    Math.max(results.length - 1, 0)
+  const resolveSafeIndex = useCallback(
+    (list: StockInfoItem[]) =>
+      Math.min(activeIndex, Math.max(list.length - 1, 0)),
+    [activeIndex]
   );
 
-  const handleSelect = (stock: StockInfoItem) => {
-    onSelect(stock);
-    setKeyword("");
-    setOpen(false);
-  };
+  const handleSelect = useCallback(
+    (stock: StockInfoItem) => {
+      onSelect(stock);
+      setKeyword("");
+      setOpen(false);
+    },
+    [onSelect]
+  );
 
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "Enter" && results[safeActiveIndex]) {
+  const selectCandidate = useCallback(
+    (list: StockInfoItem[], overrideIndex?: number) => {
+      if (!list.length) {
+        return;
+      }
+      const index =
+        overrideIndex !== undefined ? overrideIndex : resolveSafeIndex(list);
+      const candidate = list[index] ?? list[0];
+      if (candidate) {
+        handleSelect(candidate);
+      }
+    },
+    [handleSelect, resolveSafeIndex]
+  );
+
+  const handleKeyDown = async (
+    event: React.KeyboardEvent<HTMLInputElement>
+  ) => {
+    if (event.key === "Enter") {
       event.preventDefault();
-      handleSelect(results[safeActiveIndex]);
+      const trimmed = keyword.trim();
+      if (!trimmed) {
+        return;
+      }
+      if (trimmed !== debouncedKeyword) {
+        try {
+          const freshResults = await fetchSearchResults(trimmed);
+          selectCandidate(freshResults, 0);
+        } catch (error) {
+          console.error("[StockSearchInput] 즉시 검색 실패", error);
+        }
+      } else {
+        selectCandidate(results);
+      }
       return;
     }
     if (!open) {
@@ -114,7 +152,7 @@ export function StockSearchInput({
           ) : (
             <ul className="max-h-72 overflow-y-auto py-1">
               {results.map((item, index) => {
-                const active = index === safeActiveIndex;
+                const active = index === resolveSafeIndex(results);
                 return (
                   <li key={item.code}>
                     <button

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getStockSnapshot } from "@/lib/kiwoom-rest";
+import { getStockSnapshot } from "@/lib/api/quote";
 
 export async function GET(
   _request: Request,

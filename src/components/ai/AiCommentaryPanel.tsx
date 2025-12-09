@@ -10,17 +10,25 @@ interface AICommentaryResponse {
   mockResponse: string;
 }
 
-export function AICommentaryPanel({ code }: { code: string }) {
-  const { data, isLoading, isError, refetch, isRefetching } = useQuery<AICommentaryResponse>({
-    queryKey: ["ai-commentary", code],
-    queryFn: async () => {
-      const res = await fetch(`/api/stocks/${code}/ai-commentary`);
-      if (!res.ok) throw new Error("Failed to fetch AI commentary");
-      return res.json();
-    },
-    staleTime: 1000 * 60 * 5,
-    retry: false,
-  });
+type AiCommentaryPanelProps = {
+  code: string;
+  name?: string;
+};
+
+export function AiCommentaryPanel({ code, name }: AiCommentaryPanelProps) {
+  const { data, isLoading, isError, refetch, isRefetching } =
+    useQuery<AICommentaryResponse>({
+      queryKey: ["ai-commentary", code],
+      queryFn: async () => {
+        const res = await fetch(`/api/stocks/${code}/ai-commentary`);
+        if (!res.ok) throw new Error("Failed to fetch AI commentary");
+        return res.json();
+      },
+      staleTime: 1000 * 60 * 5,
+      retry: false,
+    });
+
+  const title = name ? `${name} (${code}) AI 분석` : "AI 차트 코멘터리";
 
   return (
     <Card className="w-full overflow-hidden border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
@@ -43,7 +51,7 @@ export function AICommentaryPanel({ code }: { code: string }) {
           </div>
           <div>
             <CardTitle className="text-base font-bold text-zinc-900 dark:text-zinc-50">
-              AI 차트 코멘터리
+              {title}
             </CardTitle>
             <p className="text-xs text-zinc-500 dark:text-zinc-400">
               기술적 지표와 수급, 뉴스를 종합적으로 분석합니다
@@ -109,7 +117,9 @@ export function AICommentaryPanel({ code }: { code: string }) {
           </div>
         ) : (
           <div className="prose prose-sm max-w-none text-zinc-700 dark:prose-invert dark:text-zinc-300">
-            <p className="whitespace-pre-wrap leading-relaxed">{data?.mockResponse}</p>
+            <p className="whitespace-pre-wrap leading-relaxed">
+              {data?.mockResponse}
+            </p>
             <div className="mt-4 rounded-lg bg-zinc-100 p-3 text-xs text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
               <p className="mb-1 font-medium">💡 분석에 사용된 프롬프트 (개발자용)</p>
               <pre className="whitespace-pre-wrap break-all font-mono text-[10px] leading-tight opacity-70">

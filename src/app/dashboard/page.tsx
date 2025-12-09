@@ -37,9 +37,9 @@ export default function DashboardPage() {
         </div>
       </div>
       <div className="rounded-3xl border border-dashed border-zinc-200/70 bg-white/70 p-6 text-sm text-zinc-600 dark:border-zinc-800/70 dark:bg-zinc-900/70 dark:text-zinc-300">
-        이 페이지는 middleware에 의해 보호됩니다. 인증이 필요한 다른 경로가 생기면{" "}
+        이 페이지는 proxy에 의해 보호됩니다. 인증이 필요한 다른 경로가 생기면{" "}
         <code className="rounded bg-zinc-100 px-1 py-0.5 text-xs text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
-          src/middleware.ts
+          src/proxy.ts
         </code>{" "}
         의 matcher 배열에 경로를 추가하세요.
       </div>

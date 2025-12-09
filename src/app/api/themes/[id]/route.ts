@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { THEMES } from "@/data/themes";
-import { fetchIndustryStocks } from "@/lib/kiwoom-rest";
+import { fetchIndustryStocks } from "@/lib/api/quote";
 
 export async function GET(
   _request: Request,

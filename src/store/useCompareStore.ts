@@ -1,7 +1,7 @@
 "use client";
 
 import { create } from "zustand";
-import { ComparePeriod } from "@/types/compare";
+import { ComparePeriod } from "@/types";
 
 export type CompareStockItem = {
   code: string;
@@ -39,16 +39,31 @@ export const useCompareStore = create<CompareState>((set, get) => ({
     set({ selections: [...selections, stock] });
   },
   addMultipleStocks: (stocks) => {
-    stocks.forEach((stock) => {
-      const { selections } = get();
-      if (selections.length >= MAX_SELECTION) {
+    if (!stocks.length) {
+      return;
+    }
+    set((state) => {
+      const seen = new Set(state.selections.map((item) => item.code));
+      const available = MAX_SELECTION - state.selections.length;
+      if (available <= 0) {
         alert("최대 5개 종목까지 비교할 수 있습니다.");
-        return;
+        return state;
       }
-      if (selections.find((item) => item.code === stock.code)) {
-        return;
+      const nextToAdd = stocks.filter((stock) => {
+        if (seen.has(stock.code)) {
+          return false;
+        }
+        seen.add(stock.code);
+        return true;
+      });
+      if (nextToAdd.length === 0) {
+        return state;
       }
-      set({ selections: [...selections, stock] });
+      const merged = [
+        ...state.selections,
+        ...nextToAdd.slice(0, available),
+      ];
+      return { selections: merged };
     });
   },
   removeSelection: (code) => {

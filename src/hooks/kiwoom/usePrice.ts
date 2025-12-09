@@ -1,7 +1,8 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { getStockSnapshot, type StockSnapshot } from "@/lib/kiwoom-rest";
+import { getStockSnapshot } from "@/lib/api/quote";
+import type { StockSnapshot } from "@/types";
 
 type UsePriceOptions = {
   code?: string | null;

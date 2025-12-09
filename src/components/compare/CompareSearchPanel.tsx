@@ -7,7 +7,7 @@ import type { CompareStockItem } from "@/store/useCompareStore";
 import { SectionCard } from "@/components/common/SectionCard";
 import { StockSearchInput } from "@/components/common/StockSearchInput";
 import { CompareThemeSelector } from "./CompareThemeSelector";
-import type { StockInfoItem } from "@/lib/kiwoom/api/stock-info";
+import type { StockInfoItem } from "@/types";
 import { Badge } from "@/components/ui/badge";
 import { useRecommendedStocks } from "@/hooks/useRecommendedStocks";
 

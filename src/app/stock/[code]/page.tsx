@@ -7,12 +7,11 @@ import { StockHeader } from "@/components/StockHeader";
 import { TimeSelector } from "@/components/TimeSelector";
 import { useCandleData } from "@/hooks/kiwoom/useCandleData";
 import { usePrice } from "@/hooks/kiwoom/usePrice";
-import { StockItem } from "@/lib/type/stock";
+import type { ChartTimeframe, StockInfoItem, StockItem } from "@/types";
 import { useStockStore } from "@/store/useStockStore";
 import { useKiwoomToken } from "@/lib/kiwoom/token/client";
 import { useHydrated } from "@/hooks/useHydrated";
-import type { ChartTimeframe } from "@/types/chart";
-import { AICommentaryPanel } from "@/components/stock/AICommentaryPanel";
+import { AiCommentaryPanel } from "@/components/ai/AiCommentaryPanel";
 import { SearchStockInput } from "@/components/SearchStockInput";
 
 const CHART_TIMER_DELAY_MS = 10_000;
@@ -98,10 +97,11 @@ export default function StockDetailPage() {
   const tokenPending = !hydrated || tokenLoading;
   const chartReady = chartEnabled && queriesEnabled;
   const handleSearchSelect = useCallback(
-    (nextCode: string) => {
+    (nextCode: string, stock: StockInfoItem) => {
       if (!nextCode) {
         return;
       }
+      void stock;
       router.push(`/stock/${nextCode}`);
       if (typeof window !== "undefined") {
         window.scrollTo({ top: 0, behavior: "smooth" });
@@ -147,7 +147,7 @@ export default function StockDetailPage() {
         )}
       </section>
       <section>
-        <AICommentaryPanel code={activeCode} />
+        <AiCommentaryPanel code={activeCode} name={snapshot?.name ?? name} />
       </section>
     </main>
   );

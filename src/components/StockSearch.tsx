@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { StockItem } from "@/lib/type/stock";
+import type { StockItem } from "@/types";
 import { useStockStore } from "@/store/useStockStore";
 import { useKiwoomToken } from "@/lib/kiwoom/token/client";
 import { useHydrated } from "@/hooks/useHydrated";

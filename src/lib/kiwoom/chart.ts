@@ -1,80 +1,14 @@
 import { kiwoomFetch } from "@/lib/kiwoom/fetch/kiwoom-fetch";
 import { TR } from "@/lib/kiwoom/fetch/endpoint-map";
-import type { ChartTimeframe, MinuteScope } from "@/types/chart";
-import { Candle } from "@/lib/type/candle";
-
-export interface KiwoomDailyCandleRaw {
-  cur_prc: string;
-  trde_qty: string;
-  trde_prica: string;
-  dt: string;
-  open_pric: string;
-  high_pric: string;
-  low_pric: string;
-  pred_pre?: string;
-  pred_pre_sig?: string;
-  trde_tern_rt?: string;
-}
-
-export interface KiwoomMinuteCandleRaw {
-  cur_prc: string;
-  trde_qty: string;
-  cntr_tm: string;
-  open_pric: string;
-  high_pric: string;
-  low_pric: string;
-  pred_pre?: string;
-  pred_pre_sig?: string;
-}
-
-export type KiwoomWeeklyCandleRaw = KiwoomDailyCandleRaw;
-export type KiwoomMonthlyCandleRaw = KiwoomDailyCandleRaw;
-export type KiwoomYearlyCandleRaw = KiwoomDailyCandleRaw;
-
-export const parseNumber = (value?: string): number => {
-  if (!value) return 0;
-  const numeric = Number(value.replace(/[^\d.-]/g, ""));
-  return Number.isNaN(numeric) ? 0 : numeric;
-};
-
-const parsePrice = (value?: string): number => {
-  return Math.abs(parseNumber(value));
-};
-
-const formatDate = (yyyymmdd: string) => {
-  if (!yyyymmdd || yyyymmdd.length !== 8) {
-    return yyyymmdd;
-  }
-  return `${yyyymmdd.slice(0, 4)}-${yyyymmdd.slice(4, 6)}-${yyyymmdd.slice(6, 8)}`;
-};
-
-const formatMinuteDate = (cntrTm: string) => {
-  if (!cntrTm || cntrTm.length < 12) {
-    return cntrTm;
-  }
-  return `${cntrTm.slice(0, 4)}-${cntrTm.slice(4, 6)}-${cntrTm.slice(6, 8)} ${cntrTm.slice(
-    8,
-    10
-  )}:${cntrTm.slice(10, 12)}`;
-};
-
-const mapRawToCandle = (raw: KiwoomDailyCandleRaw): Candle => ({
-  date: formatDate(raw.dt),
-  open: parseNumber(raw.open_pric),
-  high: parseNumber(raw.high_pric),
-  low: parseNumber(raw.low_pric),
-  close: parseNumber(raw.cur_prc),
-  volume: parseNumber(raw.trde_qty),
-});
-
-const mapMinuteRawToCandle = (raw: KiwoomMinuteCandleRaw): Candle => ({
-  date: formatMinuteDate(raw.cntr_tm),
-  open: parsePrice(raw.open_pric),
-  high: parsePrice(raw.high_pric),
-  low: parsePrice(raw.low_pric),
-  close: parsePrice(raw.cur_prc),
-  volume: parseNumber(raw.trde_qty),
-});
+import type {
+  Candle,
+  ChartTimeframe,
+  KiwoomDailyCandleDTO,
+  KiwoomMinuteCandleDTO,
+  MinuteScope,
+  YearMarker,
+} from "@/types";
+import { mapCandle } from "@/lib/mapper/candle.mapper";
 
 const todayString = () => {
   const now = new Date();
@@ -107,7 +41,7 @@ export async function fetchMinuteCandles(
   ensureStockCode(stockCode);
   const body = { stk_cd: stockCode, tic_scope: ticScope, upd_stkpc_tp: adjustType };
   const data = await kiwoomFetch<{
-    stk_min_pole_chart_qry?: KiwoomMinuteCandleRaw[];
+    stk_min_pole_chart_qry?: KiwoomMinuteCandleDTO[];
   }>(TR.CHART_MINUTE, body);
   if (process.env.NODE_ENV !== "production") {
     console.debug(
@@ -116,7 +50,7 @@ export async function fetchMinuteCandles(
     );
   }
   return (data.stk_min_pole_chart_qry ?? [])
-    .map(mapMinuteRawToCandle)
+    .map(mapCandle)
     .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
 }
 
@@ -127,9 +61,9 @@ export async function fetchDailyCandles(
 ): Promise<Candle[]> {
   ensureStockCode(stockCode);
   const data = await kiwoomFetch<{
-    stk_dt_pole_chart_qry?: KiwoomDailyCandleRaw[];
+    stk_dt_pole_chart_qry?: KiwoomDailyCandleDTO[];
   }>(TR.CHART_DAY, buildBody(stockCode, baseDate, adjustType));
-  return (data.stk_dt_pole_chart_qry ?? []).map(mapRawToCandle).reverse();
+  return (data.stk_dt_pole_chart_qry ?? []).map(mapCandle).reverse();
 }
 
 export async function fetchWeeklyCandles(
@@ -139,9 +73,9 @@ export async function fetchWeeklyCandles(
 ): Promise<Candle[]> {
   ensureStockCode(stockCode);
   const data = await kiwoomFetch<{
-    stk_stk_pole_chart_qry?: KiwoomWeeklyCandleRaw[];
+    stk_stk_pole_chart_qry?: KiwoomDailyCandleDTO[];
   }>(TR.CHART_WEEK, buildBody(stockCode, baseDate, adjustType));
-  return (data.stk_stk_pole_chart_qry ?? []).map(mapRawToCandle).reverse();
+  return (data.stk_stk_pole_chart_qry ?? []).map(mapCandle).reverse();
 }
 
 export async function fetchMonthlyCandles(
@@ -151,9 +85,9 @@ export async function fetchMonthlyCandles(
 ): Promise<Candle[]> {
   ensureStockCode(stockCode);
   const data = await kiwoomFetch<{
-    stk_mth_pole_chart_qry?: KiwoomMonthlyCandleRaw[];
+    stk_mth_pole_chart_qry?: KiwoomDailyCandleDTO[];
   }>(TR.CHART_MONTH, buildBody(stockCode, baseDate, adjustType));
-  return (data.stk_mth_pole_chart_qry ?? []).map(mapRawToCandle).reverse();
+  return (data.stk_mth_pole_chart_qry ?? []).map(mapCandle).reverse();
 }
 
 export async function fetchYearlyCandles(
@@ -163,9 +97,9 @@ export async function fetchYearlyCandles(
 ): Promise<Candle[]> {
   ensureStockCode(stockCode);
   const data = await kiwoomFetch<{
-    stk_yr_pole_chart_qry?: KiwoomYearlyCandleRaw[];
+    stk_yr_pole_chart_qry?: KiwoomDailyCandleDTO[];
   }>(TR.CHART_YEAR, buildBody(stockCode, baseDate, adjustType));
-  return (data.stk_yr_pole_chart_qry ?? []).map(mapRawToCandle).reverse();
+  return (data.stk_yr_pole_chart_qry ?? []).map(mapCandle).reverse();
 }
 
 export function sortCandlesAscending(candles: Candle[]): Candle[] {
@@ -264,11 +198,6 @@ export function buildIndexTicks(length: number, maxTicks: number): number[] {
   }
 
   return ticks;
-}
-
-export interface YearMarker {
-  idx: number;
-  year: string;
 }
 
 export function buildYearMarkers(candles: Candle[]): YearMarker[] {

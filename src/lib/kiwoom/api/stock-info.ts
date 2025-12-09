@@ -2,6 +2,8 @@
 
 import { KIWOOM_API_BASE_URL } from "@/lib/constants/kiwoom";
 import { ensureServerKiwoomAccessToken } from "@/lib/kiwoom/token";
+import type { KiwoomStockInfoResponseDTO, StockInfoItem } from "@/types";
+import { mapStockInfoRows } from "@/lib/mapper/stock.mapper";
 
 /**
  * 키움 종목정보 리스트 REST 엔드포인트
@@ -23,40 +25,6 @@ const sleep = (ms: number) =>
  */
 export type MarketType = "0" | "10" | "3" | "8" | "30";
 
-export interface StockInfoItem {
-  code: string;
-  name: string;
-  marketName: string;
-  marketCode?: string;
-  lastPrice?: string;
-  regDay?: string;
-  listCount?: string;
-  auditInfo?: string;
-  state?: string;
-  nxtEnable?: string;
-  orderWarning?: string;
-}
-
-type StockInfoListRow = {
-  code?: string;
-  name?: string;
-  marketName?: string;
-  marketCode?: string;
-  lastPrice?: string;
-  regDay?: string;
-  listCount?: string;
-  auditInfo?: string;
-  state?: string;
-  orderWarning?: string;
-  nxtEnable?: string;
-};
-
-export interface StockInfoResponse {
-  return_msg: string;
-  return_code: number | string;
-  list?: StockInfoListRow[];
-}
-
 type FetchListOptions = {
   market?: MarketType;
   contYn?: "N" | "Y";
@@ -72,21 +40,6 @@ type FetchListResult = {
 /**
  * API 응답 리스트를 우리 타입으로 매핑
  */
-const mapRows = (rows?: StockInfoListRow[]): StockInfoItem[] =>
-  (rows ?? []).map((row) => ({
-    code: row.code ?? "",
-    name: row.name ?? "",
-    marketName: row.marketName ?? "",
-    marketCode: row.marketCode ?? "",
-    lastPrice: row.lastPrice ?? "",
-    regDay: row.regDay ?? "",
-    listCount: row.listCount ?? "",
-    auditInfo: row.auditInfo ?? "",
-    state: row.state ?? "",
-    orderWarning: row.orderWarning ?? "",
-    nxtEnable: row.nxtEnable ?? "",
-  }));
-
 /**
  * 단일 호출 (연속조회 1회)
  */
@@ -144,7 +97,7 @@ export async function fetchStockInfoList(
         );
       }
 
-      const payload = (await response.json()) as StockInfoResponse;
+      const payload = (await response.json()) as KiwoomStockInfoResponseDTO;
       const returnCode = Number(payload.return_code ?? 0);
 
       if (returnCode === 8005 && tokenAttempt < STOCK_LIST_TOKEN_RETRY - 1) {
@@ -164,7 +117,7 @@ export async function fetchStockInfoList(
       const nextHeader = response.headers.get("next-key") ?? "";
 
       return {
-        data: mapRows(payload.list),
+        data: mapStockInfoRows(payload.list),
         contYn: contHeader === "Y" ? "Y" : "N",
         nextKey: nextHeader,
       };

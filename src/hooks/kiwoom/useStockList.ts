@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { getStockList } from "@/lib/kiwoom-rest";
+import { getStockList } from "@/lib/api/quote";
 
 type UseStockListOptions = {
   enabled?: boolean;

@@ -1,33 +1,19 @@
-export interface KiwoomDailyCandleRaw {
-  cur_prc?: string;
-  open_pric?: string;
-  high_pric?: string;
-  low_pric?: string;
-  acc_trde_qty?: string;
-  trde_qty?: string;
-  dt?: string;
-  cntr_tm?: string;
-}
+import type {
+  Candle,
+  KiwoomChartRowDTO,
+  KiwoomDailyCandleDTO,
+} from "@/types";
 
-export interface Candle {
-  date: string;
-  open: number;
-  high: number;
-  low: number;
-  close: number;
-  volume: number;
-}
-
-const parseNumber = (value?: string) => {
+const parseNumber = (value?: string): number => {
   if (!value) {
     return 0;
   }
-  const sanitized = value.replace(/[+,]/g, "");
+  const sanitized = value.replace(/[^\d.-]/g, "");
   const parsed = Number(sanitized);
   return Number.isNaN(parsed) ? 0 : parsed;
 };
 
-const parsePositiveNumber = (value?: string) => Math.abs(parseNumber(value));
+const parsePositiveNumber = (value?: string): number => Math.abs(parseNumber(value));
 
 const formatDateValue = (value?: string): string => {
   if (!value) {
@@ -61,7 +47,20 @@ const formatDateValue = (value?: string): string => {
   return value;
 };
 
-export const mapCandle = (raw: KiwoomDailyCandleRaw): Candle => {
+export const normalizeCandleRows = (
+  rows: KiwoomChartRowDTO[]
+): KiwoomDailyCandleDTO[] =>
+  rows.map((row) => ({
+    cur_prc: row.cur_prc,
+    open_pric: row.open_pric,
+    high_pric: row.high_pric,
+    low_pric: row.low_pric,
+    acc_trde_qty: row.acc_trde_qty ?? row.trde_qty,
+    dt: row.dt ?? row.cntr_tm ?? "",
+    cntr_tm: row.cntr_tm,
+  }));
+
+export const mapCandle = (raw: KiwoomDailyCandleDTO): Candle => {
   const dateValue = raw.dt || raw.cntr_tm || "";
   const formattedDate = formatDateValue(dateValue);
 

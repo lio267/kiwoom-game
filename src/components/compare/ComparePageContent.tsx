@@ -6,7 +6,7 @@ import { CompareSearchPanel } from "@/components/compare/CompareSearchPanel";
 import { CompareChartSection } from "@/components/compare/CompareChartSection";
 import { CompareMetricsTable } from "@/components/compare/CompareMetricsTable";
 import { useCompareStore } from "@/store/useCompareStore";
-import { useCompareData } from "@/hooks/useCompareData";
+import { useCompareStockQueries } from "@/hooks/useCompareStockQueries";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,10 +21,13 @@ export function ComparePageContent() {
   const intervalPreset = useChartSettings((state) => state.intervalPreset);
   const codes = useMemo(() => selections.map((item) => item.code), [selections]);
   const hasEnoughSelection = codes.length >= 2;
-  const { data, isLoading, isFetching } = useCompareData(codes, period, true);
-  const hasData = Boolean(data);
-  const isInitialLoading = isLoading && !hasData;
-  const isBackgroundRefreshing = isFetching && hasData;
+  const {
+    stocks,
+    pendingCodes,
+    loadingStatuses,
+    isInitialLoading,
+    isRefreshing: isBackgroundRefreshing,
+  } = useCompareStockQueries(codes, period);
   useEffect(() => {
     setPeriod(intervalToComparePeriod[intervalPreset]);
   }, [intervalPreset, setPeriod]);
@@ -45,17 +48,21 @@ export function ComparePageContent() {
       <CompareSearchPanel />
 
       <CompareChartSection
-        response={data}
+        stocks={stocks}
         isLoading={isInitialLoading}
         isRefreshing={isBackgroundRefreshing}
         hasEnoughSelection={hasEnoughSelection}
+        pendingCodes={pendingCodes}
+        loadingStatuses={loadingStatuses}
       />
 
       <CompareMetricsTable
-        response={data}
+        stocks={stocks}
         isLoading={isInitialLoading}
         isRefreshing={isBackgroundRefreshing}
         hasEnoughSelection={hasEnoughSelection}
+        pendingCodes={pendingCodes}
+        loadingStatuses={loadingStatuses}
       />
     </main>
   );

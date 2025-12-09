@@ -22,7 +22,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { useSelectedStockStore } from "@/hooks/useSelectedStockStore";
-import type { ChartTimeframe } from "@/types/chart";
+import type { ChartTimeframe } from "@/types";
 import type { ChartDataItem } from "@/store/selectedStockStore";
 import {
   intervalToTimeframe,
@@ -30,6 +30,7 @@ import {
 } from "@/store/chartSettingsStore";
 import { formatNumber } from "@/lib/utils";
 import { usePolling } from "@/hooks/usePolling";
+import { Skeleton } from "@/components/ui/skeleton";
 
 const timeframeLabel: Record<ChartTimeframe, string> = {
   MINUTE: "분봉",
@@ -357,9 +358,16 @@ export function StockChartPanel() {
       </CardHeader>
       <CardContent className="h-[360px]">
         {chartPoints.length === 0 ? (
-          <div className="flex h-full items-center justify-center text-sm text-zinc-500">
-            {isFetchingChart ? "차트를 불러오는 중입니다..." : "차트 데이터가 없습니다."}
-          </div>
+          isFetchingChart ? (
+            <div className="flex h-full flex-col justify-center gap-4">
+              <Skeleton className="h-6 w-32" />
+              <Skeleton className="h-52 w-full" />
+            </div>
+          ) : (
+            <div className="flex h-full items-center justify-center text-sm text-zinc-500">
+              차트 데이터가 없습니다.
+            </div>
+          )
         ) : (
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart data={chartPoints} margin={{ top: 12, right: 24, left: 4, bottom: 0 }}>

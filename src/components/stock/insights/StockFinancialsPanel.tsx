@@ -18,7 +18,7 @@ import {
   formatNumber,
   formatPercent,
 } from "@/lib/utils";
-import type { StockInsightsPayload } from "@/types/insights";
+import type { StockInsightsPayload } from "@/types";
 import {
   ToggleGroup,
   ToggleGroupItem,

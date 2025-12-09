@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getStockSnapshot, fetchCandleSeries } from "@/lib/kiwoom-rest";
+import { fetchCandleSeries, getStockSnapshot } from "@/lib/api/quote";
 import {
   calculateSMA,
   calculateRSI,

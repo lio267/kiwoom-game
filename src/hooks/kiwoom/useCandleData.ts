@@ -8,8 +8,7 @@ import {
   fetchWeeklyCandles,
   fetchYearlyCandles,
 } from "@/lib/kiwoom/chart";
-import type { Candle } from "@/lib/type/candle";
-import type { ChartTimeframe, MinuteScope } from "@/types/chart";
+import type { Candle, ChartTimeframe, MinuteScope } from "@/types";
 
 interface UseCandleDataProps {
   timeframe: ChartTimeframe;

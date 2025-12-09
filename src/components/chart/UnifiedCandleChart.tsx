@@ -20,7 +20,7 @@ import {
   getVisibleCandles,
   maxTicksByTimeframe,
 } from "@/lib/kiwoom/chart";
-import type { ChartTimeframe, MinuteScope } from "@/types/chart";
+import type { ChartTimeframe, MinuteScope } from "@/types";
 
 interface UnifiedCandleChartProps {
   stockCode: string;

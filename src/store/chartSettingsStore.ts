@@ -1,8 +1,7 @@
 "use client";
 
 import { create } from "zustand";
-import type { ChartTimeframe } from "@/types/chart";
-import type { ComparePeriod } from "@/types/compare";
+import type { ChartTimeframe, ComparePeriod } from "@/types";
 
 export type ChartIntervalPreset = "daily" | "weekly" | "monthly";
 export type ChartStyleOption = "line" | "candle";

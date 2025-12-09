@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import type { StockInfoItem } from "@/lib/kiwoom/api/stock-info";
+import type { StockInfoItem } from "@/types";
 
 type SearchResponse = { results: StockInfoItem[] };
 

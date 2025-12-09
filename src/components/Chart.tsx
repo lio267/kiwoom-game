@@ -7,7 +7,7 @@ import {
   type ISeriesApi,
   type CandlestickData,
 } from "lightweight-charts";
-import { Candle } from "@/lib/type/candle";
+import type { Candle } from "@/types";
 
 interface CandleChartProps {
   data: Candle[];

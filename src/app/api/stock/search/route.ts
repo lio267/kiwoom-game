@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
-import {
-  ensureStockUniverse,
-  type StockInfoItem,
-} from "@/lib/kiwoom/api/stock-info";
+import { ensureStockUniverse } from "@/lib/kiwoom/api/stock-info";
+import { searchStocks } from "@/lib/search/stock-search";
+import type { StockInfoItem } from "@/types";
 
 const MAX_RESULTS = 10;
 const DEFAULT_RECOMMENDATIONS = 20;
@@ -16,11 +15,7 @@ export async function GET(request: Request) {
   const stocks = await ensureStockUniverse();
 
   const results: StockInfoItem[] = keyword
-    ? stocks.filter((item) => {
-        const code = item.code?.toLowerCase() ?? "";
-        const name = item.name?.toLowerCase() ?? "";
-        return code.includes(keyword) || name.includes(keyword);
-      })
+    ? searchStocks(keyword, stocks)
     : stocks.slice(0, DEFAULT_RECOMMENDATIONS);
 
   return NextResponse.json({

@@ -1,6 +1,6 @@
 "use client";
 
-import { Timeframe } from "@/lib/type/stock";
+import type { Timeframe } from "@/types";
 
 interface TimeSelectorProps {
   value: Timeframe;

@@ -1,17 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
-import { AccountEval } from "@/lib/type/account-eval";
-import { kiwoomFetch } from "@/lib/kiwoom/fetch/kiwoom-fetch";
-import { TR } from "@/lib/kiwoom/fetch/endpoint-map";
+import { fetchAccountEval } from "@/lib/api/account";
+import type { AccountEval } from "@/types";
 
 export const useAccountEvalQuery = () => {
-  return useQuery({
+  return useQuery<AccountEval>({
     queryKey: ["useAccountEvalQuery"],
-    queryFn: async () => {
-      return kiwoomFetch<AccountEval>(TR.ACCOUNT_EVAL, {
-        qry_tp: "1", // 합산
-        dmst_stex_tp: "KRX", // 한국거래소
-      });
-    },
+    queryFn: fetchAccountEval,
   });
 };
 

@@ -20,9 +20,14 @@ const sleep = (ms: number) =>
     setTimeout(resolve, ms);
   });
 
+type KiwoomFetchOptions = {
+  retryOnRateLimit?: boolean;
+};
+
 export async function kiwoomFetch<T>(
   tr: KiwoomTR,
-  body?: Record<string, unknown>
+  body?: Record<string, unknown>,
+  options: KiwoomFetchOptions = {}
 ): Promise<T> {
   const endpoint = getKiwoomEndpoint(tr);
   let attempt = 0;
@@ -80,7 +85,11 @@ export async function kiwoomFetch<T>(
         continue;
       }
 
-      if (status === 429 && attempt < MAX_RETRY - 1) {
+      if (
+        status === 429 &&
+        options.retryOnRateLimit !== false &&
+        attempt < MAX_RETRY - 1
+      ) {
         const delay = Math.min(15_000, 1_000 * Math.pow(3, attempt));
         console.warn(
           `[Kiwoom] 429 rate limit. retrying in ${delay / 1000}s (attempt ${
@@ -90,6 +99,10 @@ export async function kiwoomFetch<T>(
         await sleep(delay);
         attempt += 1;
         continue;
+      }
+
+      if (status === 429 && options.retryOnRateLimit === false) {
+        throw error;
       }
 
       throw error;

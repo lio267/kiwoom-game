@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { SectionCard } from "@/components/common/SectionCard";
 import { cn, formatNumber } from "@/lib/utils";
-import { CompareApiResponse } from "@/types/compare";
+import type { CompareStockResponse } from "@/types";
 
 type SortKey =
   | "price"
@@ -65,10 +65,12 @@ const columns: Array<{
 ];
 
 type CompareTableProps = {
-  response?: CompareApiResponse;
+  stocks: CompareStockResponse[];
   isLoading: boolean;
   isRefreshing: boolean;
   hasEnoughSelection: boolean;
+  pendingCodes: string[];
+  loadingStatuses: Record<string, "loading" | "delayed" | "timeout">;
 };
 
 const sortIcon = (active: boolean, dir: "asc" | "desc") => {
@@ -79,12 +81,14 @@ const sortIcon = (active: boolean, dir: "asc" | "desc") => {
 };
 
 export function CompareMetricsTable({
-  response,
+  stocks,
   isLoading,
   isRefreshing,
   hasEnoughSelection,
+  pendingCodes,
+  loadingStatuses,
 }: CompareTableProps) {
-  const compareRows = response?.data ?? null;
+  const compareRows = stocks.length > 0 ? stocks : null;
   const [sortKey, setSortKey] = useState<SortKey>("marketCap");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
 
@@ -204,6 +208,44 @@ export function CompareMetricsTable({
               데이터 업데이트 중...
             </div>
           )}
+        </div>
+      )}
+      {pendingCodes.length > 0 && (
+        <div className="mt-4 rounded-2xl border border-dashed border-zinc-200/70 bg-white/60 p-4 text-xs text-zinc-500 dark:border-zinc-800/70 dark:bg-zinc-950/40">
+          <p className="font-medium text-zinc-600 dark:text-zinc-300">
+            아래 종목의 핵심 지표를 불러오는 중입니다.
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {pendingCodes.map((code) => {
+              const status = loadingStatuses[code] ?? "loading";
+              const label =
+                status === "timeout"
+                  ? "데이터 지연"
+                  : status === "delayed"
+                    ? "로드 지연"
+                    : "불러오는 중";
+              return (
+                <span
+                  key={code}
+                  className="inline-flex items-center gap-2 rounded-full border border-zinc-200 px-3 py-1 font-mono text-[11px] font-medium dark:border-zinc-700"
+                >
+                  {code}
+                  <span
+                    className={cn(
+                      "rounded-full px-2 py-0.5",
+                      status === "timeout"
+                        ? "bg-rose-50 text-rose-500 dark:bg-rose-500/20 dark:text-rose-200"
+                        : status === "delayed"
+                          ? "bg-amber-50 text-amber-600 dark:bg-amber-500/20 dark:text-amber-200"
+                          : "bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-300"
+                    )}
+                  >
+                    {label}
+                  </span>
+                </span>
+              );
+            })}
+          </div>
         </div>
       )}
     </SectionCard>

@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import type { RecommendedStock } from "@/types/compare";
+import type { RecommendedStock } from "@/types";
 
 type UseRecommendedStocksOptions = {
   limit?: number;

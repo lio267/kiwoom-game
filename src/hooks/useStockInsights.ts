@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import type { StockInsightsPayload } from "@/types/insights";
+import type { StockInsightsPayload } from "@/types";
 
 const fetchInsights = async (code: string): Promise<StockInsightsPayload> => {
   const response = await fetch(`/api/stock/${code}/insights`, {

@@ -1,22 +1,30 @@
 import { NextResponse } from "next/server";
-import {
-  ensureStockUniverse,
-  type StockInfoItem,
-} from "@/lib/kiwoom/api/stock-info";
-import { getStockSnapshot } from "@/lib/kiwoom-rest";
-import type { RecommendedStock } from "@/types/compare";
+import { ensureStockUniverse } from "@/lib/kiwoom/api/stock-info";
+import { getCachedSnapshot } from "@/lib/cache/marketDataCache";
+import type { RecommendedStock, StockInfoItem } from "@/types";
 import { THEMES } from "@/data/themes";
 
 const DEFAULT_LIMIT = 6;
 const MAX_LIMIT = 12;
-const MIN_CANDIDATE_COUNT = 20;
-const MAX_CANDIDATE_COUNT = 80;
-const CANDIDATE_MULTIPLIER = 4;
-const SNAPSHOT_CHUNK_SIZE = 8;
+const MIN_CANDIDATE_COUNT = 15;
+const MAX_CANDIDATE_COUNT = 40;
+const CANDIDATE_MULTIPLIER = 3;
+const SNAPSHOT_CHUNK_SIZE = 6;
+const RANKING_CACHE_TTL = 30_000;
+const RANKING_POOL_SIZE = 24;
 
 const themeCodeSet = new Set<string>(
   THEMES.flatMap((theme) => theme.stocks)
 );
+
+let cachedRanking:
+  | {
+      data: RecommendedStock[];
+      expiresAt: number;
+    }
+  | null = null;
+
+let rankingPromise: Promise<RecommendedStock[]> | null = null;
 
 const parseLimit = (input: string | null): number => {
   const parsed = Number(input);
@@ -70,7 +78,7 @@ const toRecommendedStock = async (
   }
 
   try {
-    const snapshot = await getStockSnapshot(stock.code);
+    const snapshot = await getCachedSnapshot(stock.code);
     const price = Math.max(0, snapshot.currentPrice ?? 0);
     const volume = Math.max(0, snapshot.volume ?? 0);
     return {
@@ -95,15 +103,55 @@ export async function GET(request: Request) {
   const limit = parseLimit(searchParams.get("limit"));
   const exclude = parseExcludeSet(searchParams.get("exclude"));
 
+  const ranking = await getRecommendedRanking();
+  const filtered = ranking.filter((item) => !exclude.has(item.code));
+  const data = filtered.slice(0, limit);
+
+  return NextResponse.json(
+    { data },
+    {
+      headers: {
+        "Cache-Control": "no-store",
+      },
+    }
+  );
+}
+
+async function getRecommendedRanking(): Promise<RecommendedStock[]> {
+  const now = Date.now();
+  if (cachedRanking && cachedRanking.expiresAt > now) {
+    return cachedRanking.data;
+  }
+
+  if (rankingPromise) {
+    return rankingPromise;
+  }
+
+  rankingPromise = buildRecommendedRanking()
+    .then((data) => {
+      cachedRanking = {
+        data,
+        expiresAt: Date.now() + RANKING_CACHE_TTL,
+      };
+      return data;
+    })
+    .finally(() => {
+      rankingPromise = null;
+    });
+
+  return rankingPromise;
+}
+
+async function buildRecommendedRanking(): Promise<RecommendedStock[]> {
   const universe = await ensureStockUniverse();
   const candidateTarget = Math.min(
     MAX_CANDIDATE_COUNT,
     Math.max(
       MIN_CANDIDATE_COUNT,
-      limit * CANDIDATE_MULTIPLIER
+      RANKING_POOL_SIZE * CANDIDATE_MULTIPLIER
     )
   );
-  const candidates = buildCandidateList(universe, exclude, candidateTarget);
+  const candidates = buildCandidateList(universe, new Set(), candidateTarget);
 
   const collected: RecommendedStock[] = [];
   for (let i = 0; i < candidates.length; i += SNAPSHOT_CHUNK_SIZE) {
@@ -129,14 +177,5 @@ export async function GET(request: Request) {
     return a.code.localeCompare(b.code);
   });
 
-  const data = collected.slice(0, limit);
-
-  return NextResponse.json(
-    { data },
-    {
-      headers: {
-        "Cache-Control": "no-store",
-      },
-    }
-  );
+  return collected.slice(0, RANKING_POOL_SIZE);
 }

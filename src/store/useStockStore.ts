@@ -3,8 +3,7 @@ import {
   DEFAULT_STOCK_CODE,
   DEFAULT_STOCK_NAME,
 } from "@/lib/constants/kiwoom";
-import { StockItem, Timeframe } from "@/lib/type/stock";
-import type { MinuteScope } from "@/types/chart";
+import type { MinuteScope, StockItem, Timeframe } from "@/types";
 
 export type ConnectionStatus = "disconnected" | "connecting" | "connected";
 

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { SectionCard } from "@/components/common/SectionCard";
 import { Badge } from "@/components/ui/badge";
-import type { StockInsightsPayload } from "@/types/insights";
+import type { StockInsightsPayload } from "@/types";
 import { cleanNewsText } from "@/lib/utils";
 
 type NewsPanelProps = {

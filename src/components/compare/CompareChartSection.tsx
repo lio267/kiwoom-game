@@ -13,7 +13,8 @@ import {
 } from "recharts";
 import type { Props as DefaultLegendContentProps } from "recharts/types/component/DefaultLegendContent";
 import { SectionCard } from "@/components/common/SectionCard";
-import { CompareApiResponse } from "@/types/compare";
+import { cn } from "@/lib/utils";
+import type { CompareStockResponse } from "@/types";
 import { ComparePeriodToggle } from "./ComparePeriodToggle";
 import { chartSeriesPalette, chartTheme } from "@/theme/chart";
 
@@ -24,10 +25,12 @@ const dateFormatter = new Intl.DateTimeFormat("ko-KR", {
 });
 
 type CompareChartProps = {
-  response?: CompareApiResponse;
+  stocks: CompareStockResponse[];
   isLoading: boolean;
   isRefreshing: boolean;
   hasEnoughSelection: boolean;
+  pendingCodes: string[];
+  loadingStatuses: Record<string, "loading" | "delayed" | "timeout">;
 };
 
 const renderLegend = ({ payload }: DefaultLegendContentProps) => {
@@ -56,12 +59,14 @@ const renderLegend = ({ payload }: DefaultLegendContentProps) => {
 };
 
 export function CompareChartSection({
-  response,
+  stocks,
   isLoading,
   isRefreshing,
   hasEnoughSelection,
+  pendingCodes,
+  loadingStatuses,
 }: CompareChartProps) {
-  const compareData = response?.data ?? null;
+  const compareData = stocks.length > 0 ? stocks : null;
   const chartData = useMemo(() => {
     if (!compareData) {
       return [];
@@ -162,6 +167,44 @@ export function CompareChartSection({
               데이터 업데이트 중...
             </div>
           )}
+        </div>
+      )}
+      {pendingCodes.length > 0 && (
+        <div className="mt-4 space-y-2 rounded-2xl border border-dashed border-zinc-200/70 bg-white/60 p-4 text-xs text-zinc-500 dark:border-zinc-800/70 dark:bg-zinc-950/40">
+          <p className="font-medium text-zinc-600 dark:text-zinc-300">
+            {pendingCodes.length}개 종목의 데이터를 추가로 불러오는 중입니다.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {pendingCodes.map((code) => {
+              const status = loadingStatuses[code] ?? "loading";
+              const label =
+                status === "timeout"
+                  ? "데이터 지연"
+                  : status === "delayed"
+                    ? "로드 지연"
+                    : "불러오는 중";
+              return (
+                <span
+                  key={code}
+                  className="inline-flex items-center gap-2 rounded-full border border-zinc-200 px-3 py-1 text-[11px] font-medium dark:border-zinc-700"
+                >
+                  <span className="font-mono">{code}</span>
+                  <span
+                    className={cn(
+                      "rounded-full px-2 py-0.5",
+                      status === "timeout"
+                        ? "bg-rose-50 text-rose-500 dark:bg-rose-500/20 dark:text-rose-200"
+                        : status === "delayed"
+                          ? "bg-amber-50 text-amber-600 dark:bg-amber-500/20 dark:text-amber-200"
+                          : "bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-300"
+                    )}
+                  >
+                    {label}
+                  </span>
+                </span>
+              );
+            })}
+          </div>
         </div>
       )}
     </SectionCard>
