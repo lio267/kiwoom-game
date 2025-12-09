@@ -1,6 +1,27 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+/**
+ * StockSearchPanel.tsx
+ *
+ * /stocks 페이지의 종목 검색 패널
+ *
+ * 핵심 해결 전략:
+ * 1. Enter 시점 스냅샷 기반 선택: e.currentTarget.value를 직접 읽어 state 의존 최소화
+ * 2. 레이스 컨디션 방지: requestId + AbortController로 최신 요청만 결과 반영
+ * 3. 한글 IME 조합 처리: isComposing 상태로 조합 중 Enter 무시
+ * 4. 렌더링 우선순위: useDeferredValue로 입력은 즉시, 리스트는 지연 갱신
+ */
+
+import {
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CompositionEvent,
+  type KeyboardEvent,
+} from "react";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import {
@@ -12,48 +33,136 @@ import {
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
-import { useDebouncedValue } from "@/hooks/useDebouncedValue";
-import { useStockSearch } from "@/hooks/useStockSearch";
 import { useSelectedStockStore } from "@/hooks/useSelectedStockStore";
 import type { StockInfoItem } from "@/types";
 import { formatDateLabel, formatNumber } from "@/lib/utils";
 
+type SearchResponse = { results: StockInfoItem[] };
+
 const MAX_RESULTS = 10;
-const DROPDOWN_MIN_LENGTH = 2;
+const MIN_KEYWORD_LENGTH = 2;
+
+const isSingleJamo = (value: string) => /^[\u3130-\u318F]$/.test(value);
 
 export function StockSearchPanel() {
   const [keyword, setKeyword] = useState("");
+  const [results, setResults] = useState<StockInfoItem[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [isError, setIsError] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [isComposing, setIsComposing] = useState(false);
+
   const containerRef = useRef<HTMLDivElement>(null);
-  const debouncedKeyword = useDebouncedValue(keyword, 350);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  // 레이스 컨디션 방지: 최신 요청 ID 추적
+  const requestIdRef = useRef(0);
+  const abortControllerRef = useRef<AbortController | null>(null);
+
+  // 렌더링 우선순위: 입력은 즉시 반영, 리스트 갱신은 지연
+  const deferredKeyword = useDeferredValue(keyword);
+
   const selectedStock = useSelectedStockStore((state) => state.selectedStock);
   const setSelectedStock = useSelectedStockStore(
     (state) => state.setSelectedStock
   );
+
   const trimmedKeyword = keyword.trim();
 
-  const {
-    data: results = [],
-    isFetching,
-    isError,
-    error,
-  } = useStockSearch(debouncedKeyword);
+  /**
+   * API 검색 함수 (레이스 컨디션 방지 적용)
+   */
+  const fetchSearchResults = useCallback(
+    async (
+      query: string,
+      currentRequestId: number,
+      signal?: AbortSignal
+    ): Promise<StockInfoItem[]> => {
+      const trimmed = query.trim();
+      if (trimmed.length < MIN_KEYWORD_LENGTH || isSingleJamo(trimmed)) {
+        return [];
+      }
 
+      const params = new URLSearchParams({ q: trimmed });
+      const response = await fetch(`/api/stocks/search?${params.toString()}`, {
+        method: "GET",
+        cache: "no-store",
+        signal,
+      });
+
+      if (!response.ok) {
+        throw new Error("종목 검색에 실패했습니다.");
+      }
+
+      const payload = (await response.json()) as SearchResponse;
+      const data = payload.results ?? [];
+
+      // 레이스 컨디션 방지: 최신 요청인지 확인
+      if (currentRequestId !== requestIdRef.current) {
+        return [];
+      }
+
+      return data.slice(0, MAX_RESULTS);
+    },
+    []
+  );
+
+  /**
+   * 디바운스된 검색 (리스트 표시용)
+   */
   useEffect(() => {
-    if (isError) {
-      const message =
-        error instanceof Error ? error.message : "종목 검색 중 오류가 발생했습니다.";
-      toast.error(message);
+    const trimmed = deferredKeyword.trim();
+    if (trimmed.length < MIN_KEYWORD_LENGTH || isSingleJamo(trimmed)) {
+      setResults([]);
+      setIsError(false);
+      return;
     }
-  }, [isError, error]);
 
-  const list = useMemo(() => {
-    if (!Array.isArray(results)) {
-      return [];
+    // 이전 요청 취소
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
     }
-    return results.slice(0, MAX_RESULTS);
-  }, [results]);
 
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+    const currentRequestId = ++requestIdRef.current;
+
+    setIsLoading(true);
+    setIsError(false);
+
+    fetchSearchResults(trimmed, currentRequestId, controller.signal)
+      .then((data) => {
+        // 최신 요청인 경우에만 결과 반영
+        if (currentRequestId === requestIdRef.current) {
+          setResults(data);
+        }
+      })
+      .catch((error) => {
+        // AbortError는 정상적인 취소
+        if (error instanceof Error && error.name !== "AbortError") {
+          console.error("[StockSearchPanel] 검색 실패", error);
+          if (currentRequestId === requestIdRef.current) {
+            setIsError(true);
+            toast.error(
+              error instanceof Error
+                ? error.message
+                : "종목 검색 중 오류가 발생했습니다."
+            );
+          }
+        }
+      })
+      .finally(() => {
+        if (currentRequestId === requestIdRef.current) {
+          setIsLoading(false);
+        }
+      });
+
+    return () => {
+      controller.abort();
+    };
+  }, [deferredKeyword, fetchSearchResults]);
+
+  // 외부 클릭 시 드롭다운 닫기
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (
@@ -67,22 +176,121 @@ export function StockSearchPanel() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const handleSelect = (item: StockInfoItem) => {
-    if (selectedStock?.code !== item.code) {
-      setSelectedStock(item);
+  const list = useMemo(() => {
+    if (!Array.isArray(results)) {
+      return [];
     }
-    setKeyword(item.name);
-    setDropdownOpen(false);
-  };
+    return results.slice(0, MAX_RESULTS);
+  }, [results]);
+
+  const handleSelect = useCallback(
+    (item: StockInfoItem) => {
+      if (selectedStock?.code !== item.code) {
+        setSelectedStock(item);
+      }
+      setKeyword(item.name);
+      setDropdownOpen(false);
+    },
+    [selectedStock?.code, setSelectedStock]
+  );
+
+  /**
+   * 한글 IME 조합 시작
+   */
+  const handleCompositionStart = useCallback(() => {
+    setIsComposing(true);
+  }, []);
+
+  /**
+   * 한글 IME 조합 종료
+   */
+  const handleCompositionEnd = useCallback(
+    (event: CompositionEvent<HTMLInputElement>) => {
+      setIsComposing(false);
+      // 조합 완료 시 최신 값으로 동기화
+      setKeyword(event.currentTarget.value);
+    },
+    []
+  );
+
+  /**
+   * Enter 키 처리 - 스냅샷 기반 즉시 선택
+   *
+   * 핵심: state(keyword) 대신 e.currentTarget.value를 직접 읽어
+   * React 상태 업데이트 지연으로 인한 오선택 방지
+   */
+  const handleKeyDown = useCallback(
+    async (event: KeyboardEvent<HTMLInputElement>) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+
+        // 한글 조합 중이면 무시 (조합 완료 후 다시 Enter 필요)
+        if (isComposing) {
+          return;
+        }
+
+        // 스냅샷: input의 실제 현재 값을 직접 읽음 (state 의존 X)
+        // - 이렇게 하면 빠른 타이핑 후 Enter 시에도 정확한 값 사용
+        const snapshotValue = event.currentTarget.value;
+        const trimmed = snapshotValue.trim();
+
+        if (!trimmed || trimmed.length < MIN_KEYWORD_LENGTH) {
+          return;
+        }
+
+        // 이전 요청 취소
+        if (abortControllerRef.current) {
+          abortControllerRef.current.abort();
+        }
+
+        const controller = new AbortController();
+        abortControllerRef.current = controller;
+        const currentRequestId = ++requestIdRef.current;
+
+        try {
+          // 즉시 검색 실행 (디바운스 무시)
+          const freshResults = await fetchSearchResults(
+            trimmed,
+            currentRequestId,
+            controller.signal
+          );
+
+          // 최신 요청인 경우에만 선택 실행
+          if (currentRequestId === requestIdRef.current) {
+            if (freshResults.length > 0) {
+              const topResult = freshResults[0];
+              handleSelect(topResult);
+            } else {
+              toast.info("검색 결과가 없습니다.");
+            }
+          }
+        } catch (error) {
+          if (error instanceof Error && error.name !== "AbortError") {
+            console.error("[StockSearchPanel] Enter 검색 실패", error);
+            toast.error("검색 중 오류가 발생했습니다.");
+          }
+        }
+
+        setDropdownOpen(false);
+        return;
+      }
+
+      if (event.key === "Escape") {
+        setDropdownOpen(false);
+      }
+    },
+    [isComposing, fetchSearchResults, handleSelect]
+  );
 
   const helperText =
     trimmedKeyword.length === 0
       ? `검색어를 입력하면 최대 ${MAX_RESULTS}개의 결과가 표시됩니다.`
-      : trimmedKeyword.length < DROPDOWN_MIN_LENGTH
+      : trimmedKeyword.length < MIN_KEYWORD_LENGTH
         ? "최소 2글자 이상 입력하면 검색을 시작합니다."
         : "Enter 키로 첫 번째 결과를 빠르게 선택할 수 있습니다.";
+
   const showDropdown =
-    dropdownOpen && trimmedKeyword.length >= DROPDOWN_MIN_LENGTH;
+    dropdownOpen && trimmedKeyword.length >= MIN_KEYWORD_LENGTH;
 
   return (
     <Card ref={containerRef} className="relative overflow-visible">
@@ -90,21 +298,23 @@ export function StockSearchPanel() {
         <div className="space-y-3">
           <CardTitle>종목 검색</CardTitle>
           <CardDescription>
-            종목명 또는 코드를 입력하면 실시간으로 최적화된 순서의 결과를 확인할 수 있습니다.
+            종목명 또는 코드를 입력하면 실시간으로 최적화된 순서의 결과를 확인할
+            수 있습니다.
           </CardDescription>
         </div>
         <div className="relative">
           <Input
+            ref={inputRef}
             value={keyword}
             onFocus={() => {
-              if (trimmedKeyword.length >= DROPDOWN_MIN_LENGTH) {
+              if (trimmedKeyword.length >= MIN_KEYWORD_LENGTH) {
                 setDropdownOpen(true);
               }
             }}
             onChange={(event) => {
               const value = event.target.value;
               setKeyword(value);
-              if (value.trim().length >= DROPDOWN_MIN_LENGTH) {
+              if (value.trim().length >= MIN_KEYWORD_LENGTH) {
                 setDropdownOpen(true);
               } else {
                 setDropdownOpen(false);
@@ -112,37 +322,26 @@ export function StockSearchPanel() {
             }}
             placeholder="예) 삼성전자 또는 005930"
             autoComplete="off"
-            onKeyDown={(event) => {
-              if (event.key === "Enter") {
-                event.preventDefault();
-                const first = list[0];
-                if (first) {
-                  handleSelect(first);
-                }
-                setDropdownOpen(false);
-                return;
-              }
-              if (event.key === "Escape") {
-                setDropdownOpen(false);
-              }
-            }}
+            onKeyDown={handleKeyDown}
+            onCompositionStart={handleCompositionStart}
+            onCompositionEnd={handleCompositionEnd}
           />
           {showDropdown && (
             <div className="absolute left-0 right-0 top-full z-20 mt-3 rounded-2xl border border-zinc-200 bg-white/95 shadow-2xl backdrop-blur-sm dark:border-zinc-800 dark:bg-zinc-900/95">
               <div className="max-h-[420px] overflow-y-auto p-3">
-                {isFetching && (
+                {isLoading && (
                   <div className="space-y-3 p-2">
                     {Array.from({ length: 4 }).map((_, index) => (
                       <Skeleton key={index} className="h-14 w-full" />
                     ))}
                   </div>
                 )}
-                {!isFetching && list.length === 0 && (
+                {!isLoading && list.length === 0 && (
                   <p className="px-2 py-6 text-sm text-zinc-500">
                     검색 결과가 없습니다.
                   </p>
                 )}
-                {!isFetching && list.length > 0 && (
+                {!isLoading && list.length > 0 && (
                   <ul className="space-y-2">
                     {list.map((item) => {
                       const active = selectedStock?.code === item.code;
@@ -159,15 +358,23 @@ export function StockSearchPanel() {
                           >
                             <div className="flex flex-col gap-1">
                               <div className="flex items-center justify-between text-sm">
-                                <span className="font-semibold">{item.name}</span>
-                                <span className="text-xs opacity-80">{item.code}</span>
+                                <span className="font-semibold">
+                                  {item.name}
+                                </span>
+                                <span className="text-xs opacity-80">
+                                  {item.code}
+                                </span>
                               </div>
                               <div className="flex flex-wrap items-center gap-2 text-xs opacity-80">
                                 <Badge variant="outline">
                                   {item.marketName || "시장 미정"}
                                 </Badge>
-                                <span>상장일 {formatDateLabel(item.regDay)}</span>
-                                <span>상장주식수 {formatNumber(item.listCount)}</span>
+                                <span>
+                                  상장일 {formatDateLabel(item.regDay)}
+                                </span>
+                                <span>
+                                  상장주식수 {formatNumber(item.listCount)}
+                                </span>
                               </div>
                             </div>
                           </button>
