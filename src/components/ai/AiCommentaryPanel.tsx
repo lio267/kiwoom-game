@@ -1,13 +1,180 @@
 "use client";
 
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 
 interface AICommentaryResponse {
   prompt: string;
   mockResponse: string;
+}
+
+/**
+ * 프롬프트를 파싱하여 구조화된 형태로 반환
+ */
+function parsePrompt(prompt: string) {
+  const sections: { label: string; content: string; icon: string }[] = [];
+
+  // 종목 정보
+  const stockNameMatch = prompt.match(/\[종목명\]\s*(.+)/);
+  const stockCodeMatch = prompt.match(/\[종목코드\]\s*(.+)/);
+  const chartPeriodMatch = prompt.match(/\[차트구간\]\s*(.+)/);
+
+  if (stockNameMatch || stockCodeMatch) {
+    sections.push({
+      label: "종목 정보",
+      icon: "📊",
+      content: [
+        stockNameMatch ? `종목명: ${stockNameMatch[1].trim()}` : "",
+        stockCodeMatch ? `종목코드: ${stockCodeMatch[1].trim()}` : "",
+        chartPeriodMatch ? `차트구간: ${chartPeriodMatch[1].trim()}` : "",
+      ]
+        .filter(Boolean)
+        .join("\n"),
+    });
+  }
+
+  // 가격 지표
+  const priceMatch = prompt.match(/\[가격지표\]([\s\S]*?)(?=\[수급정보\]|\[뉴스|$)/);
+  if (priceMatch) {
+    const priceContent = priceMatch[1]
+      .split("\n")
+      .map((line) => line.replace(/^\s*-\s*/, "").trim())
+      .filter(Boolean)
+      .join("\n");
+    sections.push({
+      label: "가격 지표",
+      icon: "📈",
+      content: priceContent,
+    });
+  }
+
+  // 수급 정보
+  const supplyMatch = prompt.match(/\[수급정보\][\s\S]*?\n([\s\S]*?)(?=\[뉴스|$)/);
+  if (supplyMatch) {
+    const supplyContent = supplyMatch[1]
+      .split("\n")
+      .map((line) => line.replace(/^\s*-\s*/, "").trim())
+      .filter(Boolean)
+      .join("\n");
+    sections.push({
+      label: "수급 정보",
+      icon: "💰",
+      content: supplyContent,
+    });
+  }
+
+  // 뉴스/공시
+  const newsMatch = prompt.match(/\[뉴스\/공시 요약\]([\s\S]*?)(?=위 정보를|$)/);
+  if (newsMatch) {
+    const newsContent = newsMatch[1]
+      .split("\n")
+      .map((line) =>
+        line
+          .replace(/^\s*\$?\s*-\s*/, "")
+          .replace(/^[""]|[""]$/g, "")
+          .trim()
+      )
+      .filter(Boolean)
+      .join("\n");
+    sections.push({
+      label: "뉴스/공시",
+      icon: "📰",
+      content: newsContent,
+    });
+  }
+
+  return sections;
+}
+
+/**
+ * 프롬프트 시각화 컴포넌트
+ */
+function PromptDisplay({ prompt }: { prompt?: string }) {
+  const [isExpanded, setIsExpanded] = useState(false);
+
+  if (!prompt) return null;
+
+  const sections = parsePrompt(prompt);
+
+  return (
+    <div className="mt-4 overflow-hidden rounded-xl border border-zinc-200 bg-gradient-to-b from-zinc-50 to-zinc-100/50 dark:border-zinc-700 dark:from-zinc-800/80 dark:to-zinc-800/50">
+      {/* 헤더 */}
+      <button
+        onClick={() => setIsExpanded(!isExpanded)}
+        className="flex w-full items-center justify-between px-4 py-3 text-left transition-colors hover:bg-zinc-100 dark:hover:bg-zinc-700/50"
+      >
+        <div className="flex items-center gap-2">
+          <span className="flex h-6 w-6 items-center justify-center rounded-md bg-amber-100 text-sm dark:bg-amber-900/30">
+            💡
+          </span>
+          <span className="text-sm font-semibold text-zinc-700 dark:text-zinc-200">
+            분석에 사용된 프롬프트
+          </span>
+          <span className="rounded-full bg-zinc-200 px-2 py-0.5 text-[10px] font-medium text-zinc-500 dark:bg-zinc-700 dark:text-zinc-400">
+            개발자용
+          </span>
+        </div>
+        <svg
+          className={cn(
+            "h-4 w-4 text-zinc-400 transition-transform",
+            isExpanded && "rotate-180"
+          )}
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          strokeWidth={2}
+        >
+          <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+        </svg>
+      </button>
+
+      {/* 콘텐츠 */}
+      {isExpanded && (
+        <div className="border-t border-zinc-200 p-4 dark:border-zinc-700">
+          <div className="grid gap-3 sm:grid-cols-2">
+            {sections.map((section, idx) => (
+              <div
+                key={idx}
+                className={cn(
+                  "rounded-lg border border-zinc-200 bg-white p-3 dark:border-zinc-600 dark:bg-zinc-800/50",
+                  section.label === "뉴스/공시" && "sm:col-span-2"
+                )}
+              >
+                <div className="mb-2 flex items-center gap-1.5">
+                  <span className="text-sm">{section.icon}</span>
+                  <span className="text-xs font-semibold text-zinc-600 dark:text-zinc-300">
+                    {section.label}
+                  </span>
+                </div>
+                <div className="space-y-1 text-[11px] leading-relaxed text-zinc-600 dark:text-zinc-400">
+                  {section.content.split("\n").map((line, lineIdx) => (
+                    <div key={lineIdx} className="flex items-start gap-1.5">
+                      <span className="mt-1 h-1 w-1 shrink-0 rounded-full bg-zinc-300 dark:bg-zinc-600" />
+                      <span>{line}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* 원본 프롬프트 토글 */}
+          <details className="mt-3">
+            <summary className="cursor-pointer text-[10px] font-medium text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-300">
+              원본 프롬프트 보기
+            </summary>
+            <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-all rounded-md bg-zinc-900 p-3 font-mono text-[10px] leading-tight text-zinc-300">
+              {prompt}
+            </pre>
+          </details>
+        </div>
+      )}
+    </div>
+  );
 }
 
 type AiCommentaryPanelProps = {
@@ -120,12 +287,7 @@ export function AiCommentaryPanel({ code, name }: AiCommentaryPanelProps) {
             <p className="whitespace-pre-wrap leading-relaxed">
               {data?.mockResponse}
             </p>
-            <div className="mt-4 rounded-lg bg-zinc-100 p-3 text-xs text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
-              <p className="mb-1 font-medium">💡 분석에 사용된 프롬프트 (개발자용)</p>
-              <pre className="whitespace-pre-wrap break-all font-mono text-[10px] leading-tight opacity-70">
-                {data?.prompt}
-              </pre>
-            </div>
+            <PromptDisplay prompt={data?.prompt} />
           </div>
         )}
       </CardContent>

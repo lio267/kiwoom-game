@@ -4,8 +4,9 @@ import { useMemo } from "react";
 import { useSelectedStockStore } from "@/hooks/useSelectedStockStore";
 import { useNewsSearch } from "@/hooks/useNewsSearch";
 import { ThemeInsightPanel } from "@/components/themes/ThemeInsightPanel";
-import { StockNewsPanel } from "./StockNewsPanel";
+import { NewsSection } from "@/components/news";
 import { SectionCard } from "@/components/common/SectionCard";
+import type { NewsItem } from "@/lib/news";
 
 const buildNewsQuery = (name?: string | null, code?: string | null) => {
   const set = new Set<string>();
@@ -27,9 +28,11 @@ const buildNewsQuery = (name?: string | null, code?: string | null) => {
 export function StockInsightsSection() {
   const selectedStock = useSelectedStockStore((state) => state.selectedStock);
   const code = selectedStock?.code;
+  const name = selectedStock?.name;
+
   const newsQuery = useMemo(
-    () => buildNewsQuery(selectedStock?.name, code),
-    [selectedStock?.name, code]
+    () => buildNewsQuery(name, code),
+    [name, code]
   );
 
   const {
@@ -39,16 +42,16 @@ export function StockInsightsSection() {
     error: newsError,
   } = useNewsSearch(newsQuery);
 
-  // Convert NewsItem to StockNewsItem format
-  const newsItems = useMemo(
+  // API 응답을 NewsItem 형태로 변환
+  const newsItems: NewsItem[] = useMemo(
     () =>
       newsResults.map((item) => ({
-        id: String(item.id),
+        id: item.id,
         title: item.title,
         summary: item.summary,
         source: item.source,
         publishedAt: item.publishedAt,
-        category: item.category as "news" | "filing" | "report",
+        category: item.category as "news" | "disclosure" | "report",
         url: item.url,
       })),
     [newsResults]
@@ -74,16 +77,18 @@ export function StockInsightsSection() {
         <ThemeInsightPanel />
       </div>
       <div className="lg:col-span-2">
-        {isNewsError ? (
-          <SectionCard title="뉴스·공시" padding="md">
-            <p className="py-4 text-sm text-red-500">
-              뉴스를 불러오는 중 오류가 발생했습니다.{" "}
-              {newsError instanceof Error ? newsError.message : ""}
-            </p>
-          </SectionCard>
-        ) : (
-          <StockNewsPanel items={newsItems} code={newsQuery} isLoading={newsLoading} />
-        )}
+        <NewsSection
+          items={newsItems}
+          isLoading={newsLoading}
+          isError={isNewsError}
+          errorMessage={
+            newsError instanceof Error ? newsError.message : undefined
+          }
+          stockCode={code}
+          stockName={name ?? undefined}
+          showSummary={true}
+          showKeywordFilter={true}
+        />
       </div>
     </div>
   );

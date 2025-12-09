@@ -1,82 +1,47 @@
-import Link from "next/link";
-import { Button } from "@/components/ui/button";
-import { NaverLoginButton } from "@/components/auth/NaverLoginButton";
+/**
+ * 랜딩 페이지 (홈 `/`)
+ *
+ * 구성:
+ * - HeroSection: 핵심 가치 제안 + 메인/보조 CTA + UI 미리보기
+ * - FeatureGrid: 5가지 핵심 기능 소개
+ * - HowItWorks: 3-step 시작 가이드 (초보 친화)
+ * - TrustNotice: 테스트 단계/데이터 성격/면책 안내
+ * - LandingFooter: 하단 CTA + 프로젝트 정보
+ *
+ * 로그인 처리 (옵션 1 선택):
+ * - 기존 NaverLoginButton 제거
+ * - Hero 섹션에 "테스트 버전 운영 중" 배지로 대체
+ * - 백엔드/DB/인증 연동 없이 프론트만 올리는 구조 유지
+ */
 
-const featureCards = [
-  {
-    title: "종목 검색·차트",
-    description:
-      "코스피/코스닥 전체 종목을 빠르게 찾고, 상세 정보와 다중 차트를 한 화면에서 확인하세요.",
-    href: "/stocks",
-  },
-  {
-    title: "종목 비교 분석",
-    description:
-      "선택한 여러 종목의 수익률과 지표를 정규화된 차트와 표에서 한눈에 비교하세요.",
-    href: "/compare",
-  },
-  {
-    title: "환경 설정",
-    description:
-      "차트 타입과 데이터 보존 기간 등 기본 설정을 한 곳에서 제어할 수 있도록 준비되어 있습니다.",
-    href: "/settings",
-  },
-];
+import {
+  HeroSection,
+  FeatureGrid,
+  HowItWorks,
+  TrustNotice,
+  LandingFooter,
+} from "@/components/landing";
 
 export default function HomePage() {
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 py-12">
-      <section className="rounded-3xl border bg-white p-10 shadow-xl dark:border-zinc-800 dark:bg-zinc-900">
-        <p className="text-sm uppercase tracking-wide text-zinc-500">
-          Kiwoom Trading Workspace
-        </p>
-        <h1 className="mt-4 text-4xl font-bold leading-tight text-zinc-950 dark:text-zinc-50">
-          종목 분석부터 비교 인사이트까지,
-          <br />
-          꼭 필요한 화면만 가볍게.
-        </h1>
-        <p className="mt-6 max-w-2xl text-lg text-zinc-600 dark:text-zinc-300">
-          REST 기반으로 설계된 Next.js 템플릿입니다. 만들어둔 종목 조회 화면을
-          `/stocks` 페이지에서 활용하고, 비교/설정 화면으로 자연스럽게 확장할 수
-          있습니다.
-        </p>
-        <div className="mt-8 flex flex-wrap gap-4">
-          <Button asChild size="lg">
-            <Link href="/stocks">종목 조회 바로가기</Link>
-          </Button>
-          <Button asChild size="lg" variant="ghost">
-            <Link href="/compare">종목 비교 분석</Link>
-          </Button>
-          <Button asChild size="lg" variant="outline">
-            <Link href="/settings">환경 설정</Link>
-          </Button>
-        </div>
-        <div className="mt-6 max-w-sm">
-          <p className="text-sm font-semibold text-zinc-700 dark:text-zinc-200">
-            Next Info 접속을 위해 로그인하세요
-          </p>
-          <NaverLoginButton className="mt-2" />
-        </div>
-      </section>
+    <div className="flex min-h-screen flex-col">
+      {/* 메인 콘텐츠 */}
+      <main className="flex-1">
+        {/* Hero: 핵심 가치 + CTA + UI 미리보기 */}
+        <HeroSection />
 
-      <section className="grid gap-6 md:grid-cols-3">
-        {featureCards.map((feature) => (
-          <article
-            key={feature.title}
-            className="rounded-2xl border border-dashed border-zinc-200 bg-white/60 p-6 dark:border-zinc-800 dark:bg-zinc-900/60"
-          >
-            <h2 className="text-xl font-semibold text-zinc-900 dark:text-zinc-50">
-              {feature.title}
-            </h2>
-            <p className="mt-3 text-sm text-zinc-600 dark:text-zinc-300">
-              {feature.description}
-            </p>
-            <Button asChild className="mt-6 w-full justify-center">
-              <Link href={feature.href}>살펴보기</Link>
-            </Button>
-          </article>
-        ))}
-      </section>
+        {/* 핵심 기능 5개 소개 */}
+        <FeatureGrid />
+
+        {/* 3-step 시작 가이드 */}
+        <HowItWorks />
+
+        {/* 신뢰/안내 섹션 */}
+        <TrustNotice />
+      </main>
+
+      {/* Footer: 하단 CTA + 프로젝트 정보 */}
+      <LandingFooter />
     </div>
   );
 }
