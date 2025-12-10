@@ -3,13 +3,16 @@
 import { useCallback, useEffect, useState, useMemo, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useThemeInsightStore } from "@/store/themeInsightStore";
+import { useMyStocksStore } from "@/store/myStocksStore";
 import { useSymbolMapStore } from "@/lib/symbol";
-import { mergeThemeItems, type Theme, type ThemeStockInfo } from "@/lib/theme";
+import { mergeThemeItems, type Theme, type ThemeStockInfo, type ThemeItem } from "@/lib/theme";
 import { fetchQuotesBatch } from "@/lib/quote";
+import { MY_THEME_ID } from "@/data/themes";
 import { ThemeChips } from "./ThemeChips";
 import { ThemeSummaryBar } from "./ThemeSummaryBar";
 import { ThemeAddStockDialog } from "./ThemeAddStockDialog";
 import { ThemeStockList } from "./ThemeStockList";
+import { MyThemeEmptyState } from "./MyThemeEmptyState";
 
 type ThemeResponse = {
   id: string;
@@ -23,6 +26,7 @@ type ThemeResponse = {
  * 기능:
  * - 테마 선택 (칩 UI)
  * - 추천 종목 + 커스텀 종목 병합 표시
+ * - MY 테마 전용 로직
  * - 종목 추가/삭제
  * - TTL 기반 캐싱
  * - 모바일 카드 뷰 지원
@@ -31,7 +35,7 @@ export function ThemeInsightSection() {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
 
-  // Zustand store
+  // Zustand store (일반 테마)
   const {
     themes,
     themesLoading,
@@ -47,14 +51,30 @@ export function ThemeInsightSection() {
     removeCustomStock,
   } = useThemeInsightStore();
 
+  // MY 테마 전용 store
+  const {
+    myStocks,
+    initialized: myInitialized,
+    initialize: initializeMyStocks,
+    addMyStock,
+    removeMyStock,
+    isInMyStocks,
+    getMyStockCodes,
+    moveMyStock,
+  } = useMyStocksStore();
+
   // Symbol Map Store (종목명 매핑용)
   const { symbolMap, loadSymbolMap } = useSymbolMapStore();
+
+  // MY 테마 선택 여부
+  const isMyTheme = selectedThemeId === MY_THEME_ID;
 
   // 초기화 (localStorage 로드 + symbolMap 로드)
   useEffect(() => {
     initialize();
+    initializeMyStocks();
     loadSymbolMap();
-  }, [initialize, loadSymbolMap]);
+  }, [initialize, initializeMyStocks, loadSymbolMap]);
 
   // 반응형 감지
   useEffect(() => {
@@ -93,7 +113,7 @@ export function ThemeInsightSection() {
     [themes, selectedThemeId]
   );
 
-  // 선택된 테마의 종목 데이터 로드
+  // 선택된 테마의 종목 데이터 로드 (MY 테마가 아닐 때만)
   const {
     data: themeDetailData,
     isLoading: isLoadingThemeDetail,
@@ -105,18 +125,26 @@ export function ThemeInsightSection() {
       if (!res.ok) throw new Error("Failed to fetch theme");
       return res.json();
     },
-    enabled: !!selectedThemeId,
+    enabled: !!selectedThemeId && !isMyTheme,
     staleTime: 1000 * 60 * 5, // 5분
   });
 
-  // 현재 테마의 커스텀 종목 코드
-  const customCodes = selectedThemeId ? (customCodesByTheme[selectedThemeId] ?? []) : [];
+  // 현재 테마의 커스텀 종목 코드 (MY 테마는 별도 처리)
+  const customCodes = useMemo(() => {
+    if (isMyTheme) {
+      return getMyStockCodes();
+    }
+    return selectedThemeId ? (customCodesByTheme[selectedThemeId] ?? []) : [];
+  }, [isMyTheme, selectedThemeId, customCodesByTheme, getMyStockCodes, myStocks]);
 
   // 종목 코드 목록 (추천 + 커스텀)
   const allStockCodes = useMemo(() => {
+    if (isMyTheme) {
+      return getMyStockCodes();
+    }
     const recommendedCodes = themeDetailData?.stocks ?? [];
     return [...new Set([...recommendedCodes, ...customCodes])];
-  }, [themeDetailData?.stocks, customCodes]);
+  }, [isMyTheme, themeDetailData?.stocks, customCodes, getMyStockCodes, myStocks]);
 
   // AbortController ref (테마 전환 시 이전 요청 취소)
   const abortControllerRef = useRef<AbortController | null>(null);
@@ -202,19 +230,50 @@ export function ThemeInsightSection() {
     },
   });
 
-  // 캐시 업데이트
+  // 캐시 업데이트 (MY 테마가 아닐 때만)
   useEffect(() => {
-    if (selectedThemeId && stockQueries.data && themeDetailData?.stocks) {
+    if (selectedThemeId && !isMyTheme && stockQueries.data && themeDetailData?.stocks) {
       setThemeCache(selectedThemeId, themeDetailData.stocks, stockQueries.data);
     }
-  }, [selectedThemeId, stockQueries.data, themeDetailData?.stocks, setThemeCache]);
+  }, [selectedThemeId, isMyTheme, stockQueries.data, themeDetailData?.stocks, setThemeCache]);
 
   // 병합된 테마 아이템
-  const mergedItems = useMemo(() => {
+  const mergedItems = useMemo((): ThemeItem[] => {
     if (!selectedThemeId) return [];
 
-    const recommendedCodes = themeDetailData?.stocks ?? [];
     const stockInfoMap = stockQueries.data ?? new Map<string, ThemeStockInfo>();
+
+    // MY 테마인 경우: 추천 종목 없이 모든 종목이 "내 종목"
+    if (isMyTheme) {
+      const myStockCodes = getMyStockCodes();
+      return myStockCodes.map((code) => {
+        const info = stockInfoMap.get(code);
+        const myStockEntry = myStocks.find((s) => s.code === code);
+
+        // 이름 우선순위: API 응답 > MY 저장 이름 > symbolMap > code
+        let name = info?.name && info.name !== code ? info.name : myStockEntry?.name ?? code;
+        if (name === code) {
+          const symbolInfo = symbolMap.get(code);
+          if (symbolInfo?.name && symbolInfo.name !== code) {
+            name = symbolInfo.name;
+          }
+        }
+
+        return {
+          code,
+          name,
+          price: info?.price ?? 0,
+          change: info?.change ?? 0,
+          changeRate: info?.changeRate ?? 0,
+          volume: info?.volume ?? 0,
+          isRecommended: false, // MY 테마는 추천 종목 없음
+          isCustom: true, // 모든 종목이 내 종목
+        };
+      });
+    }
+
+    // 일반 테마인 경우: 기존 로직 사용
+    const recommendedCodes = themeDetailData?.stocks ?? [];
 
     // stockInfoMap에서 recommended와 custom 정보 추출
     const recommended: ThemeStockInfo[] = recommendedCodes
@@ -232,10 +291,10 @@ export function ThemeInsightSection() {
       customCodes,
       symbolMap, // 종목명 보완용
     });
-  }, [selectedThemeId, themeDetailData?.stocks, customCodes, stockQueries.data, symbolMap]);
+  }, [selectedThemeId, isMyTheme, themeDetailData?.stocks, customCodes, stockQueries.data, symbolMap, myStocks, getMyStockCodes]);
 
   // 로딩 상태
-  const isLoading = isLoadingThemes || isLoadingThemeDetail || stockQueries.isLoading;
+  const isLoading = isLoadingThemes || (!isMyTheme && isLoadingThemeDetail) || stockQueries.isLoading;
 
   // 테마 선택 핸들러
   const handleSelectTheme = useCallback(
@@ -247,21 +306,35 @@ export function ThemeInsightSection() {
 
   // 종목 추가 핸들러
   const handleAddStock = useCallback(
-    (stockCode: string, _stockName: string) => {
+    (stockCode: string, stockName: string) => {
       if (!selectedThemeId) return;
-      addCustomStock(selectedThemeId, stockCode);
+
+      if (isMyTheme) {
+        // MY 테마: myStocksStore에 추가
+        addMyStock({ code: stockCode, name: stockName });
+      } else {
+        // 일반 테마: themeInsightStore에 추가
+        addCustomStock(selectedThemeId, stockCode);
+      }
       // queryKey가 allStockCodes에 의존하므로 자동으로 refetch됨
     },
-    [selectedThemeId, addCustomStock]
+    [selectedThemeId, isMyTheme, addMyStock, addCustomStock]
   );
 
   // 종목 삭제 핸들러
   const handleRemoveStock = useCallback(
     (stockCode: string) => {
       if (!selectedThemeId) return;
-      removeCustomStock(selectedThemeId, stockCode);
+
+      if (isMyTheme) {
+        // MY 테마: myStocksStore에서 삭제
+        removeMyStock(stockCode);
+      } else {
+        // 일반 테마: themeInsightStore에서 삭제
+        removeCustomStock(selectedThemeId, stockCode);
+      }
     },
-    [selectedThemeId, removeCustomStock]
+    [selectedThemeId, isMyTheme, removeMyStock, removeCustomStock]
   );
 
   // 새로고침 핸들러
@@ -272,16 +345,30 @@ export function ThemeInsightSection() {
       abortControllerRef.current = null;
     }
 
-    await refetchThemeDetail();
+    if (!isMyTheme) {
+      await refetchThemeDetail();
+    }
     await stockQueries.refetch();
-  }, [refetchThemeDetail, stockQueries]);
+  }, [isMyTheme, refetchThemeDetail, stockQueries]);
+
+  // MY 테마 순서 이동 핸들러 (fromIndex -> toIndex로 점프 이동)
+  const handleMove = useCallback(
+    (fromIndex: number, toIndex: number) => {
+      if (!isMyTheme) return;
+      moveMyStock(fromIndex, toIndex);
+    },
+    [isMyTheme, moveMyStock]
+  );
 
   // 기존 종목 코드 목록 (다이얼로그에서 중복 체크용)
   const existingCodes = useMemo(() => {
+    if (isMyTheme) {
+      return getMyStockCodes();
+    }
     return mergedItems.map((item) => item.code);
-  }, [mergedItems]);
+  }, [isMyTheme, mergedItems, getMyStockCodes, myStocks]);
 
-  if (!initialized) {
+  if (!initialized || !myInitialized) {
     return (
       <div className="animate-pulse space-y-4">
         <div className="h-10 w-full rounded-lg bg-zinc-200 dark:bg-zinc-700" />
@@ -305,27 +392,37 @@ export function ThemeInsightSection() {
         <>
           {/* 요약 바 */}
           <ThemeSummaryBar
-            themeName={selectedTheme.name}
+            themeName={isMyTheme ? "MY 종목" : selectedTheme.name}
             items={mergedItems}
             isLoading={isLoading}
             onAddStock={() => setIsAddDialogOpen(true)}
             onRefresh={handleRefresh}
+            isMyTheme={isMyTheme}
           />
 
-          {/* 종목 목록 */}
-          <ThemeStockList
-            items={mergedItems}
-            isLoading={isLoading}
-            onRemoveCustom={handleRemoveStock}
-            useCardView={isMobile}
-          />
+          {/* MY 테마 빈 상태 */}
+          {isMyTheme && mergedItems.length === 0 && !isLoading && (
+            <MyThemeEmptyState onAddStock={() => setIsAddDialogOpen(true)} />
+          )}
+
+          {/* 종목 목록 (MY 테마는 종목이 있을 때만) */}
+          {(!isMyTheme || mergedItems.length > 0) && (
+            <ThemeStockList
+              items={mergedItems}
+              isLoading={isLoading}
+              onRemoveCustom={handleRemoveStock}
+              useCardView={isMobile}
+              isMyTheme={isMyTheme}
+              onMove={isMyTheme ? handleMove : undefined}
+            />
+          )}
 
           {/* 종목 추가 다이얼로그 */}
           <ThemeAddStockDialog
             isOpen={isAddDialogOpen}
             onClose={() => setIsAddDialogOpen(false)}
             onAddStock={handleAddStock}
-            themeName={selectedTheme.name}
+            themeName={isMyTheme ? "MY 종목" : selectedTheme.name}
             existingCodes={existingCodes}
           />
         </>

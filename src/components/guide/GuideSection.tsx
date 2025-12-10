@@ -2,6 +2,7 @@
 
 import { memo } from "react";
 import { GuideCard } from "./GuideCard";
+import { GuideExamplesStrip } from "./GuideExamplesStrip";
 import { categoryIcons } from "@/data/stockGuide";
 import type { GuideSection as GuideSectionType } from "@/data/stockGuide";
 
@@ -15,6 +16,7 @@ type GuideSectionProps = {
  * 가이드 섹션 컴포넌트
  *
  * 카테고리별로 카드를 그룹화하여 표시
+ * 상단에 요약 예시 스트립 포함
  */
 export const GuideSection = memo(function GuideSection({
   section,
@@ -38,6 +40,9 @@ export const GuideSection = memo(function GuideSection({
           {section.description}
         </p>
       </header>
+
+      {/* 요약 예시 스트립 (compact 모드가 아닐 때만) */}
+      {!compact && <GuideExamplesStrip category={section.category} />}
 
       {/* 카드 그리드 */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">

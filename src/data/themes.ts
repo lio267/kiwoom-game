@@ -4,7 +4,15 @@ export type Theme = {
   stocks: string[];
 };
 
+/** MY 테마 ID (특수 테마) */
+export const MY_THEME_ID = "my";
+
 export const THEMES: Theme[] = [
+  {
+    id: MY_THEME_ID,
+    name: "MY",
+    stocks: [], // MY 테마는 빈 상태로 시작
+  },
   {
     id: "ai",
     name: "AI",

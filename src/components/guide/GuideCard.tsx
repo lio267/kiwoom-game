@@ -2,6 +2,7 @@
 
 import { memo } from "react";
 import { cn } from "@/lib/utils";
+import { GuideExampleBox } from "./GuideExampleBox";
 import type { GuideItem } from "@/data/stockGuide";
 
 type GuideCardProps = {
@@ -47,7 +48,7 @@ export const GuideCard = memo(function GuideCard({
       </header>
 
       {/* 한줄 정의 */}
-      <p className="mb-4 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+      <p className="mb-4 text-sm font-medium leading-relaxed text-zinc-700 dark:text-zinc-300">
         {item.oneLiner}
       </p>
 
@@ -56,7 +57,7 @@ export const GuideCard = memo(function GuideCard({
         {item.bullets.map((bullet, idx) => (
           <li
             key={idx}
-            className="flex items-start gap-2 text-[13px] leading-relaxed text-zinc-700 dark:text-zinc-300"
+            className="flex items-start gap-2 text-[13px] leading-relaxed text-zinc-600 dark:text-zinc-400"
           >
             <span
               className={cn(
@@ -69,21 +70,9 @@ export const GuideCard = memo(function GuideCard({
         ))}
       </ul>
 
-      {/* 예시 (compact 모드가 아닐 때만 표시) */}
+      {/* 예시 박스 (compact 모드가 아닐 때만 표시) */}
       {!compact && item.example && (
-        <footer
-          className={cn(
-            "mt-auto rounded-lg border-l-2 bg-zinc-50 py-2 pl-3 pr-2",
-            "border-zinc-300 dark:border-zinc-600 dark:bg-zinc-800/50"
-          )}
-        >
-          <p className="text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
-            <span className="mr-1 font-medium text-zinc-600 dark:text-zinc-300">
-              예시
-            </span>
-            {item.example}
-          </p>
-        </footer>
+        <GuideExampleBox example={item.example} />
       )}
     </article>
   );

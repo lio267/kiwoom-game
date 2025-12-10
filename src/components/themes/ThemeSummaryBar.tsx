@@ -10,6 +10,8 @@ type ThemeSummaryBarProps = {
   isLoading?: boolean;
   onAddStock: () => void;
   onRefresh?: () => void;
+  /** MY 테마 여부 */
+  isMyTheme?: boolean;
 };
 
 export function ThemeSummaryBar({
@@ -18,9 +20,12 @@ export function ThemeSummaryBar({
   isLoading,
   onAddStock,
   onRefresh,
+  isMyTheme = false,
 }: ThemeSummaryBarProps) {
   const recommendedCount = items.filter((i) => i.isRecommended).length;
-  const customCount = items.filter((i) => i.isCustom && !i.isRecommended).length;
+  const customCount = isMyTheme
+    ? items.length // MY 테마는 모든 종목이 "내 종목"
+    : items.filter((i) => i.isCustom && !i.isRecommended).length;
   const totalCount = items.length;
 
   // 상위 등락률 계산
@@ -45,12 +50,14 @@ export function ThemeSummaryBar({
           <Badge variant="outline" className="text-xs">
             총 {totalCount}종목
           </Badge>
-          {recommendedCount > 0 && (
+          {/* MY 테마가 아닐 때만 추천 개수 표시 */}
+          {!isMyTheme && recommendedCount > 0 && (
             <Badge className="bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 text-xs">
               추천 {recommendedCount}
             </Badge>
           )}
-          {customCount > 0 && (
+          {/* MY 테마 또는 커스텀 종목이 있을 때 표시 */}
+          {(isMyTheme || customCount > 0) && (
             <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-300 text-xs">
               내 종목 {customCount}
             </Badge>

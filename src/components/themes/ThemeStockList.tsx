@@ -1,6 +1,6 @@
 "use client";
 
-import { memo } from "react";
+import { memo, useState, useCallback } from "react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -20,15 +20,29 @@ type ThemeStockListProps = {
   onRemoveCustom?: (code: string) => void;
   /** 모바일에서 카드 뷰 사용 */
   useCardView?: boolean;
+  /** MY 테마 여부 */
+  isMyTheme?: boolean;
+  /** MY 테마 순서 이동 핸들러 (fromIndex -> toIndex) */
+  onMove?: (fromIndex: number, toIndex: number) => void;
 };
 
 // 단일 행 컴포넌트 (memo로 최적화)
 const ThemeStockRow = memo(function ThemeStockRow({
   item,
+  index,
   onRemove,
+  onRowClick,
+  isMyTheme = false,
+  isSelected = false,
+  hasSelection = false,
 }: {
   item: ThemeItem;
+  index: number;
   onRemove?: () => void;
+  onRowClick?: () => void;
+  isMyTheme?: boolean;
+  isSelected?: boolean;
+  hasSelection?: boolean;
 }) {
   const colorClass =
     item.change > 0
@@ -37,15 +51,57 @@ const ThemeStockRow = memo(function ThemeStockRow({
         ? "text-blue-500"
         : "";
 
-  const canRemove = item.isCustom && !item.isRecommended;
+  // MY 테마: 모든 종목 삭제 가능 / 일반 테마: 커스텀 전용만 삭제 가능
+  const canRemove = isMyTheme || (item.isCustom && !item.isRecommended);
 
   return (
-    <TableRow className="hover:bg-zinc-50 dark:hover:bg-zinc-800/50">
+    <TableRow
+      className={cn(
+        "transition-colors",
+        isMyTheme && "cursor-pointer",
+        isSelected
+          ? "bg-amber-100 hover:bg-amber-100 dark:bg-amber-900/30 dark:hover:bg-amber-900/30"
+          : hasSelection
+            ? "hover:bg-indigo-50 dark:hover:bg-indigo-900/20"
+            : "hover:bg-zinc-50 dark:hover:bg-zinc-800/50"
+      )}
+    >
+      {/* MY 테마: 순서 선택 버튼 */}
+      {isMyTheme && (
+        <TableCell className="w-[60px] px-2">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onRowClick?.();
+            }}
+            className={cn(
+              "flex h-8 w-8 items-center justify-center rounded-full text-sm font-medium transition-all",
+              isSelected
+                ? "bg-amber-500 text-white shadow-md"
+                : hasSelection
+                  ? "bg-indigo-100 text-indigo-700 hover:bg-indigo-200 dark:bg-indigo-900/50 dark:text-indigo-300 dark:hover:bg-indigo-800/50"
+                  : "bg-zinc-100 text-zinc-600 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-700"
+            )}
+            aria-label={isSelected ? "선택 해제" : hasSelection ? "여기로 이동" : "선택"}
+          >
+            {isSelected ? (
+              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+            ) : (
+              index + 1
+            )}
+          </button>
+        </TableCell>
+      )}
+
       {/* 종목코드 + 이름 */}
       <TableCell className="font-medium">
         <Link
           href={`/stock/${item.code}`}
           className="hover:underline"
+          onClick={(e) => e.stopPropagation()}
         >
           <span className="font-semibold">{item.name}</span>
           <span className="ml-2 text-xs text-zinc-400">{item.code}</span>
@@ -55,14 +111,22 @@ const ThemeStockRow = memo(function ThemeStockRow({
       {/* 배지 */}
       <TableCell>
         <div className="flex gap-1">
-          {item.isRecommended && (
+          {/* MY 테마가 아닐 때만 추천 배지 표시 */}
+          {!isMyTheme && item.isRecommended && (
             <Badge className="bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 text-[10px] px-1.5 py-0">
               추천
             </Badge>
           )}
-          {item.isCustom && (
+          {/* MY 테마이거나 커스텀 종목일 때 내 종목 배지 표시 */}
+          {(isMyTheme || item.isCustom) && (
             <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[10px] px-1.5 py-0">
               내 종목
+            </Badge>
+          )}
+          {/* 선택됨 배지 */}
+          {isSelected && (
+            <Badge className="bg-amber-500 text-white text-[10px] px-1.5 py-0">
+              선택됨
             </Badge>
           )}
         </div>
@@ -95,7 +159,10 @@ const ThemeStockRow = memo(function ThemeStockRow({
       <TableCell className="text-center">
         {canRemove && onRemove && (
           <button
-            onClick={onRemove}
+            onClick={(e) => {
+              e.stopPropagation();
+              onRemove();
+            }}
             className="rounded p-1 text-zinc-400 hover:bg-red-100 hover:text-red-500 dark:hover:bg-red-900/30"
             aria-label="삭제"
           >
@@ -122,10 +189,20 @@ const ThemeStockRow = memo(function ThemeStockRow({
 // 모바일 카드 컴포넌트
 const ThemeStockCard = memo(function ThemeStockCard({
   item,
+  index,
   onRemove,
+  onCardClick,
+  isMyTheme = false,
+  isSelected = false,
+  hasSelection = false,
 }: {
   item: ThemeItem;
+  index: number;
   onRemove?: () => void;
+  onCardClick?: () => void;
+  isMyTheme?: boolean;
+  isSelected?: boolean;
+  hasSelection?: boolean;
 }) {
   const colorClass =
     item.change > 0
@@ -134,27 +211,75 @@ const ThemeStockCard = memo(function ThemeStockCard({
         ? "text-blue-500"
         : "";
 
-  const canRemove = item.isCustom && !item.isRecommended;
+  // MY 테마: 모든 종목 삭제 가능 / 일반 테마: 커스텀 전용만 삭제 가능
+  const canRemove = isMyTheme || (item.isCustom && !item.isRecommended);
 
   return (
-    <div className="flex items-center justify-between rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-700 dark:bg-zinc-800/50">
+    <div
+      className={cn(
+        "flex items-center gap-2 rounded-xl border p-4 transition-all",
+        isMyTheme && "cursor-pointer",
+        isSelected
+          ? "border-amber-400 bg-amber-50 dark:border-amber-600 dark:bg-amber-900/20"
+          : hasSelection
+            ? "border-indigo-200 bg-white hover:border-indigo-400 hover:bg-indigo-50 dark:border-indigo-800 dark:bg-zinc-800/50 dark:hover:border-indigo-600 dark:hover:bg-indigo-900/20"
+            : "border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-800/50"
+      )}
+    >
+      {/* MY 테마: 순서 선택 버튼 */}
+      {isMyTheme && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onCardClick?.();
+          }}
+          className={cn(
+            "flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-medium transition-all",
+            isSelected
+              ? "bg-amber-500 text-white shadow-md"
+              : hasSelection
+                ? "bg-indigo-100 text-indigo-700 hover:bg-indigo-200 dark:bg-indigo-900/50 dark:text-indigo-300 dark:hover:bg-indigo-800/50"
+                : "bg-zinc-100 text-zinc-600 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-700"
+          )}
+          aria-label={isSelected ? "선택 해제" : hasSelection ? "여기로 이동" : "선택"}
+        >
+          {isSelected ? (
+            <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+          ) : (
+            index + 1
+          )}
+        </button>
+      )}
+
       {/* 왼쪽: 종목 정보 */}
       <div className="flex-1">
         <div className="flex items-center gap-2">
           <Link
             href={`/stock/${item.code}`}
             className="font-semibold text-zinc-900 hover:underline dark:text-white"
+            onClick={(e) => e.stopPropagation()}
           >
             {item.name}
           </Link>
-          {item.isRecommended && (
+          {/* MY 테마가 아닐 때만 추천 배지 표시 */}
+          {!isMyTheme && item.isRecommended && (
             <Badge className="bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 text-[10px] px-1.5 py-0">
               추천
             </Badge>
           )}
-          {item.isCustom && !item.isRecommended && (
+          {/* MY 테마이거나 (커스텀이고 추천이 아닐 때) 내 종목 배지 표시 */}
+          {(isMyTheme || (item.isCustom && !item.isRecommended)) && (
             <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[10px] px-1.5 py-0">
               내 종목
+            </Badge>
+          )}
+          {/* 선택됨 배지 */}
+          {isSelected && (
+            <Badge className="bg-amber-500 text-white text-[10px] px-1.5 py-0">
+              선택됨
             </Badge>
           )}
         </div>
@@ -176,7 +301,10 @@ const ThemeStockCard = memo(function ThemeStockCard({
       {/* 삭제 버튼 */}
       {canRemove && onRemove && (
         <button
-          onClick={onRemove}
+          onClick={(e) => {
+            e.stopPropagation();
+            onRemove();
+          }}
           className="ml-3 rounded p-1.5 text-zinc-400 hover:bg-red-100 hover:text-red-500 dark:hover:bg-red-900/30"
           aria-label="삭제"
         >
@@ -218,7 +346,32 @@ export function ThemeStockList({
   isLoading,
   onRemoveCustom,
   useCardView = false,
+  isMyTheme = false,
+  onMove,
 }: ThemeStockListProps) {
+  // MY 테마 선택 상태 관리
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+
+  // 행/카드 클릭 핸들러
+  const handleItemClick = useCallback(
+    (clickedIndex: number) => {
+      if (!isMyTheme || !onMove) return;
+
+      if (selectedIndex === null) {
+        // 아무것도 선택되지 않은 상태 → 선택
+        setSelectedIndex(clickedIndex);
+      } else if (selectedIndex === clickedIndex) {
+        // 같은 행 클릭 → 선택 해제
+        setSelectedIndex(null);
+      } else {
+        // 다른 행 클릭 → 이동 실행
+        onMove(selectedIndex, clickedIndex);
+        setSelectedIndex(null);
+      }
+    },
+    [isMyTheme, onMove, selectedIndex]
+  );
+
   if (isLoading) {
     return <ThemeStockSkeleton />;
   }
@@ -249,19 +402,34 @@ export function ThemeStockList({
     );
   }
 
+  const hasSelection = selectedIndex !== null;
+
   // 모바일 카드 뷰
   if (useCardView) {
     return (
       <div className="space-y-3">
-        {items.map((item) => (
+        {/* MY 테마 선택 안내 */}
+        {isMyTheme && items.length > 1 && (
+          <div className="rounded-lg bg-zinc-100 px-3 py-2 text-xs text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">
+            {hasSelection
+              ? "이동할 위치의 번호를 클릭하세요. 같은 번호를 다시 클릭하면 취소됩니다."
+              : "종목 순서를 변경하려면 이동할 종목의 번호를 클릭하세요."}
+          </div>
+        )}
+        {items.map((item, index) => (
           <ThemeStockCard
             key={item.code}
             item={item}
+            index={index}
+            isMyTheme={isMyTheme}
+            isSelected={selectedIndex === index}
+            hasSelection={hasSelection}
             onRemove={
-              onRemoveCustom && item.isCustom && !item.isRecommended
+              onRemoveCustom && (isMyTheme || (item.isCustom && !item.isRecommended))
                 ? () => onRemoveCustom(item.code)
                 : undefined
             }
+            onCardClick={() => handleItemClick(index)}
           />
         ))}
       </div>
@@ -270,33 +438,50 @@ export function ThemeStockList({
 
   // 데스크탑 테이블 뷰
   return (
-    <div className="overflow-x-auto rounded-xl border border-zinc-200 dark:border-zinc-700">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead className="min-w-[180px]">종목</TableHead>
-            <TableHead className="w-[100px]">구분</TableHead>
-            <TableHead className="text-right">현재가</TableHead>
-            <TableHead className="text-right">전일대비</TableHead>
-            <TableHead className="text-right">등락률</TableHead>
-            <TableHead className="text-right">거래량</TableHead>
-            <TableHead className="w-[50px]" />
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {items.map((item) => (
-            <ThemeStockRow
-              key={item.code}
-              item={item}
-              onRemove={
-                onRemoveCustom && item.isCustom && !item.isRecommended
-                  ? () => onRemoveCustom(item.code)
-                  : undefined
-              }
-            />
-          ))}
-        </TableBody>
-      </Table>
+    <div className="space-y-2">
+      {/* MY 테마 선택 안내 */}
+      {isMyTheme && items.length > 1 && (
+        <div className="rounded-lg bg-zinc-100 px-3 py-2 text-xs text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">
+          {hasSelection
+            ? "이동할 위치의 번호를 클릭하세요. 같은 번호를 다시 클릭하면 취소됩니다."
+            : "종목 순서를 변경하려면 이동할 종목의 번호를 클릭하세요."}
+        </div>
+      )}
+      <div className="overflow-x-auto rounded-xl border border-zinc-200 dark:border-zinc-700">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              {/* MY 테마: 순서 컬럼 */}
+              {isMyTheme && <TableHead className="w-[60px]">순서</TableHead>}
+              <TableHead className="min-w-[180px]">종목</TableHead>
+              <TableHead className="w-[100px]">구분</TableHead>
+              <TableHead className="text-right">현재가</TableHead>
+              <TableHead className="text-right">전일대비</TableHead>
+              <TableHead className="text-right">등락률</TableHead>
+              <TableHead className="text-right">거래량</TableHead>
+              <TableHead className="w-[50px]" />
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {items.map((item, index) => (
+              <ThemeStockRow
+                key={item.code}
+                item={item}
+                index={index}
+                isMyTheme={isMyTheme}
+                isSelected={selectedIndex === index}
+                hasSelection={hasSelection}
+                onRemove={
+                  onRemoveCustom && (isMyTheme || (item.isCustom && !item.isRecommended))
+                    ? () => onRemoveCustom(item.code)
+                    : undefined
+                }
+                onRowClick={() => handleItemClick(index)}
+              />
+            ))}
+          </TableBody>
+        </Table>
+      </div>
     </div>
   );
 }
