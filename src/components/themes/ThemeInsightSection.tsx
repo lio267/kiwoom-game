@@ -130,28 +130,35 @@ export function ThemeInsightSection() {
   });
 
   // 현재 테마의 커스텀 종목 코드 (MY 테마는 별도 처리)
+  // myStocks 배열을 직접 참조하여 의존성 명확화
   const customCodes = useMemo(() => {
     if (isMyTheme) {
-      return getMyStockCodes();
+      return myStocks.map((s) => s.code);
     }
     return selectedThemeId ? (customCodesByTheme[selectedThemeId] ?? []) : [];
-  }, [isMyTheme, selectedThemeId, customCodesByTheme, getMyStockCodes, myStocks]);
+  }, [isMyTheme, selectedThemeId, customCodesByTheme, myStocks]);
 
   // 종목 코드 목록 (추천 + 커스텀)
   const allStockCodes = useMemo(() => {
     if (isMyTheme) {
-      return getMyStockCodes();
+      return myStocks.map((s) => s.code);
     }
     const recommendedCodes = themeDetailData?.stocks ?? [];
     return [...new Set([...recommendedCodes, ...customCodes])];
-  }, [isMyTheme, themeDetailData?.stocks, customCodes, getMyStockCodes, myStocks]);
+  }, [isMyTheme, themeDetailData?.stocks, customCodes, myStocks]);
+
+  // QueryKey 안정화: 순서가 바뀌어도 동일한 키 생성 (불필요한 재요청 방지)
+  const sortedCodesKey = useMemo(
+    () => [...allStockCodes].sort().join(","),
+    [allStockCodes]
+  );
 
   // AbortController ref (테마 전환 시 이전 요청 취소)
   const abortControllerRef = useRef<AbortController | null>(null);
 
   // 각 종목의 시세 정보 로드 (개선된 배치 로딩)
   const stockQueries = useQuery({
-    queryKey: ["theme-stocks-info", selectedThemeId, allStockCodes.join(",")],
+    queryKey: ["theme-stocks-info", selectedThemeId, sortedCodesKey],
     queryFn: async ({ signal }) => {
       if (allStockCodes.length === 0) return new Map<string, ThemeStockInfo>();
 
@@ -179,6 +186,9 @@ export function ThemeInsightSection() {
       // 결과를 ThemeStockInfo 맵으로 변환
       const stockInfoMap = new Map<string, ThemeStockInfo>();
       const currentSymbolMap = useSymbolMapStore.getState().symbolMap;
+
+      // 실패한 종목 로깅
+      const failedCodes: string[] = [];
 
       results.forEach((result, code) => {
         if (result.status === "success" && result.data) {
@@ -213,8 +223,18 @@ export function ThemeInsightSection() {
             changeRate: 0,
             volume: 0,
           });
+
+          // 실패 로깅 (취소 제외)
+          if (result.status !== "aborted") {
+            failedCodes.push(`${code}(${result.status}: ${result.error})`);
+          }
         }
       });
+
+      // 실패한 종목이 있으면 콘솔에 출력
+      if (failedCodes.length > 0) {
+        console.warn(`[ThemeInsightSection] Failed to fetch quotes for: ${failedCodes.join(", ")}`);
+      }
 
       return stockInfoMap;
     },

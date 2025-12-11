@@ -9,11 +9,14 @@ type CacheEntry<T> = {
 
 const SNAPSHOT_TTL_MS = 15_000;
 const CANDLE_TTL_MS = 2 * 60_000;
-const RATE_LIMIT_TTL_MS = 30_000;
+const RATE_LIMIT_TTL_MS = 10_000; // 10초로 줄여서 더 빠르게 재시도
 
 const snapshotCache = new Map<string, CacheEntry<StockSnapshot>>();
 const candleCache = new Map<string, CacheEntry<Candle[]>>();
 const rateLimitUntilMap = new Map<string, number>();
+
+/** 지연 함수 */
+const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const buildCandleKey = (code: string, timeframe: ChartTimeframe, limit: number) =>
   `${code}:${timeframe}:${limit}`;
@@ -96,42 +99,60 @@ export async function getCachedSnapshot(
   }
 
   const inflight = (async () => {
-    try {
-      const snapshot = await getStockSnapshot(code);
-      snapshotCache.set(code, {
-        data: snapshot,
-        expiresAt: Date.now() + SNAPSHOT_TTL_MS,
-      });
-      rateLimitUntilMap.delete(code);
-      return snapshot;
-    } catch (error) {
-      if (isRateLimitError(error)) {
-        rateLimitUntilMap.set(code, Date.now() + RATE_LIMIT_TTL_MS);
-        if (cachedData) {
-          return { ...cachedData, rateLimited: true };
+    // 429 에러 시 재시도 로직 (최대 3회)
+    let lastError: unknown = null;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        if (attempt > 0) {
+          // 재시도 시 지수 백오프 대기
+          await delay(1000 * Math.pow(2, attempt - 1));
         }
-        return {
-          code,
-          name: "",
-          currentPrice: 0,
-          previousClose: 0,
-          change: 0,
-          changeRate: 0,
-          volume: 0,
-          rateLimited: true,
-        };
-      }
-      throw error;
-    } finally {
-      const current = snapshotCache.get(code);
-      if (current) {
+        const snapshot = await getStockSnapshot(code);
         snapshotCache.set(code, {
-          data: current.data,
-          expiresAt: current.expiresAt,
+          data: snapshot,
+          expiresAt: Date.now() + SNAPSHOT_TTL_MS,
         });
+        rateLimitUntilMap.delete(code);
+        return snapshot;
+      } catch (error) {
+        lastError = error;
+        if (isRateLimitError(error)) {
+          // 429 에러면 재시도
+          console.warn(`[snapshot] 429 for ${code}, attempt ${attempt + 1}/3`);
+          continue;
+        }
+        // 다른 에러는 즉시 throw
+        throw error;
       }
     }
-  })();
+
+    // 3회 재시도 후에도 실패
+    if (isRateLimitError(lastError)) {
+      rateLimitUntilMap.set(code, Date.now() + RATE_LIMIT_TTL_MS);
+      if (cachedData) {
+        return { ...cachedData, rateLimited: true };
+      }
+      return {
+        code,
+        name: "",
+        currentPrice: 0,
+        previousClose: 0,
+        change: 0,
+        changeRate: 0,
+        volume: 0,
+        rateLimited: true,
+      };
+    }
+    throw lastError;
+  })().finally(() => {
+    const current = snapshotCache.get(code);
+    if (current) {
+      snapshotCache.set(code, {
+        data: current.data,
+        expiresAt: current.expiresAt,
+      });
+    }
+  });
 
   snapshotCache.set(code, {
     data: cachedData,
@@ -152,7 +173,32 @@ export async function getCachedCandles(
   }
 
   const key = buildCandleKey(code, timeframe, limit);
-  return resolveWithCache(candleCache, key, CANDLE_TTL_MS, () =>
-    fetchCandleSeries(code, timeframe, limit)
-  );
+
+  // 429 에러 시 재시도 로직이 포함된 factory
+  const fetchWithRetry = async (): Promise<Candle[]> => {
+    let lastError: unknown = null;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        if (attempt > 0) {
+          await delay(1000 * Math.pow(2, attempt - 1));
+        }
+        return await fetchCandleSeries(code, timeframe, limit);
+      } catch (error) {
+        lastError = error;
+        if (isRateLimitError(error)) {
+          console.warn(`[candles] 429 for ${code}, attempt ${attempt + 1}/3`);
+          continue;
+        }
+        throw error;
+      }
+    }
+    // 3회 재시도 후에도 실패 - 빈 배열 반환 (차트 없음으로 처리)
+    if (isRateLimitError(lastError)) {
+      console.warn(`[candles] 429 exhausted for ${code}, returning empty`);
+      return [];
+    }
+    throw lastError;
+  };
+
+  return resolveWithCache(candleCache, key, CANDLE_TTL_MS, fetchWithRetry);
 }

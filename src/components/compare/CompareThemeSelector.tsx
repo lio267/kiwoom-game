@@ -1,6 +1,8 @@
 "use client";
 
+import { useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useCompareStore } from "@/store/useCompareStore";
 import type { CompareStockItem } from "@/store/useCompareStore";
@@ -15,7 +17,7 @@ export function CompareThemeSelector({
   stocksByCode,
   isStockMapLoading = false,
 }: CompareThemeSelectorProps) {
-  const addMultipleStocks = useCompareStore((state) => state.addMultipleStocks);
+  const addMultipleStocksRaw = useCompareStore((state) => state.addMultipleStocks);
   const resetSelections = useCompareStore((state) => state.resetSelections);
 
   const { data: themes = [], isLoading } = useQuery<Theme[]>({
@@ -29,36 +31,47 @@ export function CompareThemeSelector({
 
   const stockMapReady = stocksByCode.size > 0;
 
-  const handleThemeSelect = (theme: Theme) => {
-    if (!stockMapReady) {
-      return;
-    }
-
-    const resolved: CompareStockItem[] = [];
-    const seen = new Set<string>();
-    for (const code of theme.stocks) {
-      if (resolved.length >= 5) {
-        break;
+  const handleThemeSelect = useCallback(
+    (theme: Theme) => {
+      if (!stockMapReady) {
+        return;
       }
-      if (seen.has(code)) {
-        continue;
-      }
-      const stock = stocksByCode.get(code);
-      if (!stock) {
-        continue;
-      }
-      resolved.push(stock);
-      seen.add(code);
-    }
 
-    if (resolved.length === 0) {
-      console.warn(`[CompareThemeSelector] No stock metadata for theme ${theme.name}`);
-      return;
-    }
+      const resolved: CompareStockItem[] = [];
+      const seen = new Set<string>();
+      for (const code of theme.stocks) {
+        if (resolved.length >= 5) {
+          break;
+        }
+        if (seen.has(code)) {
+          continue;
+        }
+        const stock = stocksByCode.get(code);
+        if (!stock) {
+          continue;
+        }
+        resolved.push(stock);
+        seen.add(code);
+      }
 
-    resetSelections();
-    addMultipleStocks(resolved);
-  };
+      if (resolved.length === 0) {
+        console.warn(`[CompareThemeSelector] No stock metadata for theme ${theme.name}`);
+        toast.error("해당 테마의 종목 정보를 찾을 수 없습니다.");
+        return;
+      }
+
+      resetSelections();
+      const result = addMultipleStocksRaw(resolved);
+
+      if (result.added > 0) {
+        toast.success(`${theme.name} 테마의 ${result.added}개 종목이 추가되었습니다.`);
+      }
+      if (result.message) {
+        toast.warning(result.message);
+      }
+    },
+    [stockMapReady, stocksByCode, resetSelections, addMultipleStocksRaw]
+  );
 
   if (isLoading) {
     return <div className="text-sm text-zinc-500">테마 로딩 중...</div>;

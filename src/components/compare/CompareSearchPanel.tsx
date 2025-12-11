@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+import { toast } from "sonner";
 import { useCompareStocks } from "@/hooks/useCompareStocks";
 import { useCompareStore } from "@/store/useCompareStore";
 import type { CompareStockItem } from "@/store/useCompareStore";
@@ -17,9 +18,20 @@ export function CompareSearchPanel() {
   const [dragSource, setDragSource] = useState<string | null>(null);
   const { data: universe = [], isLoading: isUniverseLoading } = useCompareStocks();
   const selections = useCompareStore((state) => state.selections);
-  const addSelection = useCompareStore((state) => state.addSelection);
+  const addSelectionRaw = useCompareStore((state) => state.addSelection);
   const removeSelection = useCompareStore((state) => state.removeSelection);
   const reorderSelection = useCompareStore((state) => state.reorderSelection);
+
+  // 종목 추가 시 결과에 따라 toast 표시
+  const addSelection = useCallback(
+    (stock: CompareStockItem) => {
+      const result = addSelectionRaw(stock);
+      if (!result.success && result.message) {
+        toast.error(result.message);
+      }
+    },
+    [addSelectionRaw]
+  );
   const excludeCodes = useMemo(
     () => selections.map((item) => item.code),
     [selections]

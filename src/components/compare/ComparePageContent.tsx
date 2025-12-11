@@ -54,6 +54,7 @@ export function ComparePageContent() {
         hasEnoughSelection={hasEnoughSelection}
         pendingCodes={pendingCodes}
         loadingStatuses={loadingStatuses}
+        period={period}
       />
 
       <CompareMetricsTable

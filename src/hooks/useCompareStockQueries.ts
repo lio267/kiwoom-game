@@ -11,9 +11,13 @@ type LoadingStatus = "loading" | "delayed" | "timeout";
 
 const STALE_TIME = 60_000;
 const GC_TIME = 300_000;
-const REFRESH_INTERVAL = 5_000;
+const REFRESH_INTERVAL = 30_000; // 30초마다 백그라운드 새로고침
 const DELAY_THRESHOLD = 3_000;
 const TIMEOUT_THRESHOLD = 10_000;
+const RETRY_DELAY_BASE = 1000; // 재시도 기본 대기 시간
+
+/** 지연 함수 */
+const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const fetchCompareStock = async (
   code: string,
@@ -26,6 +30,14 @@ const fetchCompareStock = async (
   const response = await fetch(`/api/compare/${code}?${params.toString()}`, {
     cache: "no-store",
   });
+
+  // 429 Rate Limit 에러 처리 - React Query retry에서 처리하도록 에러 던짐
+  if (response.status === 429) {
+    const error = new Error("요청이 너무 많습니다. 잠시 후 다시 시도합니다.");
+    (error as Error & { status: number }).status = 429;
+    throw error;
+  }
+
   if (!response.ok) {
     throw new Error("비교 데이터를 불러오지 못했습니다.");
   }
@@ -58,9 +70,15 @@ export function useCompareStockQueries(
   period: ComparePeriod
 ) {
   const queries = useQueries({
-    queries: codes.map((code) => ({
+    queries: codes.map((code, index) => ({
       queryKey: ["compare-stock", code, period],
-      queryFn: () => fetchCompareStock(code, period),
+      queryFn: async () => {
+        // 병렬 호출 시 Rate Limit 방지를 위해 약간의 지연 추가
+        if (index > 0) {
+          await delay(index * 100); // 종목마다 100ms 간격
+        }
+        return fetchCompareStock(code, period);
+      },
       enabled: Boolean(code),
       staleTime: STALE_TIME,
       gcTime: GC_TIME,
@@ -68,6 +86,15 @@ export function useCompareStockQueries(
       refetchOnMount: false,
       refetchOnWindowFocus: false,
       refetchOnReconnect: "always",
+      // 429 에러 시 재시도 (지수 백오프)
+      retry: (failureCount: number, error: Error & { status?: number }) => {
+        if (error?.status === 429 && failureCount < 3) {
+          return true;
+        }
+        return failureCount < 2;
+      },
+      retryDelay: (attemptIndex: number) =>
+        Math.min(RETRY_DELAY_BASE * 2 ** attemptIndex, 5000),
     })),
   });
 
@@ -155,6 +182,18 @@ export function useCompareStockQueries(
     };
   }, [codes, queries, syncStatuses]);
 
+  // queries 배열의 data만 추출하여 안정적인 의존성 생성
+  // (queries 배열 참조는 매 렌더마다 변경되므로 직접 의존하면 불필요한 재계산 발생)
+  const loadedCodes = useMemo(
+    () =>
+      queries
+        .filter((q) => q?.data)
+        .map((q) => q.data!.code)
+        .sort()
+        .join(","),
+    [queries]
+  );
+
   const stocks = useMemo(() => {
     const map = new Map<string, CompareStockResponse>();
     queries.forEach((query) => {
@@ -165,7 +204,8 @@ export function useCompareStockQueries(
     return codes
       .map((code) => map.get(code))
       .filter((item): item is CompareStockResponse => Boolean(item));
-  }, [queries, codes]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loadedCodes, codes]);
 
   const pendingCodes = codes.filter(
     (code, index) => !queries[index]?.data

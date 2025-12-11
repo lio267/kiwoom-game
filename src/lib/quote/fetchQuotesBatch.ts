@@ -41,11 +41,11 @@ type FetchQuotesBatchOptions = {
   concurrency?: number;
   /** 개별 요청 타임아웃 ms (기본 8000) */
   timeout?: number;
-  /** 재시도 횟수 (기본 2) */
+  /** 재시도 횟수 (기본 3) */
   retries?: number;
-  /** 재시도 백오프 ms (기본 1000) */
+  /** 재시도 백오프 ms (기본 1500) */
   retryDelay?: number;
-  /** 요청 간 딜레이 ms (기본 200) - rate limit 방지 */
+  /** 요청 간 딜레이 ms (기본 300) - rate limit 방지 */
   requestDelay?: number;
   /** 요청 취소용 AbortSignal */
   signal?: AbortSignal;
@@ -97,6 +97,7 @@ async function fetchSingleQuote(
   const { timeout, retries, retryDelay, signal } = options;
 
   let lastError: string | undefined;
+  let lastStatus: number | undefined;
 
   for (let attempt = 0; attempt <= retries; attempt++) {
     // 외부에서 취소됐는지 확인
@@ -105,10 +106,26 @@ async function fetchSingleQuote(
     }
 
     try {
+      // 재시도 시 지수 백오프 적용
+      if (attempt > 0) {
+        const backoffDelay = retryDelay * Math.pow(2, attempt - 1);
+        console.log(`[fetchSingleQuote] ${code} retry ${attempt}/${retries}, waiting ${backoffDelay}ms`);
+        await new Promise((resolve) => setTimeout(resolve, backoffDelay));
+      }
+
       const response = await fetchWithTimeout(`/api/stocks/${code}/basic`, {
         timeout,
         signal,
       });
+
+      lastStatus = response.status;
+
+      // 429 Rate Limit - 재시도
+      if (response.status === 429) {
+        console.warn(`[fetchSingleQuote] ${code} 429 rate limit, attempt ${attempt + 1}/${retries + 1}`);
+        lastError = "Rate limit exceeded";
+        continue;
+      }
 
       if (!response.ok) {
         throw new Error(`HTTP ${response.status}`);
@@ -150,13 +167,11 @@ async function fetchSingleQuote(
       } else {
         lastError = "Unknown error";
       }
-
-      // 마지막 시도가 아니면 재시도 대기
-      if (attempt < retries) {
-        await new Promise((resolve) => setTimeout(resolve, retryDelay));
-      }
     }
   }
+
+  // 모든 재시도 실패 - 로그 출력
+  console.error(`[fetchSingleQuote] ${code} failed after ${retries + 1} attempts: ${lastError} (status: ${lastStatus})`);
 
   // 모든 재시도 실패
   return {
@@ -207,9 +222,9 @@ export async function fetchQuotesBatch(
 ): Promise<Map<string, QuoteResult>> {
   const {
     timeout = 8000,
-    retries = 2,
-    retryDelay = 1000,
-    requestDelay = 200,
+    retries = 3,
+    retryDelay = 1500,
+    requestDelay = 300,
     signal,
     onProgress,
   } = options;
