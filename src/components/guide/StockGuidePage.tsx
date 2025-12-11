@@ -60,19 +60,33 @@ export function StockGuidePage() {
   const isSearching = searchQuery.trim().length > 0;
 
   return (
-    <div className="min-h-screen">
+    <div className="relative min-h-screen">
+      {/* 배경 패턴 */}
+      <div className="page-pattern" />
+      <div className="page-gradient-overlay" />
+
       {/* 페이지 헤더 */}
-      <header className="border-b border-zinc-200/70 bg-gradient-to-b from-zinc-50 to-white pb-8 pt-10 dark:border-zinc-800 dark:from-zinc-900 dark:to-zinc-950">
-        <div className="mx-auto max-w-6xl px-4">
+      <header className="relative border-b border-zinc-200/70 bg-gradient-to-br from-white via-amber-50/30 to-white pb-8 pt-10 dark:border-zinc-800 dark:from-zinc-900 dark:via-amber-900/10 dark:to-zinc-950">
+        {/* 배경 장식 */}
+        <div className="absolute -right-20 -top-20 h-60 w-60 rounded-full bg-gradient-to-br from-amber-500/10 to-orange-500/10 blur-3xl" />
+        <div className="absolute -bottom-20 -left-20 h-60 w-60 rounded-full bg-gradient-to-br from-amber-500/5 to-transparent blur-3xl" />
+
+        <div className="relative mx-auto max-w-6xl px-4">
           {/* 타이틀 */}
           <div className="mb-6 text-center">
-            <h1 className="mb-2 text-3xl font-bold tracking-tight text-zinc-900 dark:text-white">
-              주식 가이드
+            <span className="mb-4 inline-flex items-center rounded-full bg-amber-100 px-3 py-1 text-xs font-medium text-amber-700 dark:bg-amber-900/50 dark:text-amber-300">
+              투자 가이드
+            </span>
+            <h1 className="mb-2 text-3xl font-bold tracking-tight text-zinc-900 dark:text-white sm:text-4xl">
+              주식{" "}
+              <span className="bg-gradient-to-r from-amber-600 to-orange-600 bg-clip-text text-transparent">
+                가이드
+              </span>
             </h1>
-            <p className="text-sm text-zinc-500 dark:text-zinc-400">
+            <p className="text-sm text-zinc-500 dark:text-zinc-400 sm:text-base">
               초보 투자자를 위한 핵심 용어와 개념을 한눈에 정리했어요
             </p>
-            <p className="mt-1 text-xs text-zinc-400 dark:text-zinc-500">
+            <p className="mt-2 text-xs text-zinc-400 dark:text-zinc-500">
               * 교육 목적의 정보이며, 투자 조언이 아닙니다
             </p>
           </div>
@@ -86,9 +100,9 @@ export function StockGuidePage() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className={cn(
-                  "h-11 rounded-xl border-zinc-200 bg-white pl-10 pr-4",
-                  "placeholder:text-zinc-400 focus:border-zinc-400 focus:ring-zinc-400",
-                  "dark:border-zinc-700 dark:bg-zinc-800 dark:placeholder:text-zinc-500"
+                  "h-11 rounded-xl border-zinc-200 bg-white/80 pl-10 pr-4 shadow-sm backdrop-blur-sm",
+                  "placeholder:text-zinc-400 focus:border-amber-400 focus:ring-amber-400",
+                  "dark:border-zinc-700 dark:bg-zinc-800/80 dark:placeholder:text-zinc-500 dark:focus:border-amber-500"
                 )}
               />
               <svg
@@ -132,8 +146,8 @@ export function StockGuidePage() {
               size="sm"
               onClick={() => setCompact((prev) => !prev)}
               className={cn(
-                "h-11 shrink-0 rounded-xl px-4 text-sm",
-                compact && "bg-zinc-100 dark:bg-zinc-800"
+                "h-11 shrink-0 rounded-xl px-4 text-sm shadow-sm",
+                compact && "bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300"
               )}
             >
               {compact ? "자세히 보기" : "요약 보기"}
@@ -147,10 +161,10 @@ export function StockGuidePage() {
                 key={category}
                 onClick={() => handleCategoryClick(category)}
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium transition-all",
+                  "inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium transition-all shadow-sm",
                   activeCategory === category
-                    ? "bg-zinc-900 text-white shadow-sm dark:bg-white dark:text-zinc-900"
-                    : "bg-white text-zinc-600 hover:bg-zinc-100 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700",
+                    ? "bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-amber-500/20"
+                    : "bg-white text-zinc-600 hover:bg-amber-50 hover:text-amber-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-amber-900/30 dark:hover:text-amber-300",
                   "border border-zinc-200 dark:border-zinc-700",
                   activeCategory === category && "border-transparent"
                 )}
@@ -164,7 +178,7 @@ export function StockGuidePage() {
       </header>
 
       {/* 콘텐츠 영역 */}
-      <main className="mx-auto max-w-6xl px-4 py-10">
+      <main className="relative mx-auto max-w-6xl px-4 py-10">
         {/* 검색 결과 */}
         {isSearching && (
           <div className="mb-8">
@@ -238,13 +252,20 @@ export function StockGuidePage() {
 
         {/* 푸터 디스클레이머 */}
         <footer className="mt-16 border-t border-zinc-200 pt-8 dark:border-zinc-800">
-          <div className="rounded-xl bg-zinc-50 p-5 dark:bg-zinc-900/50">
-            <p className="text-center text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
-              본 가이드는 교육 목적으로 제공되며, 투자 권유나 매매 추천이
-              아닙니다.
-              <br />
-              실제 투자 결정은 본인의 판단과 책임 하에 이루어져야 합니다.
-            </p>
+          <div className="rounded-2xl border border-amber-200/50 bg-gradient-to-br from-amber-50 to-orange-50/50 p-6 dark:border-amber-800/30 dark:from-amber-900/20 dark:to-orange-900/10">
+            <div className="flex items-start gap-3">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-600 dark:bg-amber-900/50 dark:text-amber-400">
+                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+              </div>
+              <p className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
+                본 가이드는 교육 목적으로 제공되며, 투자 권유나 매매 추천이
+                아닙니다.
+                <br />
+                실제 투자 결정은 본인의 판단과 책임 하에 이루어져야 합니다.
+              </p>
+            </div>
           </div>
         </footer>
       </main>

@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useThemeInsightStore } from "@/store/themeInsightStore";
 import { useMyStocksStore } from "@/store/myStocksStore";
 import { useSymbolMapStore } from "@/lib/symbol";
+import { useSelectedStockStore } from "@/hooks/useSelectedStockStore";
 import { mergeThemeItems, type Theme, type ThemeStockInfo, type ThemeItem } from "@/lib/theme";
 import { fetchQuotesBatch } from "@/lib/quote";
 import { MY_THEME_ID } from "@/data/themes";
@@ -380,6 +381,22 @@ export function ThemeInsightSection() {
     [isMyTheme, moveMyStock]
   );
 
+  // selectedStockStore의 setSelectedStock 함수 가져오기
+  const setSelectedStock = useSelectedStockStore((state) => state.setSelectedStock);
+
+  // 종목 선택 핸들러 (페이지 상단 차트/상세 패널에 반영)
+  const handleSelectStock = useCallback((code: string, name: string) => {
+    // selectedStockStore에 종목 설정
+    setSelectedStock({
+      code,
+      name,
+      marketName: "",
+    });
+
+    // 페이지 상단으로 부드럽게 스크롤
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, [setSelectedStock]);
+
   // 기존 종목 코드 목록 (다이얼로그에서 중복 체크용)
   const existingCodes = useMemo(() => {
     if (isMyTheme) {
@@ -434,6 +451,8 @@ export function ThemeInsightSection() {
               useCardView={isMobile}
               isMyTheme={isMyTheme}
               onMove={isMyTheme ? handleMove : undefined}
+              onSelectStock={handleSelectStock}
+              showDetailLink
             />
           )}
 

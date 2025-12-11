@@ -24,6 +24,10 @@ type ThemeStockListProps = {
   isMyTheme?: boolean;
   /** MY 테마 순서 이동 핸들러 (fromIndex -> toIndex) */
   onMove?: (fromIndex: number, toIndex: number) => void;
+  /** 종목 선택 핸들러 (페이지 이동 대신 상위 컴포넌트에서 처리) */
+  onSelectStock?: (code: string, name: string) => void;
+  /** 상세 페이지 링크 아이콘 표시 여부 */
+  showDetailLink?: boolean;
 };
 
 // 단일 행 컴포넌트 (memo로 최적화)
@@ -32,6 +36,8 @@ const ThemeStockRow = memo(function ThemeStockRow({
   index,
   onRemove,
   onRowClick,
+  onSelectStock,
+  showDetailLink = false,
   isMyTheme = false,
   isSelected = false,
   hasSelection = false,
@@ -40,6 +46,8 @@ const ThemeStockRow = memo(function ThemeStockRow({
   index: number;
   onRemove?: () => void;
   onRowClick?: () => void;
+  onSelectStock?: (code: string, name: string) => void;
+  showDetailLink?: boolean;
   isMyTheme?: boolean;
   isSelected?: boolean;
   hasSelection?: boolean;
@@ -98,14 +106,53 @@ const ThemeStockRow = memo(function ThemeStockRow({
 
       {/* 종목코드 + 이름 */}
       <TableCell className="font-medium">
-        <Link
-          href={`/stock/${item.code}`}
-          className="hover:underline"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <span className="font-semibold">{item.name}</span>
-          <span className="ml-2 text-xs text-zinc-400">{item.code}</span>
-        </Link>
+        <div className="flex items-center gap-2">
+          {onSelectStock ? (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onSelectStock(item.code, item.name);
+              }}
+              className="text-left hover:underline focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-1 rounded-sm"
+            >
+              <span className="font-semibold">{item.name}</span>
+              <span className="ml-2 text-xs text-zinc-400">{item.code}</span>
+            </button>
+          ) : (
+            <Link
+              href={`/stock/${item.code}`}
+              className="hover:underline"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <span className="font-semibold">{item.name}</span>
+              <span className="ml-2 text-xs text-zinc-400">{item.code}</span>
+            </Link>
+          )}
+          {/* 상세 페이지 이동 아이콘 */}
+          {showDetailLink && (
+            <Link
+              href={`/stock/${item.code}`}
+              className="shrink-0 rounded p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-600 dark:hover:bg-zinc-700 dark:hover:text-zinc-300"
+              onClick={(e) => e.stopPropagation()}
+              title="상세 페이지로 이동"
+            >
+              <svg
+                className="h-4 w-4"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth={2}
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
+                />
+              </svg>
+            </Link>
+          )}
+        </div>
       </TableCell>
 
       {/* 배지 */}
@@ -192,6 +239,8 @@ const ThemeStockCard = memo(function ThemeStockCard({
   index,
   onRemove,
   onCardClick,
+  onSelectStock,
+  showDetailLink = false,
   isMyTheme = false,
   isSelected = false,
   hasSelection = false,
@@ -200,6 +249,8 @@ const ThemeStockCard = memo(function ThemeStockCard({
   index: number;
   onRemove?: () => void;
   onCardClick?: () => void;
+  onSelectStock?: (code: string, name: string) => void;
+  showDetailLink?: boolean;
   isMyTheme?: boolean;
   isSelected?: boolean;
   hasSelection?: boolean;
@@ -257,13 +308,49 @@ const ThemeStockCard = memo(function ThemeStockCard({
       {/* 왼쪽: 종목 정보 */}
       <div className="flex-1">
         <div className="flex items-center gap-2">
-          <Link
-            href={`/stock/${item.code}`}
-            className="font-semibold text-zinc-900 hover:underline dark:text-white"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {item.name}
-          </Link>
+          {onSelectStock ? (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onSelectStock(item.code, item.name);
+              }}
+              className="font-semibold text-zinc-900 hover:underline dark:text-white text-left focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-1 rounded-sm"
+            >
+              {item.name}
+            </button>
+          ) : (
+            <Link
+              href={`/stock/${item.code}`}
+              className="font-semibold text-zinc-900 hover:underline dark:text-white"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {item.name}
+            </Link>
+          )}
+          {/* 상세 페이지 이동 아이콘 */}
+          {showDetailLink && (
+            <Link
+              href={`/stock/${item.code}`}
+              className="shrink-0 rounded p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-600 dark:hover:bg-zinc-700 dark:hover:text-zinc-300"
+              onClick={(e) => e.stopPropagation()}
+              title="상세 페이지로 이동"
+            >
+              <svg
+                className="h-4 w-4"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth={2}
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
+                />
+              </svg>
+            </Link>
+          )}
           {/* MY 테마가 아닐 때만 추천 배지 표시 */}
           {!isMyTheme && item.isRecommended && (
             <Badge className="bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 text-[10px] px-1.5 py-0">
@@ -348,6 +435,8 @@ export function ThemeStockList({
   useCardView = false,
   isMyTheme = false,
   onMove,
+  onSelectStock,
+  showDetailLink = false,
 }: ThemeStockListProps) {
   // MY 테마 선택 상태 관리
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
@@ -430,6 +519,8 @@ export function ThemeStockList({
                 : undefined
             }
             onCardClick={() => handleItemClick(index)}
+            onSelectStock={onSelectStock}
+            showDetailLink={showDetailLink}
           />
         ))}
       </div>
@@ -477,6 +568,8 @@ export function ThemeStockList({
                     : undefined
                 }
                 onRowClick={() => handleItemClick(index)}
+                onSelectStock={onSelectStock}
+                showDetailLink={showDetailLink}
               />
             ))}
           </TableBody>

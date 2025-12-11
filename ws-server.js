@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-import "dotenv/config";
+import dotenv from "dotenv";
+dotenv.config({ path: ".env.local" });
 import WebSocket, { WebSocketServer } from "ws";
 import axios from "axios";
 
@@ -52,7 +53,7 @@ async function requestToken() {
     {
       grant_type: "client_credentials",
       appkey: KIWOOM_CLIENT_KEY,
-      appsecret: KIWOOM_SECRET_KEY,
+      secretkey: KIWOOM_SECRET_KEY,
     },
     {
       headers: {
@@ -94,7 +95,7 @@ async function connectUpstream() {
       token: lastToken,
     });
     upstream.send(loginPacket);
-    console.info("[Realtime Proxy] Sent LOGIN packet:", loginPacket);
+    console.info("[Realtime Proxy] Sent LOGIN packet");
   });
 
   upstream.on("message", (raw) => {

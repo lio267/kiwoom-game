@@ -1,53 +1,30 @@
-import axios from "axios";
-import { KIWOOM_API_BASE_URL } from "@/lib/constants/kiwoom";
-
-const TOKEN_PATH = "/oauth2/token";
-const clientKey = process.env.NEXT_PUBLIC_KIWOOM_CLIENT_KEY ?? "";
-const clientSecret = process.env.NEXT_PUBLIC_KIWOOM_SECRET_KEY ?? "";
-
-type TokenResponse = {
-  access_token?: string;
-  token?: string;
-  expires_in?: number;
-  expires_dt?: string;
-  return_code?: number | string;
-  return_msg?: string;
-};
-
 export type IssuedToken = {
   token: string;
   expiresAt: number;
 };
 
+/**
+ * 클라이언트에서 호출: 서버 API를 통해 토큰 발급
+ * 키가 브라우저에 노출되지 않음
+ */
 export async function requestKiwoomToken(): Promise<IssuedToken> {
-  const { data } = await axios.post<TokenResponse>(
-    `${KIWOOM_API_BASE_URL}${TOKEN_PATH}`,
-    {
-      grant_type: "client_credentials",
-      appkey: clientKey,
-      secretkey: clientSecret,
-    },
-    {
-      headers: {
-        "Content-Type": "application/json;charset=UTF-8",
-      },
-    }
-  );
+  const response = await fetch("/api/kiwoom/token", {
+    method: "POST",
+  });
 
-  if (Number(data.return_code ?? 0) !== 0) {
-    throw new Error(data.return_msg || "Failed to issue Kiwoom token");
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    throw new Error(error.message || "Failed to fetch token from server");
   }
 
-  const token = data.access_token || data.token;
-  if (!token) {
+  const data = await response.json();
+
+  if (!data.token) {
     throw new Error("Token is empty");
   }
 
-  const expiresIn =
-    data.expires_in && Number(data.expires_in) > 0
-      ? Number(data.expires_in) * 1000
-      : 60 * 60 * 1000;
-  const expiresAt = Date.now() + expiresIn;
-
-  return { token, expiresAt };
+  return {
+    token: data.token,
+    expiresAt: data.expiresAt ?? Date.now() + 60 * 60 * 1000,
+  };
 }

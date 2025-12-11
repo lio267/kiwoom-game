@@ -15,8 +15,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata = {
-  title: "Kiwoom Stock Viewer",
-  description: "Kiwoom REST + WebSocket stock viewer",
+  title: "LIV - 나만의 시각으로 시장을 보다 | LioView",
+  description: "키움증권 공식 API 기반의 실시간 주식 분석 플랫폼. 종목 분석부터 비교 인사이트까지, 한 곳에서 깔끔하게.",
 };
 
 export default function RootLayout({

@@ -179,8 +179,8 @@ export function NewsSection({
           isLoading={isLoading}
           onResetFilters={handleResetFilters}
           emptyMessage={
-            stockCode
-              ? `${stockCode} 관련 소식이 없습니다.`
+            stockName || stockCode
+              ? `${stockName || stockCode} 관련 소식이 없습니다.`
               : "해당 조건의 항목이 없습니다."
           }
           compact

@@ -3,15 +3,39 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ensureStockUniverse } from "@/lib/kiwoom/api/stock-info";
 import { isSingleJamo, searchStocks } from "@/lib/search/stock-search";
+import {
+  checkRateLimit,
+  getClientIp,
+  RATE_LIMITS,
+} from "@/lib/security/rate-limit";
+import { sanitizeSearchQuery } from "@/lib/security/validation";
 
 const MAX_RESULTS = 20;
+const MAX_KEYWORD_LENGTH = 30;
 
 /**
  * GET /api/stocks/search?q=검색어
  * - 종목코드/종목명에 검색어가 포함된 종목 리스트 반환
  */
 export async function GET(request: NextRequest) {
-  const keyword = request.nextUrl.searchParams.get("q")?.trim() ?? "";
+  // Rate Limiting 체크
+  const clientIp = getClientIp(request);
+  const rateLimitResult = checkRateLimit(
+    `search:${clientIp}`,
+    RATE_LIMITS.SEARCH
+  );
+
+  if (!rateLimitResult.success) {
+    return NextResponse.json(
+      { results: [], error: "요청이 너무 많습니다." },
+      { status: 429 }
+    );
+  }
+
+  const rawKeyword = request.nextUrl.searchParams.get("q")?.trim() ?? "";
+
+  // 입력값 검증 및 정제
+  const keyword = sanitizeSearchQuery(rawKeyword).slice(0, MAX_KEYWORD_LENGTH);
 
   // 검색어 없으면 그냥 빈 리스트
   if (!keyword || keyword.length < 2 || isSingleJamo(keyword)) {
@@ -27,15 +51,12 @@ export async function GET(request: NextRequest) {
       results: sorted.slice(0, MAX_RESULTS),
     });
   } catch (error) {
-    console.error("[/api/stocks/search] Failed to fetch Kiwoom stocks", error);
-
-    const message =
-      error instanceof Error ? error.message : "Unknown Kiwoom search error";
+    // 서버 로그에만 상세 에러 기록
+    console.error("[/api/stocks/search] Error:", error);
 
     return NextResponse.json({
       results: [],
-      error: "Kiwoom search failed",
-      message,
+      error: "종목 검색에 실패했습니다.",
     });
   }
 }

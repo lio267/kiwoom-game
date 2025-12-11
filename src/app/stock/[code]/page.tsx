@@ -111,44 +111,50 @@ export default function StockDetailPage() {
   );
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-10">
-      <div className="w-full">
-        <SearchStockInput
-          onSelect={handleSearchSelect}
-          placeholder="다른 종목을 검색하세요"
-          className="w-full"
-        />
-      </div>
-      <StockHeader
-        code={activeCode}
-        name={snapshot?.name ?? name}
-        basePrice={snapshot?.currentPrice ?? candles.at(-1)?.close}
-        previousClose={snapshot?.previousClose ?? candles.at(-2)?.close}
-        volume={volume}
-      />
-      <section className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-        <div className="mb-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">
-            봉차트
-          </h2>
-          <TimeSelector value={timeframe} onChange={setTimeframe} />
-        </div>
-        {tokenPending ? (
-          <div className="flex h-80 items-center justify-center text-sm text-zinc-500">
-            토큰을 준비 중입니다...
-          </div>
-        ) : (
-          <UnifiedCandleChart
-            stockCode={activeCode}
-            timeframe={timeframe}
-            minuteScope={minuteScope}
-            enabled={chartReady}
+    <div className="relative min-h-screen">
+      {/* 배경 패턴 */}
+      <div className="page-pattern" />
+      <div className="page-gradient-overlay" />
+
+      <main className="relative mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-10">
+        <div className="w-full">
+          <SearchStockInput
+            onSelect={handleSearchSelect}
+            placeholder="다른 종목을 검색하세요"
+            className="w-full shadow-sm"
           />
-        )}
-      </section>
-      <section>
-        <AiCommentaryPanel code={activeCode} name={snapshot?.name ?? name} />
-      </section>
-    </main>
+        </div>
+        <StockHeader
+          code={activeCode}
+          name={snapshot?.name ?? name}
+          basePrice={snapshot?.currentPrice ?? candles.at(-1)?.close}
+          previousClose={snapshot?.previousClose ?? candles.at(-2)?.close}
+          volume={volume}
+        />
+        <section className="rounded-2xl border border-zinc-200/80 bg-white/80 p-6 shadow-sm backdrop-blur-sm dark:border-zinc-800 dark:bg-zinc-900/80">
+          <div className="mb-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">
+              봉차트
+            </h2>
+            <TimeSelector value={timeframe} onChange={setTimeframe} />
+          </div>
+          {tokenPending ? (
+            <div className="flex h-80 items-center justify-center text-sm text-zinc-500">
+              토큰을 준비 중입니다...
+            </div>
+          ) : (
+            <UnifiedCandleChart
+              stockCode={activeCode}
+              timeframe={timeframe}
+              minuteScope={minuteScope}
+              enabled={chartReady}
+            />
+          )}
+        </section>
+        <section>
+          <AiCommentaryPanel code={activeCode} name={snapshot?.name ?? name} />
+        </section>
+      </main>
+    </div>
   );
 }

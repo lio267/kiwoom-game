@@ -8,27 +8,29 @@ import { NewsSection } from "@/components/news";
 import { SectionCard } from "@/components/common/SectionCard";
 import type { NewsItem } from "@/lib/news";
 
-const buildNewsQuery = (name?: string | null, code?: string | null) => {
-  const set = new Set<string>();
-  if (name?.trim()) {
-    set.add(name.trim());
-    const compact = name.replace(/\s+/g, "");
-    if (compact !== name) {
-      set.add(compact);
-    }
+/**
+ * 뉴스 검색 쿼리 생성 (종목명 중심)
+ *
+ * - 종목명이 있으면 종목명만 사용 (가장 정확한 검색)
+ * - 종목명이 없으면 코드 사용 (fallback)
+ *
+ * 예: "두산에너빌리티"
+ */
+const buildNewsQuery = (name?: string | null, code?: string | null): string => {
+  const trimmedName = name?.trim();
+  const trimmedCode = code?.trim();
+
+  // 종목명 우선, 없으면 코드 사용
+  if (trimmedName) {
+    return trimmedName;
   }
-  if (code?.trim()) {
-    set.add(code.trim());
-  }
-  return Array.from(set)
-    .filter(Boolean)
-    .join(" OR ");
+  return trimmedCode ?? "";
 };
 
 export function StockInsightsSection() {
-  const selectedStock = useSelectedStockStore((state) => state.selectedStock);
-  const code = selectedStock?.code;
-  const name = selectedStock?.name;
+  // 개별 selector로 분리하여 확실한 리렌더링 보장
+  const code = useSelectedStockStore((state) => state.selectedStock?.code);
+  const name = useSelectedStockStore((state) => state.selectedStock?.name);
 
   const newsQuery = useMemo(
     () => buildNewsQuery(name, code),
@@ -40,7 +42,7 @@ export function StockInsightsSection() {
     isLoading: newsLoading,
     isError: isNewsError,
     error: newsError,
-  } = useNewsSearch(newsQuery);
+  } = useNewsSearch(newsQuery, { stockName: name });
 
   // API 응답을 NewsItem 형태로 변환
   const newsItems: NewsItem[] = useMemo(

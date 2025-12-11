@@ -11,7 +11,10 @@ export type GuideCategory =
   | "기술적 지표"
   | "주문/거래"
   | "ETF"
-  | "세금/수수료";
+  | "세금/수수료"
+  | "투자 경고/리스크"
+  | "주식 이벤트"
+  | "투자 속어";
 
 /**
  * 구조화된 예시 타입
@@ -628,6 +631,358 @@ const taxesAndFees: GuideItem[] = [
   },
 ];
 
+// 투자 경고/리스크 용어 섹션
+const riskTerms: GuideItem[] = [
+  {
+    id: "investment-warning",
+    category: "투자 경고/리스크",
+    tag: "경고",
+    title: "투자 경고 종목",
+    oneLiner: "금융당국이 투자 위험성을 경고하는 종목",
+    bullets: [
+      "관리종목 지정 전 단계로 주의가 필요한 종목이에요",
+      "실적 악화, 감사의견 거절 등이 원인이 될 수 있어요",
+      "투자 경고 지정 시 변동성이 커질 수 있어요",
+    ],
+    example: {
+      label: "주의 사항",
+      highlight: "투자 경고 → 관리종목 → 상장폐지",
+      description: "투자 경고는 관리종목 전 단계 신호예요. 조기에 리스크를 파악하고 대응하세요.",
+    },
+  },
+  {
+    id: "management-stock",
+    category: "투자 경고/리스크",
+    tag: "경고",
+    title: "관리종목",
+    oneLiner: "상장폐지 우려가 있어 특별 관리되는 종목",
+    bullets: [
+      "2년 연속 영업손실, 자본잠식 등이 지정 사유예요",
+      "매매 시 신용거래가 제한되고 담보 비율이 높아져요",
+      "사유 해소 시 지정 해제, 미해소 시 상장폐지 심사로 넘어가요",
+    ],
+    example: {
+      label: "거래 제한",
+      highlight: "관리종목 = 신용/담보 거래 제한",
+      description: "관리종목은 신용 매수가 불가하고, 담보비율도 높아져 레버리지 투자가 어려워요.",
+    },
+  },
+  {
+    id: "delisting",
+    category: "투자 경고/리스크",
+    tag: "경고",
+    title: "상장폐지",
+    oneLiner: "거래소에서 주식 거래가 중단되는 것",
+    bullets: [
+      "관리종목 사유 미해소, 회계부정, 파산 등이 원인이에요",
+      "상장폐지 결정 시 정리매매 기간(약 7일)이 주어져요",
+      "정리매매 후에는 장외시장에서만 거래 가능해요",
+    ],
+    example: {
+      label: "최악의 시나리오",
+      highlight: "상장폐지 = 투자금 대부분 손실 가능",
+      description: "상장폐지되면 정리매매 기간에 급락하고, 이후 거래가 매우 어려워져요.",
+    },
+  },
+  {
+    id: "trading-halt",
+    category: "투자 경고/리스크",
+    tag: "거래",
+    title: "거래정지",
+    oneLiner: "일시적으로 주식 거래가 멈추는 상태",
+    bullets: [
+      "중요 공시 전후, 주가 급변 시 일시 정지돼요",
+      "정보 비대칭을 방지하기 위한 보호 조치예요",
+      "정지 해제 후 갭 상승/하락이 발생할 수 있어요",
+    ],
+    example: {
+      label: "발생 상황",
+      highlight: "M&A 공시 → 거래정지 → 다음 날 재개",
+      description: "중요 뉴스가 나오면 투자자 보호를 위해 거래를 멈추고, 정보 전파 후 재개해요.",
+    },
+  },
+  {
+    id: "sidecar",
+    category: "투자 경고/리스크",
+    tag: "제도",
+    title: "사이드카",
+    oneLiner: "선물 시장 급변 시 프로그램 매매를 일시 중단",
+    bullets: [
+      "선물 가격이 5% 이상 급변하면 5분간 발동돼요",
+      "주식시장 안정을 위한 긴급 브레이크 역할이에요",
+      "하루 1회만 발동 가능해요",
+    ],
+    example: {
+      label: "발동 조건",
+      highlight: "선물 5% 이상 급변 → 프로그램 매매 5분 정지",
+      description: "기관의 대규모 프로그램 매도로 인한 급락을 막기 위한 안전장치예요.",
+    },
+  },
+  {
+    id: "circuit-breaker",
+    category: "투자 경고/리스크",
+    tag: "제도",
+    title: "서킷브레이커",
+    oneLiner: "주가지수 급락 시 시장 전체 거래를 일시 중단",
+    bullets: [
+      "코스피/코스닥이 8%, 15%, 20% 하락 시 각각 발동돼요",
+      "1단계(8%)는 20분, 2단계(15%)도 20분 정지돼요",
+      "3단계(20%)는 당일 거래 종료돼요",
+    ],
+    example: {
+      label: "단계별 발동",
+      highlight: "코스피 -8% → 서킷브레이커 1단계 (20분 정지)",
+      description: "코로나 폭락 때 서킷브레이커가 연속 발동되기도 했어요. 시장 공포의 신호예요.",
+    },
+  },
+];
+
+// 주식 이벤트 섹션
+const stockEvents: GuideItem[] = [
+  {
+    id: "bonus-issue",
+    category: "주식 이벤트",
+    tag: "이벤트",
+    title: "무상증자",
+    oneLiner: "회사가 주주에게 무료로 새 주식을 나눠주는 것",
+    bullets: [
+      "이익잉여금을 자본금으로 전환하는 방식이에요",
+      "보유 주식 수가 늘지만, 주가는 그만큼 떨어져요 (권리락)",
+      "총 투자 가치는 변하지 않지만 호재로 인식되기도 해요",
+    ],
+    example: {
+      label: "100% 무상증자",
+      highlight: "1주 보유 → 2주로 (주가는 절반으로)",
+      description: "100주를 가졌다면 200주가 돼요. 주가가 반으로 떨어져 총 가치는 동일해요.",
+    },
+  },
+  {
+    id: "rights-issue",
+    category: "주식 이벤트",
+    tag: "이벤트",
+    title: "유상증자",
+    oneLiner: "회사가 새 주식을 발행해 돈을 받고 파는 것",
+    bullets: [
+      "신규 자금 조달이 목적이에요 (사업 확장, 부채 상환 등)",
+      "기존 주주에게 우선 청약권이 주어지는 경우가 많아요",
+      "주식 수 증가로 주당 가치(EPS)가 희석될 수 있어요",
+    ],
+    example: {
+      label: "희석 효과",
+      highlight: "유상증자 발표 → 주가 하락 압력",
+      description: "주식 수가 늘면 기존 주주 지분율이 떨어져요. 자금 용도가 중요한 판단 기준이에요.",
+    },
+  },
+  {
+    id: "stock-split",
+    category: "주식 이벤트",
+    tag: "이벤트",
+    title: "액면분할",
+    oneLiner: "1주를 여러 주로 쪼개 주가를 낮추는 것",
+    bullets: [
+      "주가가 너무 높아 거래가 불편할 때 실시해요",
+      "예: 액면가 5,000원 → 500원으로 10:1 분할",
+      "소액 투자자 접근성이 높아져 거래량이 늘기도 해요",
+    ],
+    example: {
+      label: "10:1 액면분할",
+      highlight: "1주 50만원 → 10주 × 5만원",
+      description: "삼성전자가 2018년 50:1 액면분할로 260만원→5만원대가 됐어요.",
+    },
+  },
+  {
+    id: "capital-reduction",
+    category: "주식 이벤트",
+    tag: "이벤트",
+    title: "감자 (병합)",
+    oneLiner: "회사가 발행 주식 수를 줄이는 것 (토스에서는 '병합'으로 표시)",
+    bullets: [
+      "주식 병합: 여러 주를 1주로 합치는 것 (예: 5주 → 1주)",
+      "유상감자: 주주에게 돈을 돌려주며 주식 수 감소 (주주 이익)",
+      "무상감자: 결손 보전용으로 주식 수만 감소 (주주 손해)",
+    ],
+    example: {
+      label: "5:1 병합 (무상감자)",
+      highlight: "100주 보유 → 20주로 병합 (80% 손실)",
+      description: "토스 등에서 '병합'으로 표시돼요. 무상감자는 사실상 강제 손실이에요.",
+    },
+  },
+  {
+    id: "ex-dividend",
+    category: "주식 이벤트",
+    tag: "이벤트",
+    title: "배당락",
+    oneLiner: "배당 받을 권리가 사라지는 날",
+    bullets: [
+      "배당 기준일 다음 날부터 매수하면 배당을 못 받아요",
+      "배당락일에 주가가 배당금만큼 조정돼요",
+      "연말 배당주는 보통 12월 말이 기준일이에요",
+    ],
+    example: {
+      label: "배당락 효과",
+      highlight: "배당금 2,000원 → 배당락일 주가 2,000원 하락",
+      description: "배당 기준일 전에 사야 배당을 받아요. 배당락일에는 배당금만큼 주가가 빠져요.",
+    },
+  },
+  {
+    id: "rights-ex",
+    category: "주식 이벤트",
+    tag: "이벤트",
+    title: "권리락",
+    oneLiner: "증자 등 권리가 반영되어 주가가 조정되는 것",
+    bullets: [
+      "무상증자, 주식배당 등의 기준일 다음 날 발생해요",
+      "권리락가 = (기존 주가) ÷ (1 + 증자 비율)",
+      "기준일 전에 매수해야 해당 권리를 받을 수 있어요",
+    ],
+    example: {
+      label: "100% 무상증자 권리락",
+      highlight: "주가 10만원 → 권리락가 5만원",
+      description: "권리락 후 주가가 반으로 떨어지지만 주식 수가 2배가 돼서 총 가치는 같아요.",
+    },
+  },
+];
+
+// 투자 속어/시장 용어 섹션
+const investmentSlang: GuideItem[] = [
+  {
+    id: "tenbagger",
+    category: "투자 속어",
+    tag: "속어",
+    title: "텐배거",
+    oneLiner: "주가가 10배 오른 종목 (Ten-bagger)",
+    bullets: [
+      "야구에서 10루타(존재하지 않음)를 의미하는 은유예요",
+      "피터 린치가 만든 용어로 대박 종목을 뜻해요",
+      "멀티배거(multi-bagger)는 여러 배 오른 종목이에요",
+    ],
+    example: {
+      label: "대박 수익",
+      highlight: "100만원 투자 → 1,000만원 (10배)",
+      description: "에코프로 같은 종목이 2023년 텐배거 이상을 달성했어요.",
+    },
+  },
+  {
+    id: "averaging-down",
+    category: "투자 속어",
+    tag: "속어",
+    title: "물타기",
+    oneLiner: "주가가 떨어질 때 추가 매수해 평균 단가를 낮추는 것",
+    bullets: [
+      "평균 매입가를 낮춰 손익분기점을 내리는 전략이에요",
+      "반등 시 빠르게 수익 전환할 수 있어요",
+      "계속 하락하면 손실이 더 커지는 위험이 있어요",
+    ],
+    example: {
+      label: "물타기 예시",
+      highlight: "10,000원 100주 + 8,000원 100주 = 평단 9,000원",
+      description: "물타기 후 9,000원만 회복해도 본전이에요. 하지만 더 떨어지면 손실 확대!",
+    },
+  },
+  {
+    id: "overshooting",
+    category: "투자 속어",
+    tag: "속어",
+    title: "오버슈팅",
+    oneLiner: "주가가 적정 가치를 넘어 과도하게 오르는 현상",
+    bullets: [
+      "시장 과열, 투기 심리로 합리적 수준을 초과해요",
+      "버블 구간에서 자주 발생하며 급락이 뒤따르기도 해요",
+      "반대로 과매도 상태는 '언더슈팅'이라고 해요",
+    ],
+    example: {
+      label: "과열 신호",
+      highlight: "적정가 5만원인데 15만원까지 급등 → 오버슈팅",
+      description: "테마주나 이슈 종목에서 자주 나타나요. 고점 추격 매수는 위험해요.",
+    },
+  },
+  {
+    id: "bag-holder",
+    category: "투자 속어",
+    tag: "속어",
+    title: "존버 / 물리다",
+    oneLiner: "손실 상태에서 팔지 못하고 보유하는 것",
+    bullets: [
+      "존버 = '존경스러운 버티기' 또는 'Just Hold'의 줄임말",
+      "물리다 = 매수 후 주가가 떨어져 손실 상태가 되는 것",
+      "손절 vs 존버는 투자자들의 영원한 고민이에요",
+    ],
+    example: {
+      label: "물린 상황",
+      highlight: "10만원에 매수 → 현재가 5만원 = 50% 물림",
+      description: "존버 성공 사례도 있지만, 상장폐지로 전액 손실되는 경우도 있어요.",
+    },
+  },
+  {
+    id: "ants",
+    category: "투자 속어",
+    tag: "속어",
+    title: "개미",
+    oneLiner: "개인 투자자를 지칭하는 속어",
+    bullets: [
+      "기관, 외국인에 비해 자금력이 작아서 붙은 별명이에요",
+      "동학개미운동(2020년)으로 개미의 힘이 주목받았어요",
+      "서학개미 = 미국 주식 투자 개인투자자",
+    ],
+    example: {
+      label: "투자 주체 비교",
+      highlight: "개미 vs 기관 vs 외국인",
+      description: "개미들이 순매수하면 '개미 물량', 매도하면 '개미 털기'라고 해요.",
+    },
+  },
+  {
+    id: "pump-and-dump",
+    category: "투자 속어",
+    tag: "속어",
+    title: "작전주",
+    oneLiner: "세력이 인위적으로 주가를 올린 뒤 팔아치우는 종목",
+    bullets: [
+      "소문, 리딩방 등으로 개인을 유인해 물량을 떠넘겨요",
+      "급등 후 급락하며 뒤늦게 산 투자자가 손해를 봐요",
+      "불법이지만 적발이 어려워 피해 사례가 많아요",
+    ],
+    example: {
+      label: "전형적 패턴",
+      highlight: "급등 (세력 매집) → 급락 (세력 매도, 개미 손실)",
+      description: "근거 없이 급등하는 종목은 작전주를 의심해야 해요. 추격 매수 금지!",
+    },
+  },
+  {
+    id: "fomo",
+    category: "투자 속어",
+    tag: "속어",
+    title: "FOMO",
+    oneLiner: "상승장을 놓칠까 봐 불안해서 매수하는 심리",
+    bullets: [
+      "Fear Of Missing Out의 약자예요",
+      "남들 다 벌 때 나만 못 번다는 조급함이 원인이에요",
+      "고점 추격 매수로 이어져 손실을 보기 쉬워요",
+    ],
+    example: {
+      label: "FOMO 매수",
+      highlight: "\"다들 사는데 나만 안 사면 손해볼 것 같아...\"",
+      description: "FOMO로 고점에 매수하면 물리기 쉬워요. 냉정하게 판단하세요.",
+    },
+  },
+  {
+    id: "dead-cat-bounce",
+    category: "투자 속어",
+    tag: "속어",
+    title: "데드캣 바운스",
+    oneLiner: "급락 후 일시적으로 반등하다 다시 하락하는 현상",
+    bullets: [
+      "죽은 고양이도 높은 데서 떨어지면 튕긴다는 의미예요",
+      "하락 추세 중 잠깐의 반등을 진짜 반등으로 착각하면 위험해요",
+      "기술적 반등과 추세 전환을 구분해야 해요",
+    ],
+    example: {
+      label: "함정 반등",
+      highlight: "-30% 급락 → +10% 반등 → 다시 -20% 추가 하락",
+      description: "급락 후 반등에 물타기하면 더 큰 손실을 볼 수 있어요.",
+    },
+  },
+];
+
 // 전체 섹션 데이터
 export const guideSections: GuideSection[] = [
   {
@@ -672,6 +1027,27 @@ export const guideSections: GuideSection[] = [
     description: "투자 전 알아두면 좋은 비용과 세금 정보예요",
     items: taxesAndFees,
   },
+  {
+    id: "risk",
+    category: "투자 경고/리스크",
+    title: "투자 경고 / 리스크",
+    description: "투자 전 반드시 알아야 할 경고 신호와 리스크 용어예요",
+    items: riskTerms,
+  },
+  {
+    id: "events",
+    category: "주식 이벤트",
+    title: "주식 이벤트",
+    description: "증자, 감자, 액면분할 등 주요 기업 이벤트를 알아봐요",
+    items: stockEvents,
+  },
+  {
+    id: "slang",
+    category: "투자 속어",
+    title: "투자 속어 / 시장 용어",
+    description: "투자자들 사이에서 자주 쓰이는 속어와 은어예요",
+    items: investmentSlang,
+  },
 ];
 
 // 전체 아이템 flat 배열 (검색용)
@@ -685,6 +1061,9 @@ export const categoryIcons: Record<GuideCategory, string> = {
   "주문/거래": "🔄",
   "ETF": "📦",
   "세금/수수료": "💰",
+  "투자 경고/리스크": "⚠️",
+  "주식 이벤트": "📅",
+  "투자 속어": "💬",
 };
 
 // 탭별 요약 예시 데이터
@@ -825,6 +1204,75 @@ export const quickExamplesByCategory: Record<GuideCategory, QuickExample[]> = {
       subtitle: "일반 투자자",
       highlight: "매매차익 1억 → 양도세 0원",
       footer: "일반 개인투자자의 국내 주식 차익은 비과세",
+    },
+  ],
+  "투자 경고/리스크": [
+    {
+      id: "risk-warning",
+      title: "경고 단계",
+      subtitle: "위험 순서",
+      highlight: "투자 경고 → 관리종목 → 상장폐지",
+      footer: "단계별 리스크가 높아져요. 조기 대응이 중요해요",
+    },
+    {
+      id: "risk-circuit",
+      title: "서킷브레이커",
+      subtitle: "시장 급락 시",
+      highlight: "코스피 -8% → 거래 20분 정지",
+      footer: "시장 전체가 급락할 때 발동되는 안전장치예요",
+    },
+    {
+      id: "risk-halt",
+      title: "거래정지",
+      subtitle: "개별 종목",
+      highlight: "중요 공시 → 거래 일시 중단",
+      footer: "정보 비대칭을 방지하기 위한 보호 조치예요",
+    },
+  ],
+  "주식 이벤트": [
+    {
+      id: "event-bonus",
+      title: "무상증자",
+      subtitle: "주식 증가",
+      highlight: "100주 → 200주 (주가 절반)",
+      footer: "주식 수가 늘지만 총 가치는 동일해요",
+    },
+    {
+      id: "event-split",
+      title: "액면분할",
+      subtitle: "주가 낮추기",
+      highlight: "50만원 1주 → 5만원 10주",
+      footer: "소액 투자자 접근성을 높이는 이벤트예요",
+    },
+    {
+      id: "event-reduction",
+      title: "감자 (병합)",
+      subtitle: "주의!",
+      highlight: "100주 → 20주 (5:1 병합)",
+      footer: "토스에서 '병합'으로 표시. 무상감자는 강제 손실이에요",
+    },
+  ],
+  "투자 속어": [
+    {
+      id: "slang-tenbagger",
+      title: "텐배거",
+      subtitle: "대박 종목",
+      highlight: "100만원 → 1,000만원 (10배)",
+      footer: "피터 린치가 만든 용어. 대박 종목을 의미해요",
+    },
+    {
+      id: "slang-averaging",
+      title: "물타기",
+      subtitle: "추가 매수",
+      highlight: "평단 10,000원 → 9,000원으로",
+      footer: "하락 시 추가 매수로 평균 단가를 낮추는 전략",
+    },
+    {
+      id: "slang-fomo",
+      title: "FOMO",
+      subtitle: "조급 심리",
+      highlight: "\"나만 못 사면 손해볼 것 같아\"",
+      footer: "놓칠까 봐 고점 추격 매수하는 심리예요",
     },
   ],
 };

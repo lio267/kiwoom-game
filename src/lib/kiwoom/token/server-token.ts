@@ -1,4 +1,4 @@
-import { requestKiwoomToken } from "./token-request";
+import { requestKiwoomTokenFromServer } from "./server-token-request";
 import { isTokenValid } from "./token-utils";
 
 let serverSnapshot: { token: string | null; expiresAt: number } = {
@@ -16,7 +16,7 @@ export async function ensureServerKiwoomAccessToken(
   }
 
   if (!serverTokenPromise) {
-    serverTokenPromise = requestKiwoomToken()
+    serverTokenPromise = requestKiwoomTokenFromServer()
       .then(({ token, expiresAt }) => {
         serverSnapshot = { token, expiresAt };
         return token;
