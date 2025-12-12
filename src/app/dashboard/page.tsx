@@ -26,7 +26,7 @@ export default function DashboardPage() {
         {/* 헤더 카드 */}
         <div className="relative overflow-hidden rounded-2xl border border-zinc-200/80 bg-gradient-to-br from-white via-indigo-50/30 to-white p-8 shadow-sm dark:border-zinc-800 dark:from-zinc-900 dark:via-indigo-900/10 dark:to-zinc-900/50">
           {/* 배경 장식 */}
-          <div className="absolute -right-20 -top-20 h-60 w-60 rounded-full bg-gradient-to-br from-indigo-500/10 to-violet-500/10 blur-3xl" />
+          <div className="absolute -right-20 -top-20 h-60 w-60 rounded-full bg-gradient-to-br from-blue-500/10 to-slate-500/5 blur-3xl" />
 
           <div className="relative">
             <span className="inline-flex items-center rounded-full bg-indigo-100 px-3 py-1 text-xs font-medium text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300">
@@ -34,7 +34,7 @@ export default function DashboardPage() {
             </span>
             <h1 className="mt-4 text-3xl font-bold text-zinc-900 dark:text-zinc-50">
               환영합니다,{" "}
-              <span className="bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-[#3182F6] to-[#60A5FA] bg-clip-text text-transparent">
                 {data?.user?.name ?? "사용자"}
               </span>
               님
@@ -63,7 +63,7 @@ export default function DashboardPage() {
         </div>
 
         {/* 안내 카드 */}
-        <div className="rounded-2xl border border-indigo-200/50 bg-gradient-to-br from-indigo-50 to-violet-50/50 p-5 dark:border-indigo-800/30 dark:from-indigo-900/20 dark:to-violet-900/10">
+        <div className="rounded-2xl border border-blue-200/50 bg-gradient-to-br from-blue-50/50 to-slate-50/50 p-5 dark:border-blue-800/30 dark:from-blue-900/20 dark:to-slate-900/10">
           <div className="flex items-start gap-3">
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-100 text-indigo-600 dark:bg-indigo-900/50 dark:text-indigo-400">
               <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>

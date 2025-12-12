@@ -12,6 +12,8 @@ import {
   YAxis,
 } from "recharts";
 import type { Props as DefaultLegendContentProps } from "recharts/types/component/DefaultLegendContent";
+import type { TooltipProps } from "recharts";
+import type { NameType, ValueType } from "recharts/types/component/DefaultTooltipContent";
 import { SectionCard } from "@/components/common/SectionCard";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -28,6 +30,12 @@ const dateFormatter = new Intl.DateTimeFormat("ko-KR", {
   month: "short",
   day: "numeric",
   timeZone: "Asia/Seoul",
+});
+
+/** 금액 포맷터 (1,000원 형식) */
+const priceFormatter = new Intl.NumberFormat("ko-KR", {
+  style: "decimal",
+  maximumFractionDigits: 0,
 });
 
 type CompareChartProps = {
@@ -77,17 +85,22 @@ export function CompareChartSection({
   const [showInsights, setShowInsights] = useState(false);
 
   const compareData = stocks.length > 0 ? stocks : null;
+
+  // 차트 데이터: 수익률(%)과 종가(close) 모두 포함
   const chartData = useMemo(() => {
     if (!compareData) {
       return [];
     }
+    // dateMap: { [date]: { [code]: percent, [code_close]: close } }
     const dateMap = new Map<string, Record<string, number>>();
     compareData.forEach((stock) => {
       stock.history.forEach((point) => {
         if (!dateMap.has(point.date)) {
           dateMap.set(point.date, {});
         }
-        dateMap.get(point.date)![stock.code] = point.percent;
+        const record = dateMap.get(point.date)!;
+        record[stock.code] = point.percent;
+        record[`${stock.code}_close`] = point.close;
       });
     });
     return Array.from(dateMap.entries())
@@ -96,6 +109,89 @@ export function CompareChartSection({
         ...values,
       }))
       .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+  }, [compareData]);
+
+  // 커스텀 Tooltip 컴포넌트
+  const CustomTooltip = useMemo(() => {
+    if (!compareData) return undefined;
+
+    // 종목별 색상 매핑 (인덱스 기반)
+    const stocksWithColor = compareData.map((stock, index) => ({
+      ...stock,
+      color: chartSeriesPalette[index % chartSeriesPalette.length],
+    }));
+
+    return function TooltipContent({
+      active,
+      payload,
+      label,
+    }: TooltipProps<ValueType, NameType>) {
+      if (!active || !payload?.length) {
+        return null;
+      }
+
+      // payload[0].payload에서 전체 row 데이터 추출
+      const row = payload[0]?.payload as Record<string, number | string> | undefined;
+      if (!row) return null;
+
+      return (
+        <div
+          className="rounded-2xl border bg-white/95 px-4 py-3 shadow-xl backdrop-blur-sm dark:bg-zinc-900/95"
+          style={{ borderColor: chartTheme.tooltipBorder }}
+        >
+          {/* 날짜 헤더 */}
+          <p className="mb-2 text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+            {dateFormatter.format(new Date(label as string))}
+          </p>
+
+          {/* 종목별 데이터 - compareData를 순회하여 row에서 값 추출 */}
+          <div className="space-y-1.5">
+            {stocksWithColor.map((stock) => {
+              const percent = row[stock.code] as number | undefined;
+              const close = row[`${stock.code}_close`] as number | undefined;
+
+              // 데이터가 없으면 해당 종목 스킵
+              if (percent === undefined) return null;
+
+              const isPositive = percent >= 0;
+
+              return (
+                <div key={stock.code} className="flex items-center gap-2 text-xs">
+                  <span
+                    className="h-2 w-2 shrink-0 rounded-full"
+                    style={{ backgroundColor: stock.color }}
+                  />
+                  <span className="text-zinc-600 dark:text-zinc-400">
+                    {stock.name} ({stock.code})
+                  </span>
+                  <span className="ml-auto flex items-center gap-1.5 tabular-nums">
+                    <span
+                      className={cn(
+                        "font-semibold",
+                        isPositive
+                          ? "text-rose-600 dark:text-rose-400"
+                          : "text-blue-600 dark:text-blue-400"
+                      )}
+                    >
+                      {isPositive ? "+" : ""}
+                      {percent.toFixed(2)}%
+                    </span>
+                    {close !== undefined && (
+                      <>
+                        <span className="text-zinc-300 dark:text-zinc-600">|</span>
+                        <span className="font-medium text-zinc-700 dark:text-zinc-300">
+                          {priceFormatter.format(close)}원
+                        </span>
+                      </>
+                    )}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      );
+    };
   }, [compareData]);
 
   // 인사이트 생성
@@ -140,7 +236,7 @@ export function CompareChartSection({
       {!isLoading && !hasEnoughSelection && (
         <div className="py-8 text-center">
           <p className="text-sm text-zinc-500">
-            최소 2개 이상의 종목을 선택하면 차트가 표시됩니다.
+            종목을 선택하면 차트가 표시됩니다.
           </p>
           <p className="mt-1 text-xs text-zinc-400">
             인사이트는 최소 2개 종목부터 확인할 수 있어요.
@@ -172,16 +268,8 @@ export function CompareChartSection({
                   tickFormatter={(value: number) => `${value.toFixed(1)}%`}
                 />
                 <Tooltip
-                  contentStyle={{
-                    borderRadius: 16,
-                    border: `1px solid ${chartTheme.tooltipBorder}`,
-                    background: chartTheme.tooltipBg,
-                    boxShadow: "0 20px 25px -5px rgba(15,23,42,0.08)",
-                  }}
-                  formatter={(value: number) => `${value.toFixed(2)}%`}
-                  labelFormatter={(value: string) =>
-                    dateFormatter.format(new Date(value))
-                  }
+                  content={CustomTooltip}
+                  cursor={{ stroke: chartTheme.grid, strokeWidth: 1 }}
                 />
                 <Legend
                   verticalAlign="top"
@@ -219,6 +307,7 @@ export function CompareChartSection({
               periodLabel={periodLabel}
               isLoading={isLoading}
               hasEnoughStocks={hasEnoughSelection}
+              showGrouped={true}
             />
           )}
         </>

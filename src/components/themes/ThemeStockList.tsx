@@ -11,7 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { cn } from "@/lib/utils";
+import { cn, buildAiInsightsUrl } from "@/lib/utils";
 import type { ThemeItem } from "@/lib/theme";
 
 type ThemeStockListProps = {
@@ -121,7 +121,7 @@ const ThemeStockRow = memo(function ThemeStockRow({
             </button>
           ) : (
             <Link
-              href={`/stock/${item.code}`}
+              href={buildAiInsightsUrl({ code: item.code, name: item.name })}
               className="hover:underline"
               onClick={(e) => e.stopPropagation()}
             >
@@ -129,13 +129,13 @@ const ThemeStockRow = memo(function ThemeStockRow({
               <span className="ml-2 text-xs text-zinc-400">{item.code}</span>
             </Link>
           )}
-          {/* 상세 페이지 이동 아이콘 */}
+          {/* AI 해설 보기 아이콘 */}
           {showDetailLink && (
             <Link
-              href={`/stock/${item.code}`}
+              href={buildAiInsightsUrl({ code: item.code, name: item.name })}
               className="shrink-0 rounded p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-600 dark:hover:bg-zinc-700 dark:hover:text-zinc-300"
               onClick={(e) => e.stopPropagation()}
-              title="상세 페이지로 이동"
+              title="AI 해설 보기"
             >
               <svg
                 className="h-4 w-4"
@@ -321,20 +321,20 @@ const ThemeStockCard = memo(function ThemeStockCard({
             </button>
           ) : (
             <Link
-              href={`/stock/${item.code}`}
+              href={buildAiInsightsUrl({ code: item.code, name: item.name })}
               className="font-semibold text-zinc-900 hover:underline dark:text-white"
               onClick={(e) => e.stopPropagation()}
             >
               {item.name}
             </Link>
           )}
-          {/* 상세 페이지 이동 아이콘 */}
+          {/* AI 해설 보기 아이콘 */}
           {showDetailLink && (
             <Link
-              href={`/stock/${item.code}`}
+              href={buildAiInsightsUrl({ code: item.code, name: item.name })}
               className="shrink-0 rounded p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-600 dark:hover:bg-zinc-700 dark:hover:text-zinc-300"
               onClick={(e) => e.stopPropagation()}
-              title="상세 페이지로 이동"
+              title="AI 해설 보기"
             >
               <svg
                 className="h-4 w-4"

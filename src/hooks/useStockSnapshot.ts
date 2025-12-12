@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { getCachedSnapshot } from "@/lib/cache/marketDataCache";
 import type { StockSnapshot } from "@/types";
 
 type UseStockSnapshotOptions = {
@@ -10,6 +9,32 @@ type UseStockSnapshotOptions = {
 };
 
 export type SnapshotDelayStatus = "loading" | "delayed" | "timeout";
+
+/** 서버 API를 통해 스냅샷 조회 */
+async function fetchSnapshotFromApi(code: string): Promise<StockSnapshot> {
+  const response = await fetch(`/api/kiwoom/quote/${code}`);
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    throw new Error(error.message || "Failed to fetch snapshot");
+  }
+  const data = await response.json();
+  // API 응답을 StockSnapshot 형식으로 매핑
+  return {
+    code: data.code,
+    name: data.name,
+    currentPrice: data.price,
+    previousClose: data.previousClose,
+    change: data.change,
+    changeRate: data.changeRate,
+    volume: data.volume,
+    // 밸류에이션 지표 (API에서 제공되면 포함)
+    ...(data.per !== undefined && { per: data.per }),
+    ...(data.pbr !== undefined && { pbr: data.pbr }),
+    ...(data.roe !== undefined && { roe: data.roe }),
+    ...(data.eps !== undefined && { eps: data.eps }),
+    ...(data.marketCap !== undefined && { marketCap: data.marketCap }),
+  };
+}
 
 export function useStockSnapshot(
   code?: string | null,
@@ -53,7 +78,7 @@ export function useStockSnapshot(
       if (!code) {
         throw new Error("종목 코드가 필요합니다.");
       }
-      return getCachedSnapshot(code);
+      return fetchSnapshotFromApi(code);
     },
     staleTime: 5_000,
     gcTime: 60_000,

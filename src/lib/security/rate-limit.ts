@@ -99,8 +99,8 @@ export function getClientIp(request: Request): string {
 export const RATE_LIMITS = {
   /** 일반 API: 분당 60회 */
   DEFAULT: { limit: 60, windowMs: 60_000 },
-  /** 검색 API: 분당 30회 */
-  SEARCH: { limit: 30, windowMs: 60_000 },
+  /** 검색 API: 분당 120회 (타이핑 검색 고려) */
+  SEARCH: { limit: 120, windowMs: 60_000 },
   /** AI API: 분당 10회 (비용 고려) */
   AI: { limit: 10, windowMs: 60_000 },
   /** 인증 API: 분당 5회 (브루트포스 방지) */

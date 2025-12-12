@@ -39,11 +39,30 @@ export async function GET(_request: Request, context: RouteContext) {
       return Number.isNaN(parsed) ? 0 : parsed;
     };
 
+    /** 밸류에이션 지표용 파서 (null 반환 가능) */
+    const toNullableNumber = (value?: string | number | null): number | null => {
+      if (value === null || value === undefined) return null;
+      if (typeof value === "number") return Number.isFinite(value) ? value : null;
+      const trimmed = String(value).trim();
+      if (!trimmed || trimmed === "-" || trimmed.toLowerCase() === "n/a") return null;
+      const sanitized = trimmed.replace(/,/g, "");
+      const parsed = parseFloat(sanitized);
+      return Number.isNaN(parsed) ? null : parsed;
+    };
+
     const price = Math.abs(toNumber(data.cur_prc));
     const volume = Math.abs(toNumber(data.trde_qty));
     const change = toNumber(data.pred_pre);
     const changeRate = toNumber(data.flu_rt);
     const previousClose = Math.abs(toNumber(data.base_pric));
+
+    // 밸류에이션 지표 파싱 (ka10001)
+    const per = toNullableNumber(data.per);
+    const eps = toNullableNumber(data.eps);
+    const pbr = toNullableNumber(data.pbr);
+    const roe = toNullableNumber(data.roe);
+    const bps = toNullableNumber(data.bps);
+    const marketCap = Math.abs(toNumber(data.siga_totl));
 
     return NextResponse.json({
       code: data.stk_cd,
@@ -53,6 +72,13 @@ export async function GET(_request: Request, context: RouteContext) {
       change,
       changeRate,
       previousClose,
+      // 밸류에이션 지표 (null이 아닌 경우만 포함)
+      ...(per !== null && { per }),
+      ...(eps !== null && { eps }),
+      ...(pbr !== null && { pbr }),
+      ...(roe !== null && { roe }),
+      ...(bps !== null && { bps }),
+      ...(marketCap > 0 && { marketCap }),
       time: new Date().toLocaleTimeString("ko-KR"),
     });
   } catch (error) {

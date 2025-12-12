@@ -10,6 +10,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { buildAiInsightsUrl } from "@/lib/utils";
 
 type Theme = {
   id: string;
@@ -74,7 +75,7 @@ function StockRow({ code }: { code: string }) {
   return (
     <TableRow className="hover:bg-zinc-50 dark:hover:bg-zinc-800/50">
       <TableCell className="font-medium">
-        <Link href={`/stock/${code}`} className="hover:underline">
+        <Link href={buildAiInsightsUrl({ code, name })} className="hover:underline">
           {code}
         </Link>
       </TableCell>

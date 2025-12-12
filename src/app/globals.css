@@ -2,7 +2,40 @@
 
 :root {
   --background: #ffffff;
-  --foreground: #171717;
+  --foreground: #1e293b;
+
+  /* 타이포그래피 스케일 */
+  --font-size-xs: 0.8125rem;   /* 13px */
+  --font-size-sm: 0.875rem;    /* 14px */
+  --font-size-base: 0.9375rem; /* 15px - 기본 폰트 크기 +1 */
+  --font-size-lg: 1.0625rem;   /* 17px */
+  --font-size-xl: 1.25rem;     /* 20px */
+  --font-size-2xl: 1.5rem;     /* 24px */
+  --font-size-3xl: 1.875rem;   /* 30px */
+  --font-size-4xl: 2.25rem;    /* 36px */
+
+  /* 줄 간격 */
+  --line-height-tight: 1.25;
+  --line-height-normal: 1.5;
+  --line-height-relaxed: 1.625;
+  --line-height-loose: 1.75;
+
+  /* 색상 대비 강화 */
+  --text-primary: #0f172a;
+  --text-secondary: #334155;
+  --text-tertiary: #64748b;
+  --text-muted: #94a3b8;
+
+  /* 카드 색상 (토스 스타일 - 미묘한 색상 또는 무채색 기반) */
+  --card-my: #FFFBEB;
+  --card-news: #F0F7FF;
+  --card-guide: #F8FAFC;
+  --card-mover: #F0FDF4;
+
+  /* 강조 색상 (토스 블루 계열 - 차분하고 신뢰감 있는 컬러) */
+  --accent-primary: #3182F6;
+  --accent-primary-hover: #1B64DA;
+  --accent-secondary: #4A9DFF;
 }
 
 @theme inline {
@@ -15,14 +48,26 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --background: #0a0a0a;
-    --foreground: #ededed;
+    --foreground: #f1f5f9;
+    --text-primary: #f8fafc;
+    --text-secondary: #e2e8f0;
+    --text-tertiary: #94a3b8;
+    --text-muted: #64748b;
   }
+}
+
+html {
+  font-size: 15px; /* 기본 폰트 크기 +1 단계 */
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  line-height: var(--line-height-relaxed);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  letter-spacing: -0.01em;
 }
 
 /* Animations */
@@ -117,39 +162,39 @@ body {
   background-size: 200% 100%;
 }
 
-/* Gradient text utility */
+/* Gradient text utility - 토스 스타일 (그라데이션 최소화, 단색 선호) */
 .gradient-text-indigo {
-  background: linear-gradient(to right, #4f46e5, #7c3aed);
+  background: linear-gradient(to right, #3182F6, #4A9DFF);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
 }
 
 .gradient-text-emerald {
-  background: linear-gradient(to right, #059669, #14b8a6);
+  background: linear-gradient(to right, #059669, #10B981);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
 }
 
 .gradient-text-violet {
-  background: linear-gradient(to right, #7c3aed, #a855f7);
+  background: linear-gradient(to right, #3182F6, #60A5FA);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
 }
 
-/* Card hover glow effect */
+/* Card hover glow effect - 토스 스타일 (미묘한 그림자) */
 .card-glow {
   transition: box-shadow 0.3s ease;
 }
 
 .card-glow:hover {
-  box-shadow: 0 0 40px -10px rgba(99, 102, 241, 0.3);
+  box-shadow: 0 4px 24px -4px rgba(0, 0, 0, 0.08);
 }
 
 .dark .card-glow:hover {
-  box-shadow: 0 0 40px -10px rgba(99, 102, 241, 0.2);
+  box-shadow: 0 4px 24px -4px rgba(0, 0, 0, 0.3);
 }
 
 /* Custom scrollbar */
@@ -177,4 +222,221 @@ body {
 
 .dark .custom-scrollbar::-webkit-scrollbar-thumb:hover {
   background: rgba(255, 255, 255, 0.3);
+}
+
+/* ======================================
+   향상된 타이포그래피 유틸리티
+   ====================================== */
+
+/* 제목 계층 */
+.heading-1 {
+  font-size: var(--font-size-3xl);
+  font-weight: 700;
+  line-height: var(--line-height-tight);
+  color: var(--text-primary);
+  letter-spacing: -0.025em;
+}
+
+.heading-2 {
+  font-size: var(--font-size-2xl);
+  font-weight: 600;
+  line-height: var(--line-height-tight);
+  color: var(--text-primary);
+  letter-spacing: -0.02em;
+}
+
+.heading-3 {
+  font-size: var(--font-size-xl);
+  font-weight: 600;
+  line-height: var(--line-height-normal);
+  color: var(--text-primary);
+}
+
+/* 본문 텍스트 */
+.body-text {
+  font-size: var(--font-size-base);
+  line-height: var(--line-height-relaxed);
+  color: var(--text-secondary);
+}
+
+.body-text-sm {
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-relaxed);
+  color: var(--text-tertiary);
+}
+
+/* 보조 텍스트 */
+.caption {
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-normal);
+  color: var(--text-muted);
+}
+
+/* 최대 폭 제한 (가독성) */
+.max-w-prose-custom {
+  max-width: 70ch;
+}
+
+/* ======================================
+   카드 스타일 개선
+   ====================================== */
+
+/* 카드 hover 효과 */
+.card-interactive {
+  transition: all 0.2s ease-out;
+}
+
+.card-interactive:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px -5px rgba(0, 0, 0, 0.08), 0 4px 10px -4px rgba(0, 0, 0, 0.05);
+}
+
+.dark .card-interactive:hover {
+  box-shadow: 0 8px 25px -5px rgba(0, 0, 0, 0.4), 0 4px 10px -4px rgba(0, 0, 0, 0.3);
+}
+
+/* 카드 배경 색상 (타입별) */
+.card-bg-my {
+  background-color: var(--card-my);
+}
+
+.card-bg-news {
+  background-color: var(--card-news);
+}
+
+.card-bg-guide {
+  background-color: var(--card-guide);
+}
+
+.card-bg-mover {
+  background-color: var(--card-mover);
+}
+
+/* ======================================
+   강조 버튼 스타일
+   ====================================== */
+
+/* 토스 스타일 primary 버튼 - 단색, 미묘한 그림자 */
+.btn-primary-accent {
+  background: var(--accent-primary);
+  color: white;
+  font-weight: 500;
+  padding: 0.625rem 1.25rem;
+  border-radius: 0.75rem;
+  box-shadow: 0 2px 8px -2px rgba(49, 130, 246, 0.25);
+  transition: all 0.2s ease-out;
+}
+
+.btn-primary-accent:hover {
+  background: var(--accent-primary-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px -2px rgba(49, 130, 246, 0.3);
+}
+
+/* ======================================
+   텍스트 섀도우 효과
+   ====================================== */
+
+.text-shadow-subtle {
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.heading-shadow {
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+/* ======================================
+   시선 유도 애니메이션
+   ====================================== */
+
+@keyframes gentle-pulse {
+  0%, 100% {
+    opacity: 1;
+    box-shadow: 0 0 0 0 rgba(49, 130, 246, 0.15);
+  }
+  50% {
+    opacity: 0.95;
+    box-shadow: 0 0 0 4px rgba(49, 130, 246, 0);
+  }
+}
+
+.attention-pulse {
+  animation: gentle-pulse 2s ease-in-out infinite;
+}
+
+/* ======================================
+   아이콘 배지 스타일
+   ====================================== */
+
+.icon-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.625rem;
+  font-size: 1.125rem;
+  flex-shrink: 0;
+}
+
+.icon-badge-amber {
+  background: linear-gradient(135deg, #fef3c7 0%, #fcd34d 100%);
+}
+
+.icon-badge-blue {
+  background: linear-gradient(135deg, #dbeafe 0%, #60a5fa 100%);
+}
+
+.icon-badge-purple {
+  background: linear-gradient(135deg, #EFF6FF 0%, #93C5FD 100%);
+}
+
+.icon-badge-green {
+  background: linear-gradient(135deg, #dcfce7 0%, #4ade80 100%);
+}
+
+/* ======================================
+   태그 색상 구분
+   ====================================== */
+
+.tag-my {
+  background-color: #EFF6FF;
+  color: #1D4ED8;
+  border-color: #BFDBFE;
+}
+
+.tag-news {
+  background-color: #dbeafe;
+  color: #1d4ed8;
+  border-color: #93c5fd;
+}
+
+.tag-defense {
+  background-color: #fef3c7;
+  color: #92400e;
+  border-color: #fcd34d;
+}
+
+.tag-bio {
+  background-color: #dcfce7;
+  color: #15803d;
+  border-color: #86efac;
+}
+
+/* ======================================
+   반응형 조정
+   ====================================== */
+
+@media (max-width: 640px) {
+  html {
+    font-size: 15px;
+  }
+
+  .heading-1 {
+    font-size: var(--font-size-2xl);
+  }
+
+  .heading-2 {
+    font-size: var(--font-size-xl);
+  }
 }

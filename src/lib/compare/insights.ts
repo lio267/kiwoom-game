@@ -19,15 +19,30 @@ export type InsightType =
   | "relative"
   | "misc";
 
+/** 인사이트 세부 카테고리 (요약문 생성용) */
+export type InsightCategory =
+  | "bestReturn"
+  | "worstReturn"
+  | "highVolatility"
+  | "lowVolatility"
+  | "momentumShift"
+  | "correlation";
+
 export interface PerformanceInsight {
   id: string;
   type: InsightType;
+  /** 인사이트 세부 카테고리 */
+  category?: InsightCategory;
   /** 한 줄 요약 (굵게 표시) */
   title: string;
   /** 차트에서 관찰된 사실/해석 (데이터 기반) */
   explanation: string;
   /** 실제 투자에서 어떻게 활용할 수 있는지 */
   howToUse: string;
+  /** 관련 종목 코드 목록 */
+  stockCodes: string[];
+  /** 관련 종목명 목록 */
+  stockNames: string[];
 }
 
 export interface StockSeries {
@@ -222,6 +237,7 @@ export function generatePerformanceInsights(
     insights.push({
       id: "top-return",
       type: "return",
+      category: "bestReturn",
       title: TEMPLATES.topReturn.title(top.name, periodLabel),
       explanation: TEMPLATES.topReturn.explanation(
         top.name,
@@ -229,12 +245,15 @@ export function generatePerformanceInsights(
         returnDiff.toFixed(1)
       ),
       howToUse: TEMPLATES.topReturn.howToUse(top.name),
+      stockCodes: [top.code],
+      stockNames: [top.name],
     });
 
     if (sortedByReturn.length > 2) {
       insights.push({
         id: "bottom-return",
         type: "return",
+        category: "worstReturn",
         title: TEMPLATES.bottomReturn.title(bottom.name, periodLabel),
         explanation: TEMPLATES.bottomReturn.explanation(
           bottom.name,
@@ -242,6 +261,8 @@ export function generatePerformanceInsights(
           returnDiff.toFixed(1)
         ),
         howToUse: TEMPLATES.bottomReturn.howToUse(bottom.name),
+        stockCodes: [bottom.code],
+        stockNames: [bottom.name],
       });
     }
   }
@@ -261,23 +282,29 @@ export function generatePerformanceInsights(
     insights.push({
       id: "high-volatility",
       type: "volatility",
+      category: "highVolatility",
       title: TEMPLATES.highVolatility.title(highVol.name),
       explanation: TEMPLATES.highVolatility.explanation(
         highVol.name,
         highVol.stdDev.toFixed(2)
       ),
       howToUse: TEMPLATES.highVolatility.howToUse(highVol.name),
+      stockCodes: [highVol.code],
+      stockNames: [highVol.name],
     });
 
     insights.push({
       id: "low-volatility",
       type: "volatility",
+      category: "lowVolatility",
       title: TEMPLATES.lowVolatility.title(lowVol.name),
       explanation: TEMPLATES.lowVolatility.explanation(
         lowVol.name,
         lowVol.stdDev.toFixed(2)
       ),
       howToUse: TEMPLATES.lowVolatility.howToUse(lowVol.name),
+      stockCodes: [lowVol.code],
+      stockNames: [lowVol.name],
     });
   }
 
@@ -310,6 +337,7 @@ export function generatePerformanceInsights(
       insights.push({
         id: "momentum-up",
         type: "momentum",
+        category: "momentumShift",
         title: TEMPLATES.momentumUp.title(strongMomentum.name),
         explanation: TEMPLATES.momentumUp.explanation(
           strongMomentum.name,
@@ -317,6 +345,8 @@ export function generatePerformanceInsights(
           fmt(strongMomentum.prevChange)
         ),
         howToUse: TEMPLATES.momentumUp.howToUse(strongMomentum.name),
+        stockCodes: [strongMomentum.code],
+        stockNames: [strongMomentum.name],
       });
     }
 
@@ -324,6 +354,7 @@ export function generatePerformanceInsights(
       insights.push({
         id: "momentum-down",
         type: "momentum",
+        category: "momentumShift",
         title: TEMPLATES.momentumDown.title(weakMomentum.name),
         explanation: TEMPLATES.momentumDown.explanation(
           weakMomentum.name,
@@ -331,6 +362,8 @@ export function generatePerformanceInsights(
           fmt(weakMomentum.prevChange)
         ),
         howToUse: TEMPLATES.momentumDown.howToUse(weakMomentum.name),
+        stockCodes: [weakMomentum.code],
+        stockNames: [weakMomentum.name],
       });
     }
   }
@@ -362,6 +395,7 @@ export function generatePerformanceInsights(
       insights.push({
         id: "high-correlation",
         type: "correlation",
+        category: "correlation",
         title: TEMPLATES.highCorrelation.title(highCorr.s1.name, highCorr.s2.name),
         explanation: TEMPLATES.highCorrelation.explanation(
           highCorr.s1.name,
@@ -372,6 +406,8 @@ export function generatePerformanceInsights(
           highCorr.s1.name,
           highCorr.s2.name
         ),
+        stockCodes: [highCorr.s1.code, highCorr.s2.code],
+        stockNames: [highCorr.s1.name, highCorr.s2.name],
       });
     }
 
@@ -379,6 +415,7 @@ export function generatePerformanceInsights(
       insights.push({
         id: "low-correlation",
         type: "correlation",
+        category: "correlation",
         title: TEMPLATES.lowCorrelation.title(lowCorr.s1.name, lowCorr.s2.name),
         explanation: TEMPLATES.lowCorrelation.explanation(
           lowCorr.s1.name,
@@ -389,6 +426,8 @@ export function generatePerformanceInsights(
           lowCorr.s1.name,
           lowCorr.s2.name
         ),
+        stockCodes: [lowCorr.s1.code, lowCorr.s2.code],
+        stockNames: [lowCorr.s1.name, lowCorr.s2.name],
       });
     }
   }
@@ -414,6 +453,7 @@ export function generatePerformanceInsights(
       insights.push({
         id: "recent-strong",
         type: "relative",
+        category: "bestReturn",
         title: TEMPLATES.recentStrong.title(recentStrong.name, recentDays),
         explanation: TEMPLATES.recentStrong.explanation(
           recentStrong.name,
@@ -421,11 +461,14 @@ export function generatePerformanceInsights(
           recentDays
         ),
         howToUse: TEMPLATES.recentStrong.howToUse(recentStrong.name),
+        stockCodes: [recentStrong.code],
+        stockNames: [recentStrong.name],
       });
 
       insights.push({
         id: "recent-weak",
         type: "relative",
+        category: "worstReturn",
         title: TEMPLATES.recentWeak.title(recentWeak.name, recentDays),
         explanation: TEMPLATES.recentWeak.explanation(
           recentWeak.name,
@@ -433,12 +476,108 @@ export function generatePerformanceInsights(
           recentDays
         ),
         howToUse: TEMPLATES.recentWeak.howToUse(recentWeak.name),
+        stockCodes: [recentWeak.code],
+        stockNames: [recentWeak.name],
       });
     }
   }
 
   // 최대 8개로 제한
   return insights.slice(0, 8);
+}
+
+// ============================================================================
+// 그룹핑 및 요약 헬퍼 함수
+// ============================================================================
+
+/** 종목 코드별로 인사이트를 그룹핑 */
+export type GroupedInsights = Record<string, PerformanceInsight[]>;
+
+export interface StockInsightGroup {
+  code: string;
+  name: string;
+  insights: PerformanceInsight[];
+  summary: string;
+}
+
+/** 인사이트 카테고리별 요약 레이블 */
+const CATEGORY_SUMMARY_LABELS: Record<InsightCategory, string> = {
+  bestReturn: "단기 강세",
+  worstReturn: "부진 흐름",
+  highVolatility: "높은 변동성",
+  lowVolatility: "안정 흐름",
+  momentumShift: "모멘텀 변화",
+  correlation: "유사 흐름",
+};
+
+/**
+ * 인사이트를 종목 코드별로 그룹핑하는 헬퍼 함수
+ */
+export function groupInsightsByStock(
+  insights: PerformanceInsight[]
+): GroupedInsights {
+  const grouped: GroupedInsights = {};
+
+  for (const insight of insights) {
+    for (const code of insight.stockCodes) {
+      if (!grouped[code]) {
+        grouped[code] = [];
+      }
+      grouped[code].push(insight);
+    }
+  }
+
+  return grouped;
+}
+
+/**
+ * 그룹핑된 인사이트에서 종목별 요약문 생성
+ */
+export function generateStockSummary(insights: PerformanceInsight[]): string {
+  const categories = new Set<InsightCategory>();
+
+  for (const insight of insights) {
+    if (insight.category) {
+      categories.add(insight.category);
+    }
+  }
+
+  const labels = Array.from(categories)
+    .map((cat) => CATEGORY_SUMMARY_LABELS[cat])
+    .filter(Boolean);
+
+  if (labels.length === 0) {
+    return "분석 결과가 있습니다.";
+  }
+
+  return labels.join(", ");
+}
+
+/**
+ * 인사이트를 종목별 그룹 배열로 변환
+ */
+export function getStockInsightGroups(
+  insights: PerformanceInsight[]
+): StockInsightGroup[] {
+  const grouped = groupInsightsByStock(insights);
+  const groups: StockInsightGroup[] = [];
+
+  for (const [code, stockInsights] of Object.entries(grouped)) {
+    // 첫 번째 인사이트에서 종목명 추출
+    const name = stockInsights[0]?.stockNames.find((n, i) =>
+      stockInsights[0]?.stockCodes[i] === code
+    ) ?? code;
+
+    groups.push({
+      code,
+      name,
+      insights: stockInsights,
+      summary: generateStockSummary(stockInsights),
+    });
+  }
+
+  // 인사이트 개수가 많은 순으로 정렬
+  return groups.sort((a, b) => b.insights.length - a.insights.length);
 }
 
 // 기간 레이블 매핑

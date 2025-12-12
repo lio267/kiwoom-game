@@ -12,7 +12,7 @@ export function LandingFooter() {
     <footer className="border-t border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950">
       {/* 하단 CTA 섹션 */}
       <div className="mx-auto max-w-6xl px-4 py-16 sm:py-20">
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-600 via-violet-600 to-purple-700 p-8 sm:p-12">
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#3182F6] to-[#1B64DA] p-8 sm:p-12">
           {/* 배경 패턴 */}
           <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxnIGZpbGw9IiNmZmYiIGZpbGwtb3BhY2l0eT0iMC4wNSI+PGNpcmNsZSBjeD0iMzAiIGN5PSIzMCIgcj0iMiIvPjwvZz48L2c+PC9zdmc+')] opacity-50" />
 
@@ -37,8 +37,9 @@ export function LandingFooter() {
             <div className="mt-8 flex flex-col items-center justify-center gap-4 sm:flex-row">
               <Button
                 asChild
+                variant="ghost"
                 size="lg"
-                className="bg-white px-8 text-indigo-600 shadow-xl shadow-indigo-900/20 hover:bg-indigo-50"
+                className="bg-white px-8 text-[#3182F6] shadow-xl shadow-blue-900/20 hover:bg-blue-50 hover:text-[#1B64DA]"
               >
                 <Link href="/stocks">
                   지금 시작하기
@@ -60,8 +61,8 @@ export function LandingFooter() {
             {/* 소셜 프루프 */}
             <div className="mt-10 flex items-center justify-center gap-4">
               <div className="flex -space-x-2">
-                {["bg-blue-400", "bg-emerald-400", "bg-amber-400", "bg-rose-400", "bg-violet-400"].map((bg, i) => (
-                  <div key={i} className={`h-8 w-8 rounded-full ${bg} ring-2 ring-indigo-600 flex items-center justify-center text-[10px] font-bold text-white`}>
+                {["bg-blue-400", "bg-emerald-400", "bg-amber-400", "bg-rose-400", "bg-sky-400"].map((bg, i) => (
+                  <div key={i} className={`h-8 w-8 rounded-full ${bg} ring-2 ring-blue-600 flex items-center justify-center text-[10px] font-bold text-white`}>
                     {["K", "S", "H", "L", "J"][i]}
                   </div>
                 ))}

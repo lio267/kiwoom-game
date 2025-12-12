@@ -59,7 +59,7 @@ const steps = [
         <path strokeLinecap="round" strokeLinejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z" />
       </svg>
     ),
-    gradient: "from-violet-500 to-purple-500",
+    gradient: "from-[#3182F6] to-blue-500",
     preview: (
       <div className="mt-4 rounded-lg bg-zinc-100 p-3 dark:bg-zinc-800">
         <div className="flex items-center gap-2">
@@ -83,13 +83,13 @@ export function HowItWorks() {
       <div className="mx-auto max-w-6xl px-4 py-20 sm:py-24">
         {/* 섹션 헤더 */}
         <div className="text-center">
-          <span className="inline-flex items-center rounded-full bg-violet-100 px-3 py-1 text-xs font-medium text-violet-700 dark:bg-violet-900/50 dark:text-violet-300">
+          <span className="inline-flex items-center rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-[#3182F6] dark:bg-blue-900/50 dark:text-blue-300">
             시작 가이드
           </span>
           <h2 className="mt-4 text-2xl font-bold text-zinc-900 dark:text-white sm:text-3xl lg:text-4xl">
             3단계로 시작하는
             <br className="sm:hidden" />
-            <span className="bg-gradient-to-r from-violet-600 to-indigo-600 bg-clip-text text-transparent"> 스마트 투자</span>
+            <span className="bg-gradient-to-r from-[#3182F6] to-[#60A5FA] bg-clip-text text-transparent"> 스마트 투자</span>
           </h2>
           <p className="mx-auto mt-4 max-w-xl text-zinc-600 dark:text-zinc-400">
             복잡한 설정 없이, 바로 시작할 수 있습니다.
@@ -99,7 +99,7 @@ export function HowItWorks() {
         {/* 스텝 카드 - 타임라인 스타일 */}
         <div className="relative mt-16">
           {/* 연결선 */}
-          <div className="absolute left-1/2 top-0 hidden h-full w-0.5 -translate-x-1/2 bg-gradient-to-b from-blue-500 via-emerald-500 to-violet-500 md:block" />
+          <div className="absolute left-1/2 top-0 hidden h-full w-0.5 -translate-x-1/2 bg-gradient-to-b from-blue-500 via-emerald-500 to-blue-500 md:block" />
 
           <div className="space-y-12 md:space-y-0">
             {steps.map((item, idx) => (

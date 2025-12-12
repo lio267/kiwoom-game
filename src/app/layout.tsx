@@ -17,6 +17,12 @@ const geistMono = Geist_Mono({
 export const metadata = {
   title: "LIV - 나만의 시각으로 시장을 보다 | LioView",
   description: "키움증권 공식 API 기반의 실시간 주식 분석 플랫폼. 종목 분석부터 비교 인사이트까지, 한 곳에서 깔끔하게.",
+  icons: {
+    icon: [
+      { url: "/favicon.svg", type: "image/svg+xml" },
+    ],
+    apple: "/favicon.svg",
+  },
 };
 
 export default function RootLayout({
@@ -27,7 +33,7 @@ export default function RootLayout({
   return (
     <html lang="ko" suppressHydrationWarning>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} bg-zinc-50 text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-50`}
+        className={`${geistSans.variable} ${geistMono.variable} bg-slate-50 text-slate-900 antialiased dark:bg-zinc-950 dark:text-zinc-50`}
         suppressHydrationWarning
       >
         <ReactQueryProvider>

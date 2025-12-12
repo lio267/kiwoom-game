@@ -45,8 +45,8 @@ const features = [
         <path strokeLinecap="round" strokeLinejoin="round" d="M6 6h.008v.008H6V6z" />
       </svg>
     ),
-    gradient: "from-violet-500 to-purple-500",
-    iconBg: "bg-violet-500",
+    gradient: "from-[#3182F6] to-blue-500",
+    iconBg: "bg-[#3182F6]",
   },
   {
     title: "AI 차트 분석",
@@ -102,7 +102,7 @@ export function FeatureGrid() {
           <h2 className="mt-4 text-2xl font-bold text-zinc-900 dark:text-white sm:text-3xl lg:text-4xl">
             투자에 필요한 모든 것,
             <br className="sm:hidden" />
-            <span className="bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent"> 한 곳에서</span>
+            <span className="bg-gradient-to-r from-[#3182F6] to-[#60A5FA] bg-clip-text text-transparent"> 한 곳에서</span>
           </h2>
           <p className="mx-auto mt-4 max-w-2xl text-zinc-600 dark:text-zinc-400">
             복잡한 투자 분석을 간단하게. 실시간 데이터와 AI 인사이트로 더 나은 투자 결정을 내리세요.

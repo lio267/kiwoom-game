@@ -113,3 +113,27 @@ export const cleanNewsText = (text?: string | null) => {
   cleaned = cleaned.replace(/\s\s+/g, " ").trim();
   return cleaned;
 };
+
+/**
+ * AI 인사이트 페이지 URL 생성
+ * @param code - 종목 코드 (6자리)
+ * @param name - 종목명
+ * @param market - 시장명 (거래소, 코스닥 등, 기본값: 거래소)
+ */
+export const buildAiInsightsUrl = ({
+  code,
+  name,
+  market = "거래소",
+}: {
+  code: string;
+  name: string;
+  market?: string;
+}): string => {
+  const params = new URLSearchParams();
+  params.set("code", code);
+  params.set("name", name);
+  if (market) {
+    params.set("market", market);
+  }
+  return `/ai-insights?${params.toString()}`;
+};

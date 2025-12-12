@@ -90,11 +90,33 @@ export function StockSearchPanel() {
         signal,
       });
 
+      // 상태 코드별 분기 처리
       if (!response.ok) {
-        throw new Error("종목 검색에 실패했습니다.");
+        // 404: 검색 결과 없음 (정상 케이스)
+        if (response.status === 404) {
+          return [];
+        }
+        // 429: Rate limit
+        if (response.status === 429) {
+          throw new Error("요청이 너무 많습니다. 잠시 후 다시 시도해주세요.");
+        }
+        // 502: 외부 API 호출 실패
+        if (response.status === 502) {
+          throw new Error("종목 정보를 가져올 수 없습니다. 잠시 후 다시 시도해주세요.");
+        }
+        // 기타 에러
+        throw new Error(`검색 API 실패 (status: ${response.status})`);
       }
 
-      const payload = (await response.json()) as SearchResponse;
+      // JSON 파싱 오류 예외 처리
+      const text = await response.text();
+      let payload: SearchResponse;
+      try {
+        payload = JSON.parse(text) as SearchResponse;
+      } catch {
+        throw new Error("응답 데이터 파싱에 실패했습니다.");
+      }
+
       const data = payload.results ?? [];
 
       // 레이스 컨디션 방지: 최신 요청인지 확인
@@ -294,8 +316,8 @@ export function StockSearchPanel() {
 
   return (
     <Card ref={containerRef} className="relative overflow-visible">
-      <CardHeader className="space-y-4">
-        <div className="space-y-3">
+      <CardHeader className="space-y-5">
+        <div className="space-y-2">
           <CardTitle>종목 검색</CardTitle>
           <CardDescription>
             종목명 또는 코드를 입력하면 실시간으로 최적화된 순서의 결과를 확인할
@@ -327,22 +349,22 @@ export function StockSearchPanel() {
             onCompositionEnd={handleCompositionEnd}
           />
           {showDropdown && (
-            <div className="absolute left-0 right-0 top-full z-20 mt-3 rounded-2xl border border-zinc-200 bg-white/95 shadow-2xl backdrop-blur-sm dark:border-zinc-800 dark:bg-zinc-900/95">
-              <div className="max-h-[420px] overflow-y-auto p-3">
+            <div className="absolute left-0 right-0 top-full z-20 mt-3 rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-zinc-800 dark:bg-zinc-900">
+              <div className="max-h-[420px] overflow-y-auto p-4">
                 {isLoading && (
                   <div className="space-y-3 p-2">
                     {Array.from({ length: 4 }).map((_, index) => (
-                      <Skeleton key={index} className="h-14 w-full" />
+                      <Skeleton key={index} className="h-16 w-full rounded-xl" />
                     ))}
                   </div>
                 )}
                 {!isLoading && list.length === 0 && (
-                  <p className="px-2 py-6 text-sm text-zinc-500">
+                  <p className="px-2 py-8 text-center text-base text-slate-500">
                     검색 결과가 없습니다.
                   </p>
                 )}
                 {!isLoading && list.length > 0 && (
-                  <ul className="space-y-2">
+                  <ul className="space-y-2.5">
                     {list.map((item) => {
                       const active = selectedStock?.code === item.code;
                       return (
@@ -350,29 +372,29 @@ export function StockSearchPanel() {
                           <button
                             type="button"
                             onClick={() => handleSelect(item)}
-                            className={`w-full rounded-xl border px-4 py-3 text-left transition ${
+                            className={`w-full rounded-xl border px-5 py-4 text-left transition-all duration-200 ${
                               active
-                                ? "border-zinc-900 bg-zinc-900 text-white dark:border-white dark:bg-white dark:text-zinc-900"
-                                : "border-zinc-200 hover:border-zinc-400 dark:border-zinc-800 dark:hover:border-zinc-600"
+                                ? "border-[#3182F6] bg-[#3182F6] text-white shadow-lg shadow-blue-200 dark:shadow-blue-900/30"
+                                : "border-slate-200 bg-white hover:border-slate-400 hover:shadow-md dark:border-zinc-700 dark:bg-zinc-800 dark:hover:border-zinc-600"
                             }`}
                           >
-                            <div className="flex flex-col gap-1">
-                              <div className="flex items-center justify-between text-sm">
-                                <span className="font-semibold">
+                            <div className="flex flex-col gap-2">
+                              <div className="flex items-center justify-between">
+                                <span className="text-base font-semibold">
                                   {item.name}
                                 </span>
-                                <span className="text-xs opacity-80">
+                                <span className={`font-mono text-sm ${active ? "text-blue-100" : "text-slate-500"}`}>
                                   {item.code}
                                 </span>
                               </div>
-                              <div className="flex flex-wrap items-center gap-2 text-xs opacity-80">
-                                <Badge variant="outline">
+                              <div className="flex flex-wrap items-center gap-2.5">
+                                <Badge variant={active ? "default" : "outline"} className={active ? "bg-blue-500 border-blue-400" : ""}>
                                   {item.marketName || "시장 미정"}
                                 </Badge>
-                                <span>
+                                <span className={`text-sm ${active ? "text-blue-100" : "text-slate-500"}`}>
                                   상장일 {formatDateLabel(item.regDay)}
                                 </span>
-                                <span>
+                                <span className={`text-sm ${active ? "text-blue-100" : "text-slate-500"}`}>
                                   상장주식수 {formatNumber(item.listCount)}
                                 </span>
                               </div>
@@ -389,7 +411,7 @@ export function StockSearchPanel() {
         </div>
       </CardHeader>
       <CardContent className="pt-0">
-        <p className="text-sm text-zinc-500">{helperText}</p>
+        <p className="text-base text-slate-500 leading-relaxed">{helperText}</p>
       </CardContent>
     </Card>
   );

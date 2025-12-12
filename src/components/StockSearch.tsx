@@ -7,6 +7,7 @@ import { useStockStore } from "@/store/useStockStore";
 import { useKiwoomToken } from "@/lib/kiwoom/token/client";
 import { useHydrated } from "@/hooks/useHydrated";
 import { useStockList } from "@/hooks/kiwoom/useStockList";
+import { buildAiInsightsUrl } from "@/lib/utils";
 
 const MAX_RESULTS = 8;
 
@@ -58,7 +59,12 @@ export function StockSearch() {
 
   const handleSelect = (item: StockItem) => {
     setSelected(item);
-    router.push(`/stock/${item.code}`);
+    // AI 인사이트 페이지로 이동
+    router.push(buildAiInsightsUrl({
+      code: item.code,
+      name: item.name,
+      market: "거래소",
+    }));
   };
 
   if (!hydrated) {

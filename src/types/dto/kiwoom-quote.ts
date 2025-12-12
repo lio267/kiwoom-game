@@ -48,6 +48,13 @@ export interface KiwoomSnapshotDTO {
   pred_pre: string;
   flu_rt: string;
   trde_qty: string;
+  // ka10001 추가 필드: 주식기본정보요청
+  per?: string;     // PER (주가수익비율)
+  eps?: string;     // EPS (주당순이익)
+  pbr?: string;     // PBR (주가순자산비율)
+  roe?: string;     // ROE (자기자본이익률)
+  bps?: string;     // BPS (주당순자산)
+  siga_totl?: string; // 시가총액
 }
 
 export interface KiwoomIndustryListItemDTO {

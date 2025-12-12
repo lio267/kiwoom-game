@@ -3,6 +3,7 @@
 import { memo } from "react";
 import { cn } from "@/lib/utils";
 import type { PerformanceInsight, InsightType } from "@/lib/compare/insights";
+import { GroupedInsightsPanel } from "./GroupedInsightsPanel";
 
 interface PerformanceInsightsPanelProps {
   insights: PerformanceInsight[];
@@ -11,6 +12,8 @@ interface PerformanceInsightsPanelProps {
   isLoading: boolean;
   /** 종목이 2개 이상 선택되었는지 */
   hasEnoughStocks: boolean;
+  /** 종목별 그룹핑 뷰 사용 여부 (기본: false) */
+  showGrouped?: boolean;
 }
 
 // 인사이트 타입별 아이콘 매핑
@@ -23,13 +26,13 @@ const INSIGHT_ICONS: Record<InsightType, string> = {
   misc: "💡",
 };
 
-// 인사이트 타입별 배경색 (transition 제거하여 깜빡임 방지)
+// 인사이트 타입별 배경색 (토스 스타일 - 미묘한 색상)
 const INSIGHT_COLORS: Record<InsightType, string> = {
   return: "bg-emerald-50/80 dark:bg-emerald-950/30",
   volatility: "bg-amber-50/80 dark:bg-amber-950/30",
   momentum: "bg-blue-50/80 dark:bg-blue-950/30",
-  correlation: "bg-purple-50/80 dark:bg-purple-950/30",
-  relative: "bg-indigo-50/80 dark:bg-indigo-950/30",
+  correlation: "bg-slate-50/80 dark:bg-zinc-900/50",
+  relative: "bg-sky-50/80 dark:bg-sky-950/30",
   misc: "bg-zinc-50/80 dark:bg-zinc-900/50",
 };
 
@@ -81,7 +84,20 @@ export const PerformanceInsightsPanel = memo(function PerformanceInsightsPanel({
   periodLabel,
   isLoading,
   hasEnoughStocks,
+  showGrouped = false,
 }: PerformanceInsightsPanelProps) {
+  // 그룹핑 뷰 사용 시 GroupedInsightsPanel로 위임
+  if (showGrouped) {
+    return (
+      <GroupedInsightsPanel
+        insights={insights}
+        periodLabel={periodLabel}
+        isLoading={isLoading}
+        hasEnoughStocks={hasEnoughStocks}
+      />
+    );
+  }
+
   // 종목이 2개 미만인 경우
   if (!hasEnoughStocks) {
     return (

@@ -13,6 +13,7 @@ import { useKiwoomToken } from "@/lib/kiwoom/token/client";
 import { useHydrated } from "@/hooks/useHydrated";
 import { AiCommentaryPanel } from "@/components/ai/AiCommentaryPanel";
 import { SearchStockInput } from "@/components/SearchStockInput";
+import { buildAiInsightsUrl } from "@/lib/utils";
 
 const CHART_TIMER_DELAY_MS = 10_000;
 const SNAPSHOT_TIMER_DELAY_MS = 60_000;
@@ -57,14 +58,12 @@ export default function StockDetailPage() {
     if (!queriesEnabled) {
       return;
     }
-    console.log("StockDetailPage: Starting timers", { activeCode, queriesEnabled });
     const chartTimer = setTimeout(() => setChartEnabled(true), CHART_TIMER_DELAY_MS);
     const snapshotTimer = setTimeout(
       () => setSnapshotEnabled(true),
       SNAPSHOT_TIMER_DELAY_MS
     );
     return () => {
-      console.log("StockDetailPage: Cleanup timers", { activeCode, queriesEnabled });
       clearTimeout(chartTimer);
       clearTimeout(snapshotTimer);
       setChartEnabled(false);
@@ -101,8 +100,12 @@ export default function StockDetailPage() {
       if (!nextCode) {
         return;
       }
-      void stock;
-      router.push(`/stock/${nextCode}`);
+      // AI 인사이트 페이지로 이동
+      router.push(buildAiInsightsUrl({
+        code: stock.code,
+        name: stock.name,
+        market: stock.marketName || stock.marketCode || "거래소",
+      }));
       if (typeof window !== "undefined") {
         window.scrollTo({ top: 0, behavior: "smooth" });
       }

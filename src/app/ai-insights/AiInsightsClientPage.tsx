@@ -122,16 +122,16 @@ export function AiInsightsClientPage() {
 
       <main className="relative mx-auto flex w-full max-w-4xl flex-col gap-8 px-4 py-16 sm:py-24">
         {/* 헤더 섹션 */}
-        <div className="relative overflow-hidden rounded-2xl border border-zinc-200/80 bg-gradient-to-br from-white via-violet-50/30 to-white p-8 dark:border-zinc-800 dark:from-zinc-900 dark:via-violet-900/10 dark:to-zinc-900/50">
+        <div className="relative overflow-hidden rounded-2xl border border-zinc-200/80 bg-gradient-to-br from-white via-blue-50/20 to-white p-8 dark:border-zinc-800 dark:from-zinc-900 dark:via-blue-900/10 dark:to-zinc-900/50">
           {/* 배경 장식 */}
-          <div className="absolute -right-20 -top-20 h-60 w-60 rounded-full bg-gradient-to-br from-violet-500/10 to-purple-500/10 blur-3xl" />
-          <div className="absolute -bottom-20 -left-20 h-60 w-60 rounded-full bg-gradient-to-br from-violet-500/5 to-transparent blur-3xl" />
+          <div className="absolute -right-20 -top-20 h-60 w-60 rounded-full bg-gradient-to-br from-blue-500/10 to-slate-500/5 blur-3xl" />
+          <div className="absolute -bottom-20 -left-20 h-60 w-60 rounded-full bg-gradient-to-br from-blue-500/5 to-transparent blur-3xl" />
 
           <div className="relative flex flex-col items-center text-center">
-            <span className="mb-4 inline-flex items-center rounded-full bg-violet-100 px-3 py-1 text-xs font-medium text-violet-700 dark:bg-violet-900/50 dark:text-violet-300">
+            <span className="mb-4 inline-flex items-center rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-[#3182F6] dark:bg-blue-900/50 dark:text-blue-300">
               AI Powered
             </span>
-            <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-500 to-purple-600 text-white shadow-lg shadow-violet-500/30">
+            <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#3182F6] text-white shadow-lg shadow-blue-500/30">
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 width="32"
@@ -148,7 +148,7 @@ export function AiInsightsClientPage() {
             </div>
             <h1 className="text-3xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50 sm:text-4xl">
               AI 차트{" "}
-              <span className="bg-gradient-to-r from-violet-600 to-purple-600 bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-[#3182F6] to-[#60A5FA] bg-clip-text text-transparent">
                 코멘터리
               </span>
             </h1>
@@ -177,7 +177,7 @@ export function AiInsightsClientPage() {
                 key={stock.code}
                 variant="outline"
                 onClick={() => handlePopularSelect(stock)}
-                className="rounded-full transition-all hover:border-violet-300 hover:bg-violet-50 hover:text-violet-700 dark:hover:border-violet-700 dark:hover:bg-violet-900/30 dark:hover:text-violet-300"
+                className="rounded-full transition-all hover:border-blue-300 hover:bg-blue-50 hover:text-[#3182F6] dark:hover:border-blue-700 dark:hover:bg-blue-900/30 dark:hover:text-blue-300"
               >
                 {stock.name}
               </Button>
@@ -188,7 +188,7 @@ export function AiInsightsClientPage() {
         <section className="space-y-4 rounded-2xl border border-zinc-200/80 bg-white/80 p-6 shadow-sm backdrop-blur-sm dark:border-zinc-800 dark:bg-zinc-900/80">
           {selectedStock ? (
             <div className="space-y-4 text-center sm:text-left">
-              <p className="text-xs uppercase tracking-wide text-violet-600 dark:text-violet-300">
+              <p className="text-xs uppercase tracking-wide text-[#3182F6] dark:text-blue-300">
                 선택된 종목
               </p>
               <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-3">
@@ -233,9 +233,9 @@ export function AiInsightsClientPage() {
           )}
         </section>
 
-        <div className="mt-6 rounded-2xl border border-violet-200/50 bg-gradient-to-br from-violet-50 to-purple-50/50 p-5 dark:border-violet-800/30 dark:from-violet-900/20 dark:to-purple-900/10">
+        <div className="mt-6 rounded-2xl border border-blue-200/50 bg-gradient-to-br from-blue-50/50 to-slate-50/50 p-5 dark:border-blue-800/30 dark:from-blue-900/20 dark:to-slate-900/10">
           <div className="flex items-start gap-3">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-violet-100 text-violet-600 dark:bg-violet-900/50 dark:text-violet-400">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-[#3182F6] dark:bg-blue-900/50 dark:text-blue-400">
               <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
               </svg>

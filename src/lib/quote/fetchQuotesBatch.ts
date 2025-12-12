@@ -109,7 +109,6 @@ async function fetchSingleQuote(
       // 재시도 시 지수 백오프 적용
       if (attempt > 0) {
         const backoffDelay = retryDelay * Math.pow(2, attempt - 1);
-        console.log(`[fetchSingleQuote] ${code} retry ${attempt}/${retries}, waiting ${backoffDelay}ms`);
         await new Promise((resolve) => setTimeout(resolve, backoffDelay));
       }
 

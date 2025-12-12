@@ -24,7 +24,7 @@ const categoryConfig: Record<
   },
   report: {
     label: "리포트",
-    className: "bg-violet-500/15 text-violet-700 dark:text-violet-300",
+    className: "bg-slate-500/15 text-slate-700 dark:text-slate-300",
   },
 };
 

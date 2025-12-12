@@ -5,6 +5,7 @@ import Link from "next/link";
 import { CompareSearchPanel } from "@/components/compare/CompareSearchPanel";
 import { CompareChartSection } from "@/components/compare/CompareChartSection";
 import { CompareMetricsTable } from "@/components/compare/CompareMetricsTable";
+import { ComparePageInsightsSection } from "@/components/insights";
 import { useCompareStore } from "@/store/useCompareStore";
 import { useCompareStockQueries } from "@/hooks/useCompareStockQueries";
 import { PageHeader } from "@/components/common/PageHeader";
@@ -20,7 +21,7 @@ export function ComparePageContent() {
   const setPeriod = useCompareStore((state) => state.setPeriod);
   const intervalPreset = useChartSettings((state) => state.intervalPreset);
   const codes = useMemo(() => selections.map((item) => item.code), [selections]);
-  const hasEnoughSelection = codes.length >= 2;
+  const hasEnoughSelection = codes.length >= 1;
   const {
     stocks,
     pendingCodes,
@@ -38,14 +39,14 @@ export function ComparePageContent() {
       <div className="absolute inset-0 -z-10 bg-[linear-gradient(to_right,#8080800a_1px,transparent_1px),linear-gradient(to_bottom,#8080800a_1px,transparent_1px)] bg-[size:24px_24px]" />
       <div className="absolute inset-0 -z-10 bg-gradient-to-b from-white via-transparent to-white dark:from-zinc-950 dark:to-zinc-950" />
 
-      <main className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-8 sm:py-10 lg:py-12">
+      <main className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 py-8 sm:py-10 lg:py-14">
         <PageHeader
           eyebrow="멀티 종목 비교"
           title="종목 비교"
           subtitle="여러 종목의 수익률과 핵심 지표를 한눈에 비교하세요. 정규화 차트로 직관적인 비교가 가능합니다."
           gradient="emerald"
           actions={
-            <Button asChild variant="outline" className="gap-2">
+            <Button asChild variant="primary" className="gap-2 shadow-sm">
               <Link href="/stocks">
                 <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -76,6 +77,9 @@ export function ComparePageContent() {
           pendingCodes={pendingCodes}
           loadingStatuses={loadingStatuses}
         />
+
+        {/* AI 인사이트 피드 섹션 */}
+        <ComparePageInsightsSection compareStocks={selections} />
       </main>
     </div>
   );

@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { SectionCard } from "@/components/common/SectionCard";
+import { Tooltip } from "@/components/ui/tooltip";
 import { cn, formatNumber } from "@/lib/utils";
 import type { CompareStockResponse } from "@/types";
 
@@ -14,54 +15,65 @@ type SortKey =
   | "roe"
   | "volume";
 
+/** 값이 없는지 확인 (null, undefined, NaN) */
+const isValueMissing = (value: number | null | undefined): boolean => {
+  return value === null || value === undefined || Number.isNaN(value);
+};
+
+/** 밸류에이션 지표인지 확인 */
+const isValuationMetric = (key: SortKey): boolean => {
+  return key === "per" || key === "pbr" || key === "roe";
+};
+
+/** 값에 따른 색상 클래스 반환 */
+const getValueColorClass = (key: SortKey, value: number | null | undefined): string => {
+  if (isValueMissing(value)) {
+    return "text-slate-400 dark:text-zinc-500";
+  }
+  if (key === "changeRate") {
+    if (value! > 0) return "text-emerald-600 font-semibold";
+    if (value! < 0) return "text-rose-600 font-semibold";
+    return "text-slate-800 dark:text-zinc-100";
+  }
+  if (isValuationMetric(key)) {
+    if (value! > 0) return "text-emerald-600";
+    if (value! < 0) return "text-rose-600";
+    return "text-slate-800 dark:text-zinc-100";
+  }
+  return "text-slate-800 dark:text-zinc-100";
+};
+
+/** 미집계 상태 툴팁 문구 */
+const getMissingValueTooltip = (key: SortKey): string => {
+  if (isValuationMetric(key)) {
+    return "상장 초기 종목은 재무지표가 아직 제공되지 않을 수 있어요";
+  }
+  return "현재 제공된 데이터가 없어 표시할 수 없어요";
+};
+
+/** 숫자 포맷터 */
+const formatters: Record<SortKey, (value: number) => string> = {
+  price: (v) => `${formatNumber(v)}원`,
+  changeRate: (v) => `${v > 0 ? "+" : ""}${v.toFixed(2)}%`,
+  marketCap: (v) => `${formatNumber(Math.round(v / 1_000_000_000))}억`,
+  per: (v) => v.toFixed(1),
+  pbr: (v) => v.toFixed(2),
+  roe: (v) => `${v.toFixed(1)}%`,
+  volume: (v) => `${formatNumber(Math.round(v / 1000))}백만`,
+};
+
 const columns: Array<{
   key: SortKey;
   label: string;
-  formatter: (value: number) => string;
   align?: "right" | "left";
 }> = [
-  {
-    key: "price",
-    label: "현재가",
-    formatter: (value) => `${formatNumber(value)}원`,
-    align: "right",
-  },
-  {
-    key: "changeRate",
-    label: "전일대비",
-    formatter: (value) => `${value > 0 ? "+" : ""}${value.toFixed(2)}%`,
-    align: "right",
-  },
-  {
-    key: "marketCap",
-    label: "시가총액",
-    formatter: (value) => `${formatNumber(Math.round(value / 1_000_000_000))}억`,
-    align: "right",
-  },
-  {
-    key: "per",
-    label: "PER",
-    formatter: (value) => value.toFixed(1),
-    align: "right",
-  },
-  {
-    key: "pbr",
-    label: "PBR",
-    formatter: (value) => value.toFixed(2),
-    align: "right",
-  },
-  {
-    key: "roe",
-    label: "ROE",
-    formatter: (value) => `${value.toFixed(1)}%`,
-    align: "right",
-  },
-  {
-    key: "volume",
-    label: "거래대금",
-    formatter: (value) => `${formatNumber(Math.round(value / 1000))}백만`,
-    align: "right",
-  },
+  { key: "price", label: "현재가", align: "right" },
+  { key: "changeRate", label: "전일대비", align: "right" },
+  { key: "marketCap", label: "시가총액", align: "right" },
+  { key: "per", label: "PER", align: "right" },
+  { key: "pbr", label: "PBR", align: "right" },
+  { key: "roe", label: "ROE", align: "right" },
+  { key: "volume", label: "거래대금", align: "right" },
 ];
 
 type CompareTableProps = {
@@ -74,11 +86,43 @@ type CompareTableProps = {
 };
 
 const sortIcon = (active: boolean, dir: "asc" | "desc") => {
-  if (!active) {
-    return "↕";
-  }
+  if (!active) return "↕";
   return dir === "asc" ? "↑" : "↓";
 };
+
+/** 미집계 상태 렌더링 (em dash + 툴팁) */
+function MissingValueCell({ metricKey }: { metricKey: SortKey }) {
+  return (
+    <Tooltip content={getMissingValueTooltip(metricKey)} side="top">
+      <span className="inline-flex cursor-help items-center gap-1 text-slate-400 dark:text-zinc-500">
+        <span>—</span>
+        <svg
+          className="h-3.5 w-3.5 opacity-60"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          strokeWidth={2}
+        >
+          <circle cx="12" cy="12" r="10" />
+          <path d="M12 16v-4M12 8h.01" strokeLinecap="round" />
+        </svg>
+      </span>
+    </Tooltip>
+  );
+}
+
+/** 지표 셀 렌더링 (숫자 또는 미집계 상태) */
+function renderMetricCell(
+  key: SortKey,
+  value: number | null | undefined
+): React.ReactNode {
+  if (isValueMissing(value)) {
+    return <MissingValueCell metricKey={key} />;
+  }
+  const formatted = formatters[key](value!);
+  const colorClass = getValueColorClass(key, value);
+  return <span className={colorClass}>{formatted}</span>;
+}
 
 export function CompareMetricsTable({
   stocks,
@@ -102,15 +146,14 @@ export function CompareMetricsTable({
   };
 
   const sorted = useMemo(() => {
-    if (!compareRows) {
-      return [];
-    }
+    if (!compareRows) return [];
     return [...compareRows].sort((a, b) => {
       const valueA = a.metrics[sortKey];
       const valueB = b.metrics[sortKey];
-      if (valueA === valueB) {
-        return 0;
-      }
+      if (valueA === null && valueB === null) return 0;
+      if (valueA === null) return 1;
+      if (valueB === null) return -1;
+      if (valueA === valueB) return 0;
       const compare = valueA > valueB ? 1 : -1;
       return sortDir === "asc" ? compare : -compare;
     });
@@ -129,32 +172,36 @@ export function CompareMetricsTable({
       )}
       {!isLoading && !hasEnoughSelection && (
         <p className="py-8 text-center text-sm text-zinc-500">
-          최소 2개 이상의 종목을 선택하면 비교 결과가 표시됩니다.
+          종목을 선택하면 결과가 표시됩니다.
         </p>
       )}
       {!isLoading && hasEnoughSelection && compareRows && (
         <div className="relative overflow-x-auto">
-          <table className="w-full min-w-[720px] border-separate border-spacing-y-2 text-sm">
+          <table className="w-full min-w-[720px] border-separate border-spacing-y-3">
             <thead>
-              <tr className="text-left text-xs uppercase text-zinc-500">
-                <th className="pb-3 font-semibold">종목</th>
+              <tr className="text-left">
+                <th className="pb-4 text-sm font-semibold text-slate-600 dark:text-zinc-400">
+                  종목
+                </th>
                 {columns.map((column) => (
                   <th
                     key={column.key}
-                    className={`pb-3 font-semibold ${
+                    className={`pb-4 text-sm font-semibold ${
                       column.align === "right" ? "text-right" : "text-left"
                     }`}
                   >
                     <button
                       type="button"
                       onClick={() => handleSort(column.key)}
-                      className="inline-flex items-center gap-1 text-xs uppercase tracking-wide text-zinc-500"
-                      >
+                      className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-slate-900 transition-colors dark:text-zinc-400 dark:hover:text-white"
+                    >
                       {column.label}
                       <span
                         className={cn(
-                          "text-[10px]",
-                          sortKey === column.key ? "text-zinc-900 dark:text-zinc-200" : ""
+                          "text-xs",
+                          sortKey === column.key
+                            ? "text-[#3182F6] dark:text-blue-400"
+                            : "text-slate-400"
                         )}
                       >
                         {sortIcon(sortKey === column.key, sortDir)}
@@ -168,37 +215,28 @@ export function CompareMetricsTable({
               {sorted.map((item) => (
                 <tr
                   key={item.code}
-                  className="rounded-2xl border border-zinc-100 bg-white/40 text-sm shadow-sm dark:border-zinc-800 dark:bg-zinc-900/40"
+                  className="rounded-2xl border border-slate-200 bg-white shadow-sm transition-all hover:shadow-md hover:border-slate-300 dark:border-zinc-700 dark:bg-zinc-800/80 dark:hover:border-zinc-600"
                 >
-                  <td className="rounded-l-2xl p-4">
-                    <div className="font-semibold text-zinc-900 dark:text-zinc-50">
+                  <td className="rounded-l-2xl p-5">
+                    <div className="text-base font-semibold text-slate-800 dark:text-zinc-100">
                       {item.name}
                     </div>
-                    <div className="text-xs text-zinc-500">{item.code}</div>
+                    <div className="text-sm font-mono text-slate-500 mt-0.5">
+                      {item.code}
+                    </div>
                   </td>
-                  {columns.map((column, index) => {
-                    const rawValue = item.metrics[column.key];
-                    const rendered = column.formatter(rawValue);
-                    const isChange = column.key === "changeRate";
-                    const color =
-                      isChange && rawValue !== 0
-                        ? rawValue > 0
-                          ? "text-emerald-500"
-                          : "text-rose-500"
-                        : "text-zinc-900 dark:text-zinc-50";
-                    return (
-                      <td
-                        key={column.key}
-                        className={cn(
-                          "p-4",
-                          column.align === "right" ? "text-right" : "text-left",
-                          index === columns.length - 1 ? "rounded-r-2xl" : ""
-                        )}
-                      >
-                        <span className={color}>{rendered}</span>
-                      </td>
-                    );
-                  })}
+                  {columns.map((column, index) => (
+                    <td
+                      key={column.key}
+                      className={cn(
+                        "p-5 text-base",
+                        column.align === "right" ? "text-right" : "text-left",
+                        index === columns.length - 1 ? "rounded-r-2xl" : ""
+                      )}
+                    >
+                      {renderMetricCell(column.key, item.metrics[column.key])}
+                    </td>
+                  ))}
                 </tr>
               ))}
             </tbody>

@@ -141,6 +141,7 @@ export async function getCachedSnapshot(
         changeRate: 0,
         volume: 0,
         rateLimited: true,
+        // 밸류에이션 지표는 포함하지 않음 (undefined → null로 처리됨)
       };
     }
     throw lastError;

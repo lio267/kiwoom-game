@@ -159,11 +159,24 @@ export async function getStockSnapshot(code: string): Promise<StockSnapshot> {
     { retryOnRateLimit: false }
   );
 
+  // DEBUG: ka10001 원본 응답 로그 (필드명 확인용)
+  console.log('[ka10001 raw response]', code, JSON.stringify(payload, null, 2));
+
   if (!payload?.stk_cd) {
     throw new Error("No snapshot data");
   }
 
-  return mapSnapshot(payload);
+  const mapped = mapSnapshot(payload);
+
+  // DEBUG: mapSnapshot 결과 로그
+  console.log('[mapSnapshot result]', code, {
+    per: mapped.per,
+    pbr: mapped.pbr,
+    roe: mapped.roe,
+    eps: mapped.eps,
+  });
+
+  return mapped;
 }
 
 export async function fetchIndustryList(): Promise<Industry[]> {

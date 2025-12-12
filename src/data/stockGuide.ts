@@ -9,6 +9,7 @@ export type GuideCategory =
   | "기초 용어"
   | "밸류에이션"
   | "기술적 지표"
+  | "거래량 분석"
   | "주문/거래"
   | "ETF"
   | "세금/수수료"
@@ -360,6 +361,146 @@ const technicalIndicators: GuideItem[] = [
       label: "활용 예시",
       highlight: "하단 밴드 터치 = 반등 기대 구간",
       description: "주가가 하단 밴드에 닿으면 과매도 구간으로 반등을 기대하기도 해요.",
+    },
+  },
+];
+
+// 거래량 분석 섹션 - 거래량으로 매매 타이밍 잡는 법
+const volumeAnalysis: GuideItem[] = [
+  {
+    id: "volume-basics",
+    category: "거래량 분석",
+    tag: "개념",
+    title: "거래량이란?",
+    oneLiner: "일정 기간 동안 거래된 주식의 총 수량으로, 시장 참여자들의 관심과 활동을 보여줘요",
+    bullets: [
+      "거래량 = 매수량 + 매도량 (쌍방 거래가 이뤄져야 카운트)",
+      "거래량이 많으면 그 가격대에서 합의가 많이 이뤄졌다는 뜻이에요",
+      "가격보다 거래량이 먼저 움직인다는 '거래량 선행 법칙'이 있어요",
+    ],
+    example: {
+      label: "핵심 원리",
+      highlight: "주가는 속일 수 있어도, 거래량은 속이기 어렵다",
+      description: "작전 세력도 대량의 거래량을 만들려면 실제 자금이 필요해서 거래량 분석이 중요해요.",
+    },
+  },
+  {
+    id: "volume-price-relationship",
+    category: "거래량 분석",
+    tag: "신호",
+    title: "가격과 거래량의 관계",
+    oneLiner: "가격 상승 시 거래량이 함께 늘어야 '진짜 상승'이에요",
+    bullets: [
+      "상승 + 거래량 증가 = 강한 상승세 (매수세 유입)",
+      "상승 + 거래량 감소 = 상승 피로, 조정 가능성",
+      "하락 + 거래량 증가 = 패닉셀, 추가 하락 가능성",
+    ],
+    example: {
+      label: "조합 해석",
+      highlight: "주가 ↑ + 거래량 ↑ = 좋은 신호",
+      description: "많은 사람이 더 높은 가격에도 기꺼이 사겠다는 의미예요. 반대로 거래량 없는 상승은 의심해야 해요.",
+    },
+  },
+  {
+    id: "volume-surge-signal",
+    category: "거래량 분석",
+    tag: "매매",
+    title: "거래량 급증 시 매매 타이밍",
+    oneLiner: "평소 거래량의 2~3배 이상 터지면 추세 전환 신호일 수 있어요",
+    bullets: [
+      "바닥권 거래량 급증 + 양봉 = 세력 매집 가능성, 관심 종목에 등록",
+      "고점권 거래량 급증 + 음봉 = 물량 소화 중, 차익실현 고려",
+      "횡보 후 거래량 급증 = 방향성 결정 임박, 추세 따라가기",
+    ],
+    example: {
+      label: "매매 힌트",
+      highlight: "20일 평균 거래량의 3배 이상 = 이상 신호",
+      description: "갑자기 거래량이 폭발하면 '무슨 일이 생겼구나' 하고 원인을 찾아봐야 해요.",
+    },
+  },
+  {
+    id: "volume-divergence",
+    category: "거래량 분석",
+    tag: "고급",
+    title: "거래량 다이버전스",
+    oneLiner: "주가는 오르는데 거래량이 줄면 상승 동력이 약해지는 신호예요",
+    bullets: [
+      "주가 신고가 + 거래량 감소 = 고점 주의 (상승 다이버전스)",
+      "주가 신저가 + 거래량 감소 = 바닥 근처 (하락 다이버전스)",
+      "RSI나 MACD 다이버전스와 함께 보면 더 정확해요",
+    ],
+    example: {
+      label: "위험 신호",
+      highlight: "주가 ↑↑ but 거래량 ↓ = 연료 떨어지는 중",
+      description: "마치 차가 오르막을 오르는데 연료가 줄어드는 것과 같아요. 언제 멈출지 주의하세요.",
+    },
+  },
+  {
+    id: "volume-illusion",
+    category: "거래량 분석",
+    tag: "함정",
+    title: "거래량 착시 - 초보자 함정",
+    oneLiner: "거래량이 많다고 무조건 좋은 건 아니에요. 맥락을 봐야 해요",
+    bullets: [
+      "고점에서 거래량 폭발 = 세력이 물량 넘기는 중 (개미 유입)",
+      "뉴스 후 거래량 급증 = 이미 정보가 반영된 후, 추격매수 위험",
+      "시간외 거래량 = 정규장보다 해석이 어려움, 과신 금지",
+    ],
+    example: {
+      label: "초보 실수",
+      highlight: "\"거래량 폭발! 지금 안 사면 손해!\" → 대부분 고점",
+      description: "거래량이 터진 날 추격 매수하면 물리기 쉬워요. 조정 후 재상승 시 진입이 안전해요.",
+    },
+  },
+  {
+    id: "volume-moving-average",
+    category: "거래량 분석",
+    tag: "기법",
+    title: "거래량 이동평균선 활용",
+    oneLiner: "거래량에도 이동평균선을 그려서 평균 대비 수준을 판단해요",
+    bullets: [
+      "거래량 > 20일 평균 = 평소보다 관심 증가",
+      "거래량 < 20일 평균 = 관망세, 방향성 탐색 중",
+      "거래량 이평선 돌파 + 가격 상승 = 매수 신호로 해석",
+    ],
+    example: {
+      label: "활용법",
+      highlight: "오늘 거래량 50만주 vs 20일 평균 20만주 = 2.5배",
+      description: "평균 대비 몇 배인지 보면 '얼마나 특별한 날인지' 객관적으로 알 수 있어요.",
+    },
+  },
+  {
+    id: "volume-obv",
+    category: "거래량 분석",
+    tag: "지표",
+    title: "OBV (거래량 누적 지표)",
+    oneLiner: "거래량의 방향성을 누적해서 자금 흐름을 파악하는 지표예요",
+    bullets: [
+      "주가 상승일: 해당 거래량을 더함 / 하락일: 해당 거래량을 뺌",
+      "OBV 상승 + 주가 횡보 = 세력 매집 가능성",
+      "OBV 하락 + 주가 횡보 = 세력 매도 가능성",
+    ],
+    example: {
+      label: "세력 탐지",
+      highlight: "주가는 조용한데 OBV가 꾸준히 상승 = 누군가 모으는 중",
+      description: "눈에 띄지 않게 매집하는 세력을 OBV로 포착할 수 있어요.",
+    },
+  },
+  {
+    id: "ai-volume-analysis",
+    category: "거래량 분석",
+    tag: "AI",
+    title: "AI가 거래량을 분석하는 방식",
+    oneLiner: "AI는 거래량 패턴을 수백 개 데이터와 비교해 매수 신호를 판단해요",
+    bullets: [
+      "과거 유사 패턴 비교: 비슷한 거래량 패턴 후 주가가 어떻게 움직였는지 분석",
+      "이상치 탐지: 평소와 다른 거래량 급변을 자동 감지",
+      "복합 신호 통합: 거래량 + 가격 + 기술지표를 종합 판단",
+    ],
+    example: {
+      label: "AI 활용",
+      highlight: "AI: \"최근 5일 거래량 패턴이 상승 전조와 83% 유사\"",
+      description: "사람이 놓치기 쉬운 미세한 패턴도 AI는 과거 데이터와 비교해 발견해요.",
     },
   },
 ];
@@ -1007,6 +1148,13 @@ export const guideSections: GuideSection[] = [
     items: technicalIndicators,
   },
   {
+    id: "volume",
+    category: "거래량 분석",
+    title: "거래량으로 매매 타이밍 잡기",
+    description: "거래량을 읽으면 시장의 힘을 볼 수 있어요. 초보자도 쉽게 따라할 수 있는 거래량 분석법을 알려드려요",
+    items: volumeAnalysis,
+  },
+  {
     id: "trading",
     category: "주문/거래",
     title: "주문 / 거래 방식",
@@ -1058,6 +1206,7 @@ export const categoryIcons: Record<GuideCategory, string> = {
   "기초 용어": "📚",
   "밸류에이션": "📊",
   "기술적 지표": "📈",
+  "거래량 분석": "📉",
   "주문/거래": "🔄",
   "ETF": "📦",
   "세금/수수료": "💰",
@@ -1135,6 +1284,29 @@ export const quickExamplesByCategory: Record<GuideCategory, QuickExample[]> = {
       subtitle: "추세 전환",
       highlight: "5일선 ↗ 20일선 = 상승 신호",
       footer: "단기선이 장기선을 위로 뚫으면 상승 추세 전환 신호",
+    },
+  ],
+  "거래량 분석": [
+    {
+      id: "vol-signal",
+      title: "거래량 신호",
+      subtitle: "가격과 함께",
+      highlight: "주가 ↑ + 거래량 ↑ = 강한 상승",
+      footer: "거래량이 함께 늘어야 진짜 상승이에요",
+    },
+    {
+      id: "vol-surge",
+      title: "거래량 급증",
+      subtitle: "이상 신호",
+      highlight: "평소의 3배 = 무슨 일이 생겼다",
+      footer: "갑자기 터지면 원인을 찾아봐야 해요",
+    },
+    {
+      id: "vol-trap",
+      title: "초보 함정",
+      subtitle: "추격매수 주의",
+      highlight: "고점 거래량 폭발 = 세력 물량 넘기기",
+      footer: "거래량 터진 날 추격 매수하면 물리기 쉬워요",
     },
   ],
   "주문/거래": [

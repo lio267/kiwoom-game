@@ -125,13 +125,6 @@ export const UnifiedCandleChart = memo(function UnifiedCandleChart({
     };
   }, [chartData, timeframe]);
 
-  if (process.env.NODE_ENV !== "production" && timeframe === "MINUTE") {
-    console.debug("[DEBUG MINUTE DATA]", chartData.map((c) => ({ date: c.date, close: c.close })).slice(-20));
-    if (priceMeta.stats) {
-      console.debug("[DEBUG MINUTE DOMAIN]", priceMeta.stats);
-    }
-  }
-
   const hasSourceData = chartDataMemo.length > 0;
   const shouldShowLoading =
     (!enabled && !hasSourceData) || (isLoading && !hasSourceData);

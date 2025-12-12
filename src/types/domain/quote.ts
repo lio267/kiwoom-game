@@ -31,6 +31,13 @@ export interface StockSnapshot {
   changeRate: number;
   volume: number;
   rateLimited?: boolean;
+  // 밸류에이션 지표 (ka10001에서 제공)
+  per?: number;     // PER (주가수익비율)
+  eps?: number;     // EPS (주당순이익)
+  pbr?: number;     // PBR (주가순자산비율)
+  roe?: number;     // ROE (자기자본이익률)
+  bps?: number;     // BPS (주당순자산)
+  marketCap?: number; // 시가총액
 }
 
 export interface Industry {

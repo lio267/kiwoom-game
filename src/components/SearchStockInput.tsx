@@ -4,6 +4,7 @@ import { useCallback } from "react";
 import { useRouter } from "next/navigation";
 import type { StockInfoItem } from "@/types";
 import { StockSearchInput as BaseStockSearchInput } from "@/components/common/StockSearchInput";
+import { buildAiInsightsUrl } from "@/lib/utils";
 
 type SearchStockInputProps = {
   className?: string;
@@ -24,7 +25,12 @@ export function SearchStockInput({
         onSelect(stock.code, stock);
         return;
       }
-      router.push(`/stock/${stock.code}`);
+      // AI 인사이트 페이지로 이동
+      router.push(buildAiInsightsUrl({
+        code: stock.code,
+        name: stock.name,
+        market: stock.marketName || stock.marketCode || "거래소",
+      }));
     },
     [onSelect, router]
   );
