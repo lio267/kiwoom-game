@@ -60,7 +60,8 @@ function generateMyStockInsights(
       const isPositive = avgChangeRate >= 0;
 
       insights.push({
-        id: `dynamic-my-summary-${Date.now()}`,
+        // 안정적인 ID (렌더 간 유지)
+        id: `dynamic-my-summary-${myStocks.length}`,
         type: "my-summary",
         title: `오늘 MY 종목 평균 수익률: ${isPositive ? "+" : ""}${avgChangeRate.toFixed(2)}%`,
         body: `MY 종목 ${myStocks.length}개 중 상승 ${gainers.length}개, 하락 ${losers.length}개입니다.${
@@ -91,7 +92,7 @@ function generateMyStockInsights(
         .join("\n");
 
       insights.push({
-        id: `dynamic-top-mover-${Date.now()}`,
+        id: `dynamic-top-mover-${topMovers.map(q => q.code).join("-")}`,
         type: "top-mover",
         title: "오늘 MY 종목 중 변동성 TOP 3",
         body: `${moverList}\n\n변동성이 큰 종목들을 차트로 비교해 보세요.`,
@@ -111,7 +112,7 @@ function generateMyStockInsights(
     const strongGainers = gainers.filter((q) => q.changeRate >= 2);
     if (strongGainers.length >= 2) {
       insights.push({
-        id: `dynamic-strong-gainers-${Date.now()}`,
+        id: `dynamic-strong-gainers-${strongGainers.length}`,
         type: "my-summary",
         title: `MY 종목 ${strongGainers.length}개가 2% 이상 상승 중!`,
         body: strongGainers
@@ -134,7 +135,7 @@ function generateMyStockInsights(
     const weakStocks = losers.filter((q) => q.changeRate <= -3);
     if (weakStocks.length >= 1) {
       insights.push({
-        id: `dynamic-weak-stocks-${Date.now()}`,
+        id: `dynamic-weak-stocks-${weakStocks.length}`,
         type: "top-mover",
         title: `MY 종목 ${weakStocks.length}개가 3% 이상 하락 중`,
         body: `${weakStocks.map((q) => `${q.name} ${q.changeRate.toFixed(2)}%`).join(", ")}. 추세 확인이 필요합니다.`,
@@ -152,7 +153,7 @@ function generateMyStockInsights(
   } else {
     // 시세 정보 없이 MY 종목만 있는 경우
     insights.push({
-      id: `dynamic-my-basic-${Date.now()}`,
+      id: `dynamic-my-basic-${myStocks.length}`,
       type: "my-summary",
       title: `MY 종목 ${myStocks.length}개를 관리 중입니다`,
       body: `${myStocks
@@ -185,7 +186,7 @@ function generateSelectedStockInsight(
   const now = new Date().toISOString();
 
   return {
-    id: `dynamic-selected-${stock.code}-${Date.now()}`,
+    id: `dynamic-selected-${stock.code}`,
     type: "theme-news",
     title: `${stock.name} 관련 최신 동향`,
     body: `${stock.name}(${stock.code})의 최신 뉴스와 시세 동향을 확인해 보세요. 상세 페이지에서 투자자별 매매 동향, 재무제표 등 더 많은 정보를 확인할 수 있습니다.`,
@@ -246,7 +247,7 @@ function generateCompareInsight(
     : `선택 종목 ${stocks.length}개 비교 분석`;
 
   return {
-    id: `dynamic-compare-${Date.now()}`,
+    id: `dynamic-compare-${stocks.map(s => s.code).join("-")}`,
     type: "my-summary",
     title,
     body: `현재 비교 중인 ${stocks.length}개 종목의 수익률과 핵심 지표를 확인하세요. 인사이트 기능으로 더 깊은 분석이 가능합니다.`,

@@ -12,6 +12,34 @@ import type { InsightFilters } from "@/types";
 /** localStorage 키 */
 const INSIGHT_STORE_KEY = "liv_insight_store_v1";
 
+/** 정적 인사이트 기본 좋아요 수 (데모용) */
+const BASE_LIKE_COUNTS: Record<string, number> = {
+  "static-1": 128,
+  "static-2": 95,
+  "static-3": 67,
+  "static-4": 54,
+  "static-5": 89,
+  "static-6": 42,
+  "static-7": 73,
+  "static-8": 61,
+  "static-9": 38,
+};
+
+/**
+ * ID 기반 안정적인 해시 생성 (동적 인사이트용)
+ * 같은 ID면 항상 같은 숫자 반환
+ */
+function getStableHashCount(id: string): number {
+  let hash = 0;
+  for (let i = 0; i < id.length; i++) {
+    const char = id.charCodeAt(i);
+    hash = ((hash << 5) - hash) + char;
+    hash = hash & hash; // 32bit 정수로 변환
+  }
+  // 10 ~ 59 범위의 양수로 변환
+  return Math.abs(hash % 50) + 10;
+}
+
 interface InsightState {
   /** 좋아요한 인사이트 ID 목록 */
   likedIds: string[];
@@ -21,6 +49,8 @@ interface InsightState {
   recentViewedIds: string[];
   /** 현재 필터 상태 */
   filters: InsightFilters;
+  /** 좋아요 수 조정값 (사용자 조작으로 인한 증감) */
+  likeCountDeltas: Record<string, number>;
 }
 
 interface InsightActions {
@@ -32,6 +62,8 @@ interface InsightActions {
   isLiked: (id: string) => boolean;
   /** 저장 여부 확인 */
   isSaved: (id: string) => boolean;
+  /** 좋아요 수 조회 (기본값 + 사용자 조작) */
+  getLikeCount: (id: string) => number;
   /** 최근 본 인사이트 추가 */
   addRecentViewed: (id: string) => void;
   /** 필터 업데이트 */
@@ -58,16 +90,26 @@ export const useInsightStore = create<InsightState & InsightActions>()(
       savedIds: [],
       recentViewedIds: [],
       filters: DEFAULT_FILTERS,
+      likeCountDeltas: {},
 
       // Actions
       toggleLike: (id) => {
-        const { likedIds } = get();
+        const { likedIds, likeCountDeltas } = get();
         const isCurrentlyLiked = likedIds.includes(id);
+        const currentDelta = likeCountDeltas[id] ?? 0;
 
         if (isCurrentlyLiked) {
-          set({ likedIds: likedIds.filter((likedId) => likedId !== id) });
+          // 좋아요 취소: delta -1
+          set({
+            likedIds: likedIds.filter((likedId) => likedId !== id),
+            likeCountDeltas: { ...likeCountDeltas, [id]: currentDelta - 1 },
+          });
         } else {
-          set({ likedIds: [...likedIds, id] });
+          // 좋아요 추가: delta +1
+          set({
+            likedIds: [...likedIds, id],
+            likeCountDeltas: { ...likeCountDeltas, [id]: currentDelta + 1 },
+          });
         }
       },
 
@@ -88,6 +130,15 @@ export const useInsightStore = create<InsightState & InsightActions>()(
 
       isSaved: (id) => {
         return get().savedIds.includes(id);
+      },
+
+      getLikeCount: (id) => {
+        const { likeCountDeltas } = get();
+        // 기본 카운트 (정적 인사이트는 고정값, 동적은 해시 기반)
+        const baseCount = BASE_LIKE_COUNTS[id] ?? getStableHashCount(id);
+        // 사용자 조작으로 인한 증감
+        const delta = likeCountDeltas[id] ?? 0;
+        return Math.max(0, baseCount + delta);
       },
 
       addRecentViewed: (id) => {
@@ -115,6 +166,7 @@ export const useInsightStore = create<InsightState & InsightActions>()(
         likedIds: state.likedIds,
         savedIds: state.savedIds,
         recentViewedIds: state.recentViewedIds,
+        likeCountDeltas: state.likeCountDeltas,
         // filters는 세션 간 유지하지 않음 (매번 기본값으로 시작)
       }),
     }
@@ -122,22 +174,10 @@ export const useInsightStore = create<InsightState & InsightActions>()(
 );
 
 /**
- * 좋아요 수 조회 (모의 데이터)
- * 실제 서비스에서는 서버에서 집계
+ * 좋아요 수 조회 (컴포넌트 외부에서 사용)
+ * @deprecated useInsightStore().getLikeCount() 사용 권장
  */
 export function getLikeCount(id: string): number {
-  // 정적 인사이트는 기본 좋아요 수 부여 (데모용)
-  const baseCounts: Record<string, number> = {
-    "static-1": 128,
-    "static-2": 95,
-    "static-3": 67,
-    "static-4": 54,
-    "static-5": 89,
-    "static-6": 42,
-    "static-7": 73,
-    "static-8": 61,
-    "static-9": 38,
-  };
-
-  return baseCounts[id] ?? Math.floor(Math.random() * 50) + 10;
+  const baseCount = BASE_LIKE_COUNTS[id] ?? getStableHashCount(id);
+  return baseCount;
 }

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { useInsightStore, getLikeCount } from "@/store/insightStore";
+import { useInsightStore } from "@/store/insightStore";
 import { useCompareStore } from "@/store/useCompareStore";
 import { useHydrated } from "@/hooks/useHydrated";
 import { cn, buildAiInsightsUrl } from "@/lib/utils";
@@ -58,7 +58,7 @@ export const InsightCard = memo(function InsightCard({
 }: InsightCardProps) {
   const router = useRouter();
   const hydrated = useHydrated();
-  const { isLiked, isSaved, toggleLike, toggleSave, addRecentViewed } =
+  const { isLiked, isSaved, toggleLike, toggleSave, addRecentViewed, getLikeCount } =
     useInsightStore();
   const addSelection = useCompareStore((state) => state.addSelection);
   const resetSelections = useCompareStore((state) => state.resetSelections);
@@ -66,7 +66,8 @@ export const InsightCard = memo(function InsightCard({
   // Hydration 이후에만 실제 상태 반영 (SSR 불일치 방지)
   const liked = hydrated ? isLiked(insight.id) : false;
   const saved = hydrated ? isSaved(insight.id) : false;
-  const likeCount = getLikeCount(insight.id) + (liked ? 1 : 0);
+  // store에서 likeCount 가져오기 (기본값 + delta 포함)
+  const likeCount = hydrated ? getLikeCount(insight.id) : 0;
 
   // 액션 버튼 클릭 핸들러
   const handleAction = useCallback(() => {
