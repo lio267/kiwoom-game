@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import {
   Area,
   AreaChart,
@@ -10,18 +11,14 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { SectionCard } from "@/components/common/SectionCard";
-import {
-  formatCompactNumber,
-  formatNumber,
-  formatSignedNumber,
-} from "@/lib/utils";
-import type { StockInsightsPayload } from "@/types";
+import { formatNumber, formatSignedNumber } from "@/lib/utils";
+import { useInvestorFlow } from "@/hooks/useInvestorFlow";
+import { toFlowPoints } from "@/store/useInvestorFlowStore";
+import { RefreshCw, AlertTriangle, ChevronDown, ChevronUp, Lightbulb, BarChart3 } from "lucide-react";
+import { InvestorInsightPanel } from "./InvestorInsightPanel";
 
 type InvestorPanelProps = {
-  investors: StockInsightsPayload["investors"];
-  updatedAt?: string;
-  isLoading?: boolean;
+  stockCode?: string | null;
 };
 
 const palette = {
@@ -30,6 +27,11 @@ const palette = {
   institution: "#16a34a",
 };
 
+/**
+ * 값에 따른 색상 클래스 반환
+ * - 양수: 빨간색 (매수 우위)
+ * - 음수: 파란색 (매도 우위)
+ */
 const trendClass = (value?: number | null) => {
   if (!value) {
     return "text-zinc-900 dark:text-zinc-50";
@@ -43,60 +45,277 @@ const trendClass = (value?: number | null) => {
   return "text-zinc-900 dark:text-zinc-50";
 };
 
-export function StockInvestorPanel({
-  investors,
-  updatedAt,
-  isLoading,
-}: InvestorPanelProps) {
-  const chartPoints = investors.netFlows.map((point) => ({
-    date: point.date.slice(5),
-    individual: point.individual,
-    foreign: point.foreign,
-    institution: point.institution,
-  }));
+/**
+ * 숫자 또는 "-" 표시
+ */
+const displayValue = (value?: number | null) => {
+  if (value === null || value === undefined) {
+    return "–";
+  }
+  return `${formatSignedNumber(value)} 주`;
+};
 
-  const latestFlow = investors.netFlows.at(-1);
-  const latestProgram = investors.programTrading.at(-1);
-  const latestShort = investors.shortSale.at(-1);
+export function StockInvestorPanel({ stockCode }: InvestorPanelProps) {
+  // 1단계: 섹션 전체 토글 (기본: 접힘)
+  const [isSectionExpanded, setIsSectionExpanded] = useState(false);
+  // 2단계: 인사이트 토글 (섹션 내부)
+  const [showInsight, setShowInsight] = useState(false);
+
+  const {
+    data,
+    cumulative5Days,
+    isLoading,
+    isFetching,
+    isError,
+    error,
+    errorType,
+    updatedAt,
+    refetch,
+  } = useInvestorFlow(stockCode, {
+    enabled: Boolean(stockCode),
+    refetchInterval: 60_000, // 1분마다 자동 갱신
+  });
+
+  // 차트용 데이터 포인트 생성 (최근 데이터가 오른쪽에 오도록 역순)
+  const chartPoints = toFlowPoints(data)
+    .slice(0, 20)
+    .reverse()
+    .map((point) => ({
+      date: point.date.length >= 8 ? `${point.date.slice(4, 6)}/${point.date.slice(6, 8)}` : point.date,
+      individual: point.individual,
+      foreign: point.foreign,
+      institution: point.institution,
+    }));
+
+  // 최근 1일 순매수 데이터
+  const latestFlow = data[0];
+
+  // 에러 메시지 결정
+  const getErrorMessage = () => {
+    switch (errorType) {
+      case "auth":
+        return "세션이 만료되었습니다. 페이지를 새로고침해주세요.";
+      case "rateLimit":
+        return "요청이 많아 잠시 후 다시 시도해주세요.";
+      case "kiwoom":
+        return "키움 API 오류가 발생했습니다.";
+      case "server":
+        return "일시적인 서버 오류입니다.";
+      default:
+        return error || "데이터를 불러오지 못했습니다.";
+    }
+  };
+
+  // 에러 상태 렌더링
+  const renderError = () => (
+    <div className="flex flex-col items-center justify-center py-10 text-center">
+      <AlertTriangle className="mb-3 h-8 w-8 text-amber-500" />
+      <p className="mb-2 text-sm text-zinc-500">{getErrorMessage()}</p>
+      <button
+        onClick={() => refetch()}
+        className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-zinc-100 px-3 py-1.5 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
+      >
+        <RefreshCw className="h-4 w-4" />
+        다시 시도
+      </button>
+    </div>
+  );
+
+  // 로딩 상태 렌더링
+  const renderLoading = () => (
+    <div className="flex flex-col items-center justify-center py-10">
+      <div className="h-8 w-8 animate-spin rounded-full border-2 border-zinc-300 border-t-zinc-600" />
+      <p className="mt-3 text-sm text-zinc-500">수급 데이터를 불러오는 중...</p>
+    </div>
+  );
+
+  // 빈 데이터 상태 렌더링
+  const renderEmpty = () => (
+    <p className="py-10 text-center text-sm text-zinc-500">
+      표시할 수급 데이터가 없습니다.
+    </p>
+  );
 
   return (
-    <SectionCard
-      title="수급 분석"
-      description="투자주체별 순매수와 프로그램/공매도 동향을 함께 모니터링합니다."
-      padding="md"
-      titleSpacing="normal"
-    >
-      {isLoading ? (
-        <p className="py-10 text-center text-sm text-zinc-500">
-          수급 데이터를 불러오는 중입니다...
-        </p>
-      ) : chartPoints.length === 0 ? (
-        <p className="py-10 text-center text-sm text-zinc-500">
-          표시할 수급 데이터가 없습니다.
-        </p>
-      ) : (
-        <div className="space-y-6">
-          <div className="h-64">
+    <section className="rounded-2xl border border-slate-200 bg-white shadow-sm transition-all dark:border-zinc-800 dark:bg-zinc-900">
+      {/* 섹션 헤더 (항상 표시) - 클릭으로 토글 */}
+      <button
+        onClick={() => setIsSectionExpanded((prev) => !prev)}
+        className="flex w-full items-center justify-between p-6 text-left transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/50"
+      >
+        <div className="flex items-center gap-4">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#3182F6] text-white shadow-lg shadow-blue-500/20">
+            <BarChart3 className="h-5 w-5" />
+          </div>
+          <div className="space-y-1">
+            <h2 className="text-lg font-semibold tracking-tight text-slate-800 dark:text-white sm:text-xl">
+              수급 분석
+            </h2>
+            <p className="text-sm leading-relaxed text-slate-600 dark:text-zinc-400">
+              투자주체별 최근 5일 누적 순매수 현황
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-3">
+          {/* 접힌 상태에서 간단한 요약 표시 */}
+          {!isSectionExpanded && data.length > 0 && (
+            <div className="hidden items-center gap-2 text-xs sm:flex">
+              <span className={`rounded-full px-2 py-0.5 ${
+                cumulative5Days.individual > 0
+                  ? "bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300"
+                  : cumulative5Days.individual < 0
+                    ? "bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300"
+                    : "bg-zinc-100 text-zinc-600"
+              }`}>
+                개인 {cumulative5Days.individual > 0 ? "↑" : cumulative5Days.individual < 0 ? "↓" : "−"}
+              </span>
+              <span className={`rounded-full px-2 py-0.5 ${
+                cumulative5Days.foreign > 0
+                  ? "bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300"
+                  : cumulative5Days.foreign < 0
+                    ? "bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300"
+                    : "bg-zinc-100 text-zinc-600"
+              }`}>
+                외국인 {cumulative5Days.foreign > 0 ? "↑" : cumulative5Days.foreign < 0 ? "↓" : "−"}
+              </span>
+              <span className={`rounded-full px-2 py-0.5 ${
+                cumulative5Days.institution > 0
+                  ? "bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300"
+                  : cumulative5Days.institution < 0
+                    ? "bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300"
+                    : "bg-zinc-100 text-zinc-600"
+              }`}>
+                기관 {cumulative5Days.institution > 0 ? "↑" : cumulative5Days.institution < 0 ? "↓" : "−"}
+              </span>
+            </div>
+          )}
+          <div className={`flex h-8 w-8 items-center justify-center rounded-full transition-colors ${
+            isSectionExpanded
+              ? "bg-blue-100 text-blue-600 dark:bg-blue-900/40 dark:text-blue-400"
+              : "bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400"
+          }`}>
+            {isSectionExpanded ? (
+              <ChevronUp className="h-4 w-4" />
+            ) : (
+              <ChevronDown className="h-4 w-4" />
+            )}
+          </div>
+        </div>
+      </button>
+
+      {/* 섹션 콘텐츠 (접기/펼치기 애니메이션) */}
+      <div
+        className={`grid transition-all duration-300 ease-in-out ${
+          isSectionExpanded
+            ? "grid-rows-[1fr] opacity-100"
+            : "grid-rows-[0fr] opacity-0"
+        }`}
+      >
+        <div className="overflow-hidden">
+          <div className="border-t border-zinc-100 p-6 pt-4 dark:border-zinc-800">
+            {isLoading && !data.length ? (
+              renderLoading()
+            ) : isError ? (
+              renderError()
+            ) : chartPoints.length === 0 ? (
+              renderEmpty()
+            ) : (
+              <div className="space-y-6">
+                {/* 5일 누적 순매수 요약 */}
+                <div className="grid gap-4 rounded-2xl border border-zinc-200/70 bg-gradient-to-br from-zinc-50 to-white p-4 shadow-sm dark:border-zinc-800 dark:from-zinc-900 dark:to-zinc-950 sm:grid-cols-3">
+                  <div className="text-center">
+                    <dt className="text-xs font-medium uppercase tracking-wide text-zinc-500">
+                      개인 (5일 누적)
+                    </dt>
+                    <dd
+                      className={`mt-1 text-xl font-bold ${trendClass(cumulative5Days.individual)}`}
+                    >
+                      {displayValue(cumulative5Days.individual)}
+                    </dd>
+                  </div>
+                  <div className="text-center">
+                    <dt className="text-xs font-medium uppercase tracking-wide text-zinc-500">
+                      외국인 (5일 누적)
+                    </dt>
+                    <dd
+                      className={`mt-1 text-xl font-bold ${trendClass(cumulative5Days.foreign)}`}
+                    >
+                      {displayValue(cumulative5Days.foreign)}
+                    </dd>
+                  </div>
+                  <div className="text-center">
+                    <dt className="text-xs font-medium uppercase tracking-wide text-zinc-500">
+                      기관 (5일 누적)
+                    </dt>
+                    <dd
+                      className={`mt-1 text-xl font-bold ${trendClass(cumulative5Days.institution)}`}
+                    >
+                      {displayValue(cumulative5Days.institution)}
+                    </dd>
+                  </div>
+                </div>
+
+                {/* 순매수 추이 차트 */}
+                <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart
                 data={chartPoints}
                 margin={{ top: 10, right: 20, left: 0, bottom: 0 }}
               >
                 <defs>
-                  <linearGradient id="flowIndividual" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor={palette.individual} stopOpacity={0.35} />
-                    <stop offset="95%" stopColor={palette.individual} stopOpacity={0} />
+                  <linearGradient
+                    id="flowIndividual"
+                    x1="0"
+                    y1="0"
+                    x2="0"
+                    y2="1"
+                  >
+                    <stop
+                      offset="5%"
+                      stopColor={palette.individual}
+                      stopOpacity={0.35}
+                    />
+                    <stop
+                      offset="95%"
+                      stopColor={palette.individual}
+                      stopOpacity={0}
+                    />
                   </linearGradient>
                   <linearGradient id="flowForeign" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor={palette.foreign} stopOpacity={0.35} />
-                    <stop offset="95%" stopColor={palette.foreign} stopOpacity={0} />
+                    <stop
+                      offset="5%"
+                      stopColor={palette.foreign}
+                      stopOpacity={0.35}
+                    />
+                    <stop
+                      offset="95%"
+                      stopColor={palette.foreign}
+                      stopOpacity={0}
+                    />
                   </linearGradient>
-                  <linearGradient id="flowInstitution" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor={palette.institution} stopOpacity={0.35} />
-                    <stop offset="95%" stopColor={palette.institution} stopOpacity={0} />
+                  <linearGradient
+                    id="flowInstitution"
+                    x1="0"
+                    y1="0"
+                    x2="0"
+                    y2="1"
+                  >
+                    <stop
+                      offset="5%"
+                      stopColor={palette.institution}
+                      stopOpacity={0.35}
+                    />
+                    <stop
+                      offset="95%"
+                      stopColor={palette.institution}
+                      stopOpacity={0}
+                    />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.4)" />
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  stroke="rgba(148,163,184,0.4)"
+                />
                 <XAxis
                   dataKey="date"
                   tickLine={false}
@@ -113,6 +332,11 @@ export function StockInvestorPanel({
                 />
                 <Tooltip
                   formatter={(value) => `${formatSignedNumber(Number(value))} 주`}
+                  contentStyle={{
+                    backgroundColor: "rgba(255,255,255,0.95)",
+                    border: "1px solid #e5e7eb",
+                    borderRadius: "8px",
+                  }}
                 />
                 <Legend />
                 <Area
@@ -140,77 +364,106 @@ export function StockInvestorPanel({
             </ResponsiveContainer>
           </div>
 
-          <dl className="grid gap-4 text-sm sm:grid-cols-3">
-            <div>
-              <dt className="text-xs uppercase tracking-wide text-zinc-500">
-                개인 순매수
-              </dt>
-              <dd className={`text-lg font-semibold ${trendClass(latestFlow?.individual)}`}>
-                {formatSignedNumber(latestFlow?.individual)} 주
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs uppercase tracking-wide text-zinc-500">
-                외국인 순매수
-              </dt>
-              <dd className={`text-lg font-semibold ${trendClass(latestFlow?.foreign)}`}>
-                {formatSignedNumber(latestFlow?.foreign)} 주
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs uppercase tracking-wide text-zinc-500">
-                기관 순매수
-              </dt>
-              <dd className={`text-lg font-semibold ${trendClass(latestFlow?.institution)}`}>
-                {formatSignedNumber(latestFlow?.institution)} 주
-              </dd>
-            </div>
-          </dl>
+          {/* 수급 인사이트 토글 버튼 */}
+          <button
+            onClick={() => setShowInsight((prev) => !prev)}
+            className="group flex w-full items-center justify-center gap-2 rounded-xl border border-zinc-200 bg-gradient-to-r from-zinc-50 to-white px-4 py-3 text-sm font-medium text-zinc-700 transition-all hover:border-zinc-300 hover:from-zinc-100 hover:to-zinc-50 hover:shadow-sm dark:border-zinc-700 dark:from-zinc-800 dark:to-zinc-900 dark:text-zinc-300 dark:hover:border-zinc-600 dark:hover:from-zinc-750 dark:hover:to-zinc-850"
+          >
+            <Lightbulb className="h-4 w-4 text-amber-500 transition-transform group-hover:scale-110" />
+            <span>{showInsight ? "인사이트 접기" : "수급 인사이트 보기"}</span>
+            {showInsight ? (
+              <ChevronUp className="h-4 w-4 transition-transform" />
+            ) : (
+              <ChevronDown className="h-4 w-4 transition-transform" />
+            )}
+          </button>
 
-          <div className="grid gap-4 rounded-2xl border border-zinc-200/70 bg-white/60 p-4 text-sm shadow-sm dark:border-zinc-800 dark:bg-zinc-950/40 sm:grid-cols-2">
-            <div>
-              <p className="text-xs uppercase tracking-wide text-zinc-500">
-                프로그램 매매(억)
-              </p>
-              {latestProgram ? (
-                <div className="mt-1 space-y-1">
-                  <p className={`text-base font-semibold ${trendClass(latestProgram.arbitrage)}`}>
-                    차익 {formatSignedNumber(latestProgram.arbitrage)}억
-                  </p>
-                  <p className={`text-sm ${trendClass(latestProgram.nonArbitrage)}`}>
-                    비차익 {formatSignedNumber(latestProgram.nonArbitrage)}억
-                  </p>
-                </div>
-              ) : (
-                <p className="text-sm text-zinc-500">데이터 없음</p>
-              )}
-            </div>
-            <div>
-              <p className="text-xs uppercase tracking-wide text-zinc-500">
-                공매도 동향
-              </p>
-              {latestShort ? (
-                <div className="mt-1 space-y-1">
-                  <p className="text-base font-semibold text-zinc-900 dark:text-white">
-                    거래량 {formatCompactNumber(latestShort.volume, 1)}주
-                  </p>
-                  <p className="text-sm text-zinc-500">
-                    잔고 {formatCompactNumber(latestShort.balance, 1)}주
-                  </p>
-                </div>
-              ) : (
-                <p className="text-sm text-zinc-500">데이터 없음</p>
-              )}
+          {/* 수급 인사이트 패널 (애니메이션) */}
+          <div
+            className={`grid transition-all duration-300 ease-in-out ${
+              showInsight
+                ? "grid-rows-[1fr] opacity-100"
+                : "grid-rows-[0fr] opacity-0"
+            }`}
+          >
+            <div className="overflow-hidden">
+              <InvestorInsightPanel
+                cumulative5Days={cumulative5Days}
+                latestDay={
+                  data[0]
+                    ? {
+                        individualNet: data[0].individualNet,
+                        foreignNet: data[0].foreignNet,
+                        institutionNet: data[0].institutionNet,
+                      }
+                    : undefined
+                }
+              />
             </div>
           </div>
 
-          {updatedAt && (
-            <p className="text-xs text-zinc-400">
-              업데이트: {new Date(updatedAt).toLocaleString("ko-KR")}
-            </p>
+          {/* 최근 1일 순매수 상세 */}
+          {latestFlow && (
+            <dl className="grid gap-4 text-sm sm:grid-cols-3">
+              <div>
+                <dt className="text-xs uppercase tracking-wide text-zinc-500">
+                  개인 (최근일)
+                </dt>
+                <dd
+                  className={`text-lg font-semibold ${trendClass(latestFlow.individualNet)}`}
+                >
+                  {displayValue(latestFlow.individualNet)}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs uppercase tracking-wide text-zinc-500">
+                  외국인 (최근일)
+                </dt>
+                <dd
+                  className={`text-lg font-semibold ${trendClass(latestFlow.foreignNet)}`}
+                >
+                  {displayValue(latestFlow.foreignNet)}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs uppercase tracking-wide text-zinc-500">
+                  기관 (최근일)
+                </dt>
+                <dd
+                  className={`text-lg font-semibold ${trendClass(latestFlow.institutionNet)}`}
+                >
+                  {displayValue(latestFlow.institutionNet)}
+                </dd>
+              </div>
+            </dl>
           )}
+
+                {/* 업데이트 시간 및 새로고침 */}
+                <div className="flex items-center justify-between text-xs text-zinc-400">
+                  <span>
+                    {updatedAt
+                      ? `업데이트: ${new Date(updatedAt).toLocaleString("ko-KR")}`
+                      : ""}
+                  </span>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      refetch();
+                    }}
+                    disabled={isFetching}
+                    className="inline-flex items-center gap-1 rounded px-2 py-1 transition-colors hover:bg-zinc-100 disabled:opacity-50 dark:hover:bg-zinc-800"
+                  >
+                    <RefreshCw
+                      className={`h-3.5 w-3.5 ${isFetching ? "animate-spin" : ""}`}
+                    />
+                    {isFetching ? "갱신 중..." : "새로고침"}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
-      )}
-    </SectionCard>
+      </div>
+    </section>
   );
 }

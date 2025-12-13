@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { useSelectedStockStore } from "@/hooks/useSelectedStockStore";
 import { useNewsSearch } from "@/hooks/useNewsSearch";
 import { ThemeInsightPanel } from "@/components/themes/ThemeInsightPanel";
+import { StockInvestorPanel } from "@/components/stock/insights/StockInvestorPanel";
 import { NewsSection } from "@/components/news";
 import { SectionCard } from "@/components/common/SectionCard";
 import type { NewsItem } from "@/lib/news";
@@ -75,6 +76,10 @@ export function StockInsightsSection() {
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">
+      {/* 수급 분석 패널 */}
+      <div className="lg:col-span-2">
+        <StockInvestorPanel stockCode={code} />
+      </div>
       <div className="lg:col-span-2">
         <ThemeInsightPanel />
       </div>

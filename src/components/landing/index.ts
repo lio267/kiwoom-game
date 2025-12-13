@@ -1,5 +1,5 @@
 export { HeroSection } from "./HeroSection";
 export { FeatureGrid } from "./FeatureGrid";
-export { HowItWorks } from "./HowItWorks";
-export { TrustNotice } from "./TrustNotice";
+export { Testimonials } from "./Testimonials";
+export { FAQSection } from "./FAQSection";
 export { LandingFooter } from "./LandingFooter";

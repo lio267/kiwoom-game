@@ -77,3 +77,41 @@ export interface KiwoomIndustryStocksResponseDTO {
   return_msg?: string;
   output?: KiwoomIndustryStockItemDTO[];
 }
+
+/**
+ * ka10059 종목별투자자기관별요청 응답 항목 DTO
+ * 실제 키움 API 응답 필드명 기준
+ */
+export interface KiwoomInvestorByStockItemDTO {
+  dt?: string;              // 일자 (YYYYMMDD)
+  cur_prc?: string;         // 현재가
+  pre_sig?: string;         // 대비기호
+  pred_pre?: string;        // 전일대비
+  flu_rt?: string;          // 등락율
+  acc_trde_qty?: string;    // 누적거래량
+  acc_trde_prica?: string;  // 누적거래대금
+  // 투자자별
+  ind_invsr?: string;       // 개인투자자
+  frgnr_invsr?: string;     // 외국인투자자
+  orgn?: string;            // 기관계
+  // 기관 세부
+  fnnc_invt?: string;       // 금융투자
+  insrnc?: string;          // 보험
+  invtrt?: string;          // 투신
+  etc_fnnc?: string;        // 기타금융
+  bank?: string;            // 은행
+  penfnd_etc?: string;      // 연기금등
+  samo_fund?: string;       // 사모펀드
+  natn?: string;            // 국가
+  etc_corp?: string;        // 기타법인
+  natfor?: string;          // 내외국인
+}
+
+/**
+ * ka10059 종목별투자자기관별요청 응답 DTO
+ */
+export interface KiwoomInvestorByStockResponseDTO {
+  return_code?: number | string;
+  return_msg?: string;
+  stk_invsr_orgn?: KiwoomInvestorByStockItemDTO[];
+}

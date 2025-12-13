@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { stripHtmlTags } from "@/lib/utils";
+import { decodeHtmlEntities } from "@/lib/utils/text";
 import {
   checkRateLimit,
   getClientIp,
@@ -101,8 +102,9 @@ export async function GET(request: Request) {
     const items = payload.items ?? [];
     const transformed = items.map((item, index) => ({
       id: index,
-      title: stripHtmlTags(item.title ?? ""),
-      summary: stripHtmlTags(item.description ?? ""),
+      // HTML 태그 제거 후 엔티티 디코딩 (&quot; → " 등)
+      title: decodeHtmlEntities(stripHtmlTags(item.title ?? "")),
+      summary: decodeHtmlEntities(stripHtmlTags(item.description ?? "")),
       url: item.originallink || item.link || "#",
       source: (() => {
         try {

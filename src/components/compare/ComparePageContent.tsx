@@ -6,6 +6,8 @@ import { CompareSearchPanel } from "@/components/compare/CompareSearchPanel";
 import { CompareChartSection } from "@/components/compare/CompareChartSection";
 import { CompareMetricsTable } from "@/components/compare/CompareMetricsTable";
 import { ComparePageInsightsSection } from "@/components/insights";
+import { PortfolioInsightCard } from "@/components/insights/PortfolioInsightCard";
+import type { StockMetricsInput } from "@/lib/insights/portfolio-insight-generator";
 import { useCompareStore } from "@/store/useCompareStore";
 import { useCompareStockQueries } from "@/hooks/useCompareStockQueries";
 import { PageHeader } from "@/components/common/PageHeader";
@@ -29,6 +31,19 @@ export function ComparePageContent() {
     isInitialLoading,
     isRefreshing: isBackgroundRefreshing,
   } = useCompareStockQueries(codes, period);
+
+  // MY 종목 인사이트용 데이터 변환
+  const portfolioStocks: StockMetricsInput[] = useMemo(() => {
+    return stocks.map((stock) => ({
+      code: stock.code,
+      name: stock.name,
+      per: stock.metrics.per,
+      pbr: stock.metrics.pbr,
+      roe: stock.metrics.roe,
+      sector: undefined, // 업종 정보는 추후 추가 가능
+    }));
+  }, [stocks]);
+
   useEffect(() => {
     setPeriod(intervalToComparePeriod[intervalPreset]);
   }, [intervalPreset, setPeriod]);
@@ -77,6 +92,11 @@ export function ComparePageContent() {
           pendingCodes={pendingCodes}
           loadingStatuses={loadingStatuses}
         />
+
+        {/* MY 종목 종합 인사이트 */}
+        {portfolioStocks.length > 0 && !isInitialLoading && (
+          <PortfolioInsightCard stocks={portfolioStocks} />
+        )}
 
         {/* AI 인사이트 피드 섹션 */}
         <ComparePageInsightsSection compareStocks={selections} />

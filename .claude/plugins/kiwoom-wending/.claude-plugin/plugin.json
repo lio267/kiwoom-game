@@ -1,0 +1,10 @@
+{
+  "name": "kiwoom-wending",
+  "version": "0.1.0",
+  "description": "Kiwoom Wending 주식 분석 프로젝트 전용 플러그인",
+  "commands": {
+    "project": "commands/project.md",
+    "dev": "commands/dev.md",
+    "stock-analyze": "commands/stock-analyze.md"
+  }
+}
