@@ -48,7 +48,6 @@ export function StockSearchPanel() {
   const [keyword, setKeyword] = useState("");
   const [results, setResults] = useState<StockInfoItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
-  const [isError, setIsError] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [isComposing, setIsComposing] = useState(false);
 
@@ -135,8 +134,8 @@ export function StockSearchPanel() {
   useEffect(() => {
     const trimmed = deferredKeyword.trim();
     if (trimmed.length < MIN_KEYWORD_LENGTH || isSingleJamo(trimmed)) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- 검색어 조건 미충족 시 결과 초기화는 의도적 동작
       setResults([]);
-      setIsError(false);
       return;
     }
 
@@ -150,7 +149,6 @@ export function StockSearchPanel() {
     const currentRequestId = ++requestIdRef.current;
 
     setIsLoading(true);
-    setIsError(false);
 
     fetchSearchResults(trimmed, currentRequestId, controller.signal)
       .then((data) => {
@@ -164,7 +162,6 @@ export function StockSearchPanel() {
         if (error instanceof Error && error.name !== "AbortError") {
           console.error("[StockSearchPanel] 검색 실패", error);
           if (currentRequestId === requestIdRef.current) {
-            setIsError(true);
             toast.error(
               error instanceof Error
                 ? error.message

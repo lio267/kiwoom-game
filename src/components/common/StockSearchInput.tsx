@@ -105,6 +105,7 @@ export function StockSearchInput({
   useEffect(() => {
     const trimmed = deferredKeyword.trim();
     if (trimmed.length < MIN_KEYWORD_LENGTH || isSingleJamo(trimmed)) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- 검색어 조건 미충족 시 결과 초기화는 의도적 동작
       setResults([]);
       return;
     }

@@ -59,7 +59,6 @@ export function ThemeInsightSection() {
     initialize: initializeMyStocks,
     addMyStock,
     removeMyStock,
-    isInMyStocks,
     getMyStockCodes,
     moveMyStock,
   } = useMyStocksStore();
@@ -400,10 +399,10 @@ export function ThemeInsightSection() {
   // 기존 종목 코드 목록 (다이얼로그에서 중복 체크용)
   const existingCodes = useMemo(() => {
     if (isMyTheme) {
-      return getMyStockCodes();
+      return myStocks.map((s) => s.code);
     }
     return mergedItems.map((item) => item.code);
-  }, [isMyTheme, mergedItems, getMyStockCodes, myStocks]);
+  }, [isMyTheme, mergedItems, myStocks]);
 
   if (!initialized || !myInitialized) {
     return (

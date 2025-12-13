@@ -81,14 +81,6 @@ export async function fetchCompareStocksData(
           ? listCount * snapshot.currentPrice
           : snapshot.currentPrice;
 
-        // DEBUG: compare service에서 snapshot 값 확인
-        console.log('[compare service] snapshot metrics', code, {
-          per: snapshot.per,
-          pbr: snapshot.pbr,
-          roe: snapshot.roe,
-          eps: snapshot.eps,
-        });
-
         const payload: CompareStockResponse = {
           code,
           name: snapshot.name || info?.name || code,
@@ -105,9 +97,6 @@ export async function fetchCompareStocksData(
           },
           history: buildHistory(candles, config.limit),
         };
-
-        // DEBUG: compare API response metrics 확인
-        console.log('[compare response] metrics', code, payload.metrics);
 
         return payload;
       } catch (error) {
