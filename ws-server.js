@@ -6,14 +6,15 @@ import axios from "axios";
 
 const KIWOOM_CLIENT_KEY = process.env.KIWOOM_CLIENT_KEY;
 const KIWOOM_SECRET_KEY = process.env.KIWOOM_SECRET_KEY;
+// Production URLs as fallback - ensure .env.local overrides if needed
 const KIWOOM_REALTIME_WS_URL =
   process.env.KIWOOM_REALTIME_WS_URL ??
-  "wss://mockapi.kiwoom.com:10000/api/dostk/websocket";
+  "wss://api.kiwoom.com:10000/api/dostk/websocket";
 const REALTIME_PROXY_PORT = Number(process.env.REALTIME_PROXY_PORT) || 3001;
 const KIWOOM_AUTH_URL =
   process.env.KIWOOM_AUTH_URL ??
   process.env.NEXT_PUBLIC_KIWOOM_AUTH_URL ??
-  "https://openapivts.kiwoom.com:29443";
+  "https://api.kiwoom.com";
 const KIWOOM_TOKEN_PATH =
   process.env.KIWOOM_TOKEN_PATH ??
   process.env.NEXT_PUBLIC_KIWOOM_TOKEN_PATH ??

@@ -8,6 +8,7 @@ import { getKiwoomEndpoint, KiwoomTR } from "./endpoint-map";
 import { isKiwoomSuccessCode, KiwoomApiError } from "./kiwoom-error";
 
 const MAX_RETRY = 3;
+// Mock API URL - only used when NEXT_PUBLIC_KIWOOM_USE_MOCK=true
 const MOCK_API_BASE_URL =
   process.env.NEXT_PUBLIC_KIWOOM_MOCK_API_URL ?? "https://mockapi.kiwoom.com";
 const SHOULD_USE_MOCK = process.env.NEXT_PUBLIC_KIWOOM_USE_MOCK === "true";
