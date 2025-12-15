@@ -1,11 +1,5 @@
 import axios from "axios";
 
-const KIWOOM_AUTH_URL =
-  process.env.KIWOOM_AUTH_URL ?? "https://api.kiwoom.com";
-const TOKEN_PATH = process.env.KIWOOM_TOKEN_PATH ?? "/oauth2/token";
-const clientKey = process.env.KIWOOM_CLIENT_KEY ?? "";
-const clientSecret = process.env.KIWOOM_SECRET_KEY ?? "";
-
 type TokenResponse = {
   access_token?: string;
   token?: string;
@@ -25,6 +19,12 @@ export type IssuedToken = {
  * KIWOOM_CLIENT_KEY, KIWOOM_SECRET_KEY 환경변수 사용 (NEXT_PUBLIC 아님)
  */
 export async function requestKiwoomTokenFromServer(): Promise<IssuedToken> {
+  // 함수 호출 시점에 환경변수 읽기 (캐시 방지)
+  const authUrl = process.env.KIWOOM_AUTH_URL ?? "https://api.kiwoom.com";
+  const tokenPath = process.env.KIWOOM_TOKEN_PATH ?? "/oauth2/token";
+  const clientKey = process.env.KIWOOM_CLIENT_KEY ?? "";
+  const clientSecret = process.env.KIWOOM_SECRET_KEY ?? "";
+
   if (!clientKey || !clientSecret) {
     throw new Error(
       "Missing KIWOOM_CLIENT_KEY or KIWOOM_SECRET_KEY environment variables"
@@ -32,7 +32,7 @@ export async function requestKiwoomTokenFromServer(): Promise<IssuedToken> {
   }
 
   const { data } = await axios.post<TokenResponse>(
-    `${KIWOOM_AUTH_URL}${TOKEN_PATH}`,
+    `${authUrl}${tokenPath}`,
     {
       grant_type: "client_credentials",
       appkey: clientKey,

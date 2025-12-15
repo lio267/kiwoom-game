@@ -70,8 +70,12 @@ export async function kiwoomFetch<T>(
           typeof error.code === "string" || typeof error.code === "number"
             ? Number(error.code)
             : undefined;
-        if (numericCode === 8005 && attempt < MAX_RETRY - 1) {
-          console.warn("[Kiwoom] Token invalid (8005). refreshing token.");
+
+        // 토큰 관련 에러 - 토큰 갱신 후 재시도
+        // 8005: 토큰 무효, 8050: 지정단말기 인증 실패, 8001: 앱키 검증 실패
+        const TOKEN_ERROR_CODES = [8005, 8050, 8001];
+        if (numericCode && TOKEN_ERROR_CODES.includes(numericCode) && attempt < MAX_RETRY - 1) {
+          console.warn(`[Kiwoom] Auth error (${numericCode}). Refreshing token and retrying...`);
           attempt += 1;
           token = await getToken(true);
           continue;

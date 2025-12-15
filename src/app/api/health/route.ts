@@ -52,7 +52,7 @@ export async function GET() {
   }
 
   // Determine API connectivity status
-  let kiwoomStatus: HealthStatus["checks"]["kiwoom_api"] = {
+  const kiwoomStatus: HealthStatus["checks"]["kiwoom_api"] = {
     status: "ok",
     url: KIWOOM_API_BASE_URL,
     mode: useMock ? "mock" : "production",
