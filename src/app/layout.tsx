@@ -18,13 +18,46 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata = {
-  title: "LIV - 나만의 시각으로 시장을 보다 | LioView",
-  description: "키움증권 공식 API 기반의 실시간 주식 분석 플랫폼. 종목 분석부터 비교 인사이트까지, 한 곳에서 깔끔하게.",
+  title: {
+    default: "LIV - 나만의 시각으로 시장을 보다",
+    template: "%s | LIV",
+  },
+  description:
+    "키움증권 API 기반 실시간 주식 정보, AI 차트 분석, 종목 비교 서비스. 코스피/코스닥 전 종목의 실시간 시세와 차트를 확인하세요.",
+  keywords: [
+    "주식",
+    "코스피",
+    "코스닥",
+    "키움증권",
+    "실시간 시세",
+    "차트 분석",
+    "AI 투자",
+    "종목 비교",
+  ],
+  authors: [{ name: "LIV" }],
   icons: {
-    icon: [
-      { url: "/favicon.svg", type: "image/svg+xml" },
-    ],
+    icon: [{ url: "/favicon.svg", type: "image/svg+xml" }],
     apple: "/favicon.svg",
+  },
+  openGraph: {
+    title: "LIV - 나만의 시각으로 시장을 보다",
+    description: "키움증권 API 기반 실시간 주식 정보, AI 차트 분석 서비스",
+    url: "https://lioview.co.kr",
+    siteName: "LIV",
+    locale: "ko_KR",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "LIV - 나만의 시각으로 시장을 보다",
+    description: "키움증권 API 기반 실시간 주식 정보, AI 차트 분석 서비스",
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
+  verification: {
+    naver: "7987d58fa5a67156484d54f752a10de84d116a57",
   },
 };
 
@@ -36,7 +69,6 @@ export default function RootLayout({
   return (
     <html lang="ko" suppressHydrationWarning>
       <head>
-        <meta name="naver-site-verification" content="7987d58fa5a67156484d54f752a10de84d116a57" />
         <Script
           src={`https://www.googletagmanager.com/gtag/js?id=${GA_TRACKING_ID}`}
           strategy="afterInteractive"
