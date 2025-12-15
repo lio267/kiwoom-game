@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
  */
 export function LandingFooter() {
   return (
-    <footer className="border-t border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950">
+    <footer className="overflow-hidden border-t border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950">
       {/* Final CTA 섹션 */}
       <div className="mx-auto max-w-4xl px-4 py-12 text-center sm:py-20">
         {/* 감성 문구 */}
@@ -21,10 +21,10 @@ export function LandingFooter() {
         </h2>
 
         <div className="mt-6 sm:mt-8">
-          <Button asChild size="lg" className="w-full px-8 shadow-lg shadow-indigo-500/20 sm:w-auto sm:px-10">
+          <Button asChild size="lg" className="w-full px-6 shadow-lg shadow-indigo-500/20 sm:w-auto sm:px-10">
             <Link href="/stocks">
-              내 종목으로 시작하기
-              <svg className="ml-2 h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <span className="truncate">내 종목으로 시작하기</span>
+              <svg className="ml-2 h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
               </svg>
             </Link>
@@ -77,9 +77,9 @@ export function LandingFooter() {
 
             {/* 법적 고지 - 인라인 */}
             <div className="mt-3 flex items-center gap-2 text-[10px] text-zinc-400 dark:text-zinc-500">
-              <Link href="#">이용약관</Link>
+              <Link href="/terms">이용약관</Link>
               <span>·</span>
-              <Link href="#">개인정보처리방침</Link>
+              <Link href="/privacy">개인정보처리방침</Link>
             </div>
           </div>
 
@@ -158,8 +158,8 @@ export function LandingFooter() {
                 <h3 className="text-sm font-semibold text-zinc-900 dark:text-white">법적 고지</h3>
                 <ul className="mt-3 space-y-2">
                   {[
-                    { label: "이용약관", href: "#" },
-                    { label: "개인정보처리방침", href: "#" },
+                    { label: "이용약관", href: "/terms" },
+                    { label: "개인정보처리방침", href: "/privacy" },
                   ].map((link) => (
                     <li key={link.label}>
                       <Link href={link.href} className="text-xs text-zinc-400 transition-colors hover:text-zinc-600 dark:text-zinc-500 dark:hover:text-zinc-300">

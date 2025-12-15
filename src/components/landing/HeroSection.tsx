@@ -67,18 +67,18 @@ export function HeroSection() {
           {/* 좌측: 텍스트 */}
           <div className="text-center lg:text-left">
             {/* H1 - SEO 최적화 */}
-            <h1 className="text-3xl font-bold leading-tight tracking-tight text-zinc-900 dark:text-white sm:text-4xl lg:text-5xl">
+            <h1 className="text-2xl font-bold leading-tight tracking-tight text-zinc-900 dark:text-white sm:text-4xl lg:text-5xl">
               내 종목을, 한눈에 이해하다
-              <span className="mt-2 block text-xl font-medium text-zinc-600 dark:text-zinc-400 sm:text-2xl">
-                AI 기반 주식 인사이트 & 종목 비교 플랫폼
-                <span className="ml-2 bg-gradient-to-r from-indigo-600 to-blue-500 bg-clip-text text-transparent">
+              <span className="mt-2 block text-base font-medium text-zinc-600 dark:text-zinc-400 sm:text-2xl">
+                AI 기반 주식 인사이트 & 종목 비교 플랫폼{" "}
+                <span className="bg-gradient-to-r from-indigo-600 to-blue-500 bg-clip-text text-transparent">
                   LIV
                 </span>
               </span>
             </h1>
 
             {/* H2 - 감성 문구 */}
-            <p className="mt-6 text-lg text-zinc-600 dark:text-zinc-400">
+            <p className="mt-6 text-base text-zinc-600 dark:text-zinc-400 sm:text-lg">
               복잡한 숫자 대신,
               <br />
               <span className="font-medium text-zinc-900 dark:text-white">
@@ -88,10 +88,10 @@ export function HeroSection() {
 
             {/* CTA 버튼 */}
             <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row lg:justify-start">
-              <Button asChild size="lg" className="w-full px-8 shadow-lg shadow-indigo-500/20 sm:w-auto">
+              <Button asChild size="lg" className="w-full px-6 shadow-lg shadow-indigo-500/20 sm:w-auto sm:px-8">
                 <Link href="/stocks">
-                  지금 바로 내 종목 보기
-                  <svg className="ml-2 h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <span className="truncate">지금 바로 내 종목 보기</span>
+                  <svg className="ml-2 h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
                   </svg>
                 </Link>
@@ -107,7 +107,7 @@ export function HeroSection() {
             </p>
 
             {/* 사회적 증거 - 통계 */}
-            <div className="mt-10 flex flex-col items-center gap-6 border-t border-zinc-200 pt-8 dark:border-zinc-800 sm:flex-row lg:justify-start">
+            <div className="mt-10 flex flex-wrap items-center justify-center gap-4 border-t border-zinc-200 pt-8 dark:border-zinc-800 sm:gap-6 lg:justify-start">
               <StatItem icon="📊" value="50만+" label="일간 데이터 조회" />
               <StatItem icon="⭐" value="3,000+" label="MY 종목 등록" />
               <StatItem icon="🔄" value="2,400+" label="실시간 종목" />
@@ -137,11 +137,11 @@ function NavLink({ href, children }: { href: string; children: React.ReactNode }
 
 function StatItem({ icon, value, label }: { icon: string; value: string; label: string }) {
   return (
-    <div className="flex items-center gap-2">
-      <span className="text-lg">{icon}</span>
-      <div>
+    <div className="flex min-w-0 items-center gap-2">
+      <span className="shrink-0 text-lg">{icon}</span>
+      <div className="min-w-0">
         <p className="text-sm font-semibold text-zinc-900 dark:text-white">{value}</p>
-        <p className="text-xs text-zinc-500 dark:text-zinc-400">{label}</p>
+        <p className="truncate text-xs text-zinc-500 dark:text-zinc-400">{label}</p>
       </div>
     </div>
   );

@@ -67,7 +67,7 @@ export function FAQSection() {
         </div>
 
         {/* FAQ 리스트 */}
-        <div className="space-y-3">
+        <div className="space-y-2 sm:space-y-3">
           {faqs.map((faq, index) => (
             <div
               key={index}
@@ -76,9 +76,9 @@ export function FAQSection() {
               {/* 질문 */}
               <button
                 onClick={() => toggleFAQ(index)}
-                className="flex w-full items-center justify-between px-6 py-4 text-left transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/50"
+                className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/50 sm:px-6 sm:py-4"
               >
-                <span className="font-medium text-zinc-900 dark:text-white">
+                <span className="min-w-0 text-sm font-medium text-zinc-900 dark:text-white sm:text-base">
                   {faq.question}
                 </span>
                 <svg
@@ -104,8 +104,8 @@ export function FAQSection() {
                   openIndex === index ? "max-h-96" : "max-h-0"
                 }`}
               >
-                <div className="border-t border-zinc-100 bg-zinc-50/50 px-6 py-4 dark:border-zinc-800 dark:bg-zinc-800/30">
-                  <p className="text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+                <div className="border-t border-zinc-100 bg-zinc-50/50 px-4 py-3 dark:border-zinc-800 dark:bg-zinc-800/30 sm:px-6 sm:py-4">
+                  <p className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-400 sm:text-sm">
                     {faq.answer}
                   </p>
                 </div>

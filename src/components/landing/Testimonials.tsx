@@ -67,18 +67,18 @@ export function Testimonials() {
         </div>
 
         {/* 후기 그리드 */}
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
           {testimonials.map((testimonial, index) => (
             <div
               key={index}
-              className="rounded-2xl border border-zinc-200/80 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-900"
+              className="overflow-hidden rounded-2xl border border-zinc-200/80 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900 sm:p-6"
             >
               {/* 별점 */}
-              <div className="mb-4 flex gap-1">
+              <div className="mb-3 flex gap-1 sm:mb-4">
                 {[...Array(5)].map((_, i) => (
                   <svg
                     key={i}
-                    className="h-4 w-4 text-amber-400"
+                    className="h-3.5 w-3.5 text-amber-400 sm:h-4 sm:w-4"
                     fill="currentColor"
                     viewBox="0 0 20 20"
                   >
@@ -88,22 +88,22 @@ export function Testimonials() {
               </div>
 
               {/* 후기 내용 */}
-              <p className="mb-6 text-zinc-700 dark:text-zinc-300">
+              <p className="mb-5 text-sm leading-relaxed text-zinc-700 dark:text-zinc-300 sm:mb-6 sm:text-base">
                 &ldquo;{testimonial.quote}&rdquo;
               </p>
 
               {/* 작성자 */}
-              <div className="flex items-center gap-3">
+              <div className="flex min-w-0 items-center gap-3">
                 <div
-                  className={`flex h-10 w-10 items-center justify-center rounded-full text-sm font-bold text-white ${testimonial.color}`}
+                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white sm:h-10 sm:w-10 sm:text-sm ${testimonial.color}`}
                 >
                   {testimonial.avatar}
                 </div>
-                <div>
-                  <p className="text-sm font-medium text-zinc-900 dark:text-white">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-zinc-900 dark:text-white">
                     {testimonial.author}
                   </p>
-                  <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                  <p className="truncate text-xs text-zinc-500 dark:text-zinc-400">
                     {testimonial.role}
                   </p>
                 </div>

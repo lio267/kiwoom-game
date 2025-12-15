@@ -112,37 +112,37 @@ export function FeatureGrid() {
         </div>
 
         {/* 기능 그리드 */}
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
           {features.map((feature) => (
             <Link
               key={feature.title}
               href={feature.href}
-              className="group rounded-2xl border border-zinc-200/80 bg-white p-6 transition-all hover:border-zinc-300 hover:shadow-lg dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-zinc-700"
+              className="group overflow-hidden rounded-2xl border border-zinc-200/80 bg-white p-5 transition-all hover:border-zinc-300 hover:shadow-lg dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-zinc-700 sm:p-6"
             >
               {/* 아이콘 */}
-              <div className={`inline-flex h-12 w-12 items-center justify-center rounded-xl text-white ${feature.color}`}>
+              <div className={`inline-flex h-10 w-10 items-center justify-center rounded-xl text-white sm:h-12 sm:w-12 ${feature.color}`}>
                 {feature.icon}
               </div>
 
               {/* 제목 */}
-              <h3 className="mt-4 text-lg font-semibold text-zinc-900 dark:text-white">
+              <h3 className="mt-3 text-base font-semibold text-zinc-900 dark:text-white sm:mt-4 sm:text-lg">
                 {feature.title}
               </h3>
 
               {/* 설명 */}
-              <p className="mt-1 font-medium text-zinc-700 dark:text-zinc-300">
+              <p className="mt-1 text-sm font-medium text-zinc-700 dark:text-zinc-300 sm:text-base">
                 {feature.description}
               </p>
 
               {/* 좋은 점 */}
-              <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
+              <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400 sm:text-sm">
                 {feature.detail}
               </p>
 
               {/* 호버 시 링크 표시 */}
               <div className="mt-4 flex items-center text-sm font-medium text-indigo-600 opacity-0 transition-opacity group-hover:opacity-100 dark:text-indigo-400">
                 자세히 보기
-                <svg className="ml-1 h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <svg className="ml-1 h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
                 </svg>
               </div>

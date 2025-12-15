@@ -27,8 +27,8 @@ import {
 
 export default function HomePage() {
   return (
-    <div className="flex min-h-screen flex-col">
-      <main className="flex-1">
+    <div className="flex min-h-screen flex-col overflow-x-hidden">
+      <main className="flex-1 overflow-x-hidden">
         {/* Hero: H1/H2 + CTA + 통계 + 미리보기 */}
         <HeroSection />
 
