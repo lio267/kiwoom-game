@@ -94,6 +94,8 @@ export function StockGuidePage() {
           <div className="mx-auto flex max-w-xl flex-col gap-3 sm:flex-row sm:items-center">
             <div className="relative flex-1">
               <Input
+                id="guide-search"
+                name="guide-search"
                 type="search"
                 placeholder="용어나 개념 검색..."
                 value={searchQuery}

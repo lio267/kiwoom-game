@@ -139,6 +139,8 @@ export function NewsFilters({
       {/* 키워드 필터 */}
       {showKeywordFilter && (
         <Input
+          id="news-keyword-filter"
+          name="news-keyword-filter"
           type="search"
           placeholder="키워드..."
           value={keyword}

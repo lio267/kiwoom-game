@@ -324,6 +324,8 @@ export function StockSearchPanel() {
         <div className="relative">
           <Input
             ref={inputRef}
+            id="stocks-search"
+            name="stocks-search"
             value={keyword}
             onFocus={() => {
               if (trimmedKeyword.length >= MIN_KEYWORD_LENGTH) {
