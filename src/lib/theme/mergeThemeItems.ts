@@ -5,13 +5,16 @@
 import type { ThemeItem, ThemeStockInfo } from "./types";
 import type { SymbolMap } from "@/lib/symbol/types";
 
+/** 스냅샷 fallback 적용된 종목 정보 */
+type StockInfoWithStale = ThemeStockInfo & { isStale?: boolean };
+
 type MergeInput = {
   /** 추천 종목 정보 (API에서 가져온 데이터) */
-  recommended: ThemeStockInfo[];
+  recommended: StockInfoWithStale[];
   /** 추천 종목 코드 리스트 */
   recommendedCodes: string[];
   /** 커스텀 종목 정보 (API에서 가져온 데이터) */
-  customInfo: ThemeStockInfo[];
+  customInfo: StockInfoWithStale[];
   /** 커스텀 종목 코드 리스트 */
   customCodes: string[];
   /** 종목 마스터 맵 (종목명 보완용) */
@@ -58,8 +61,8 @@ function resolveName(
 export function mergeThemeItems(input: MergeInput): ThemeItem[] {
   const { recommended, recommendedCodes, customInfo, customCodes, symbolMap } = input;
 
-  // 코드 -> 정보 맵 생성
-  const infoMap = new Map<string, ThemeStockInfo>();
+  // 코드 -> 정보 맵 생성 (isStale 포함)
+  const infoMap = new Map<string, StockInfoWithStale>();
 
   // 추천 종목 정보 추가
   for (const item of recommended) {
@@ -88,6 +91,7 @@ export function mergeThemeItems(input: MergeInput): ThemeItem[] {
           name,
           isRecommended: false,
           isCustom: true,
+          isStale: info.isStale ?? false,
         });
       } else {
         // 정보가 없는 경우 placeholder (symbolMap에서 이름 조회)
@@ -108,6 +112,7 @@ export function mergeThemeItems(input: MergeInput): ThemeItem[] {
         name,
         isRecommended: true,
         isCustom: isAlsoCustom,
+        isStale: info.isStale ?? false,
       });
     } else {
       result.push(createPlaceholder(code, true, isAlsoCustom, symbolMap));

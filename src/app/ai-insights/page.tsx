@@ -1,5 +1,16 @@
 import { Suspense } from "react";
+import { Metadata } from "next";
 import { AiInsightsClientPage } from "./AiInsightsClientPage";
+
+export const metadata: Metadata = {
+  title: "AI 인사이트",
+  description:
+    "LIV (LioView) AI 인사이트 - 차트, 수급, 뉴스를 AI가 분석하여 한 문장으로 요약해드립니다. 복잡한 데이터를 읽을 수 있는 문장으로.",
+  openGraph: {
+    title: "AI 인사이트 | LIV (LioView)",
+    description: "LIV (LioView) - AI가 분석한 주식 인사이트를 확인하세요.",
+  },
+};
 
 function AiInsightsFallback() {
   return (

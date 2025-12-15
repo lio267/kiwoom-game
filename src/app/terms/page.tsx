@@ -2,8 +2,8 @@ import { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "이용약관 | LIV",
-  description: "LIV 서비스 이용약관",
+  title: "이용약관",
+  description: "LIV (LioView) 서비스 이용약관 - AI 기반 주식 인사이트 & 종목 비교 플랫폼",
 };
 
 export default function TermsPage() {

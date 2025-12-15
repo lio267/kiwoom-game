@@ -181,7 +181,12 @@ const ThemeStockRow = memo(function ThemeStockRow({
 
       {/* 현재가 */}
       <TableCell className="text-right font-mono">
-        {item.price > 0 ? item.price.toLocaleString() : "-"}
+        <div className="flex items-center justify-end gap-1">
+          {item.price > 0 ? item.price.toLocaleString() : "-"}
+          {item.isStale && item.price > 0 && (
+            <span className="text-[10px] text-zinc-400 dark:text-zinc-500">(지연)</span>
+          )}
+        </div>
       </TableCell>
 
       {/* 등락 */}
@@ -375,9 +380,14 @@ const ThemeStockCard = memo(function ThemeStockCard({
 
       {/* 오른쪽: 가격 정보 */}
       <div className="text-right">
-        <p className="font-mono text-sm font-semibold text-zinc-900 dark:text-white">
-          {item.price > 0 ? item.price.toLocaleString() : "-"}
-        </p>
+        <div className="flex items-center justify-end gap-1">
+          <p className="font-mono text-sm font-semibold text-zinc-900 dark:text-white">
+            {item.price > 0 ? item.price.toLocaleString() : "-"}
+          </p>
+          {item.isStale && item.price > 0 && (
+            <span className="text-[10px] text-zinc-400 dark:text-zinc-500">(지연)</span>
+          )}
+        </div>
         <p className={cn("text-xs font-mono", colorClass)}>
           {item.changeRate !== 0
             ? `${item.changeRate > 0 ? "+" : ""}${item.changeRate.toFixed(2)}%`

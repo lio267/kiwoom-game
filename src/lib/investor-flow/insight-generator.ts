@@ -193,14 +193,12 @@ export function formatFlowForPrompt(
     `- 기관 5일 누적 순매수: ${formatSignedFlow(cumulative.institution)}주`,
   ];
 
-  if (latest) {
+  // 최근일 데이터가 있고, 하나라도 0이 아닌 값이 있을 때만 표시
+  if (latest && (latest.individualNet !== 0 || latest.foreignNet !== 0 || latest.institutionNet !== 0)) {
     lines.push(
       `- 최근일: 개인 ${formatSignedFlow(latest.individualNet)}주 / 외국인 ${formatSignedFlow(latest.foreignNet)}주 / 기관 ${formatSignedFlow(latest.institutionNet)}주`
     );
   }
-
-  const insight = generateInvestorInsight(cumulative, latest);
-  lines.push(`- 수급 방향성: ${insight.trendSummary}`);
 
   return lines.join("\n");
 }

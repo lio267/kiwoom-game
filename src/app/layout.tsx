@@ -19,38 +19,42 @@ const geistMono = Geist_Mono({
 
 export const metadata = {
   title: {
-    default: "LIV - 나만의 시각으로 시장을 보다",
-    template: "%s | LIV",
+    default: "LIV (LioView) - AI 주식 인사이트 & 종목 비교 플랫폼",
+    template: "%s | LIV (LioView)",
   },
   description:
-    "키움증권 API 기반 실시간 주식 정보, AI 차트 분석, 종목 비교 서비스. 코스피/코스닥 전 종목의 실시간 시세와 차트를 확인하세요.",
+    "LIV (LioView)는 AI 기반 주식 인사이트와 종목 비교 기능을 제공하는 무료 플랫폼입니다. 회원가입 없이 실시간 시세, 수급 흐름, PER·PBR 비교까지 한눈에 확인하세요.",
   keywords: [
+    "LIV",
+    "LioView",
+    "리브",
+    "리오뷰",
     "주식",
     "코스피",
     "코스닥",
     "키움증권",
     "실시간 시세",
-    "차트 분석",
-    "AI 투자",
+    "AI 주식",
     "종목 비교",
+    "주식 인사이트",
   ],
-  authors: [{ name: "LIV" }],
+  authors: [{ name: "LIV (LioView)" }],
   icons: {
     icon: [{ url: "/favicon.svg", type: "image/svg+xml" }],
     apple: "/favicon.svg",
   },
   openGraph: {
-    title: "LIV - 나만의 시각으로 시장을 보다",
-    description: "키움증권 API 기반 실시간 주식 정보, AI 차트 분석 서비스",
+    title: "LIV (LioView) - AI 주식 인사이트 & 종목 비교",
+    description: "복잡한 숫자 대신 이해되는 문장으로. 회원가입 없이 무료로 시작하세요.",
     url: "https://lioview.co.kr",
-    siteName: "LIV",
+    siteName: "LIV (LioView)",
     locale: "ko_KR",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "LIV - 나만의 시각으로 시장을 보다",
-    description: "키움증권 API 기반 실시간 주식 정보, AI 차트 분석 서비스",
+    title: "LIV (LioView) - AI 주식 인사이트 & 종목 비교",
+    description: "복잡한 숫자 대신 이해되는 문장으로. 회원가입 없이 무료로 시작하세요.",
   },
   robots: {
     index: true,
@@ -58,6 +62,9 @@ export const metadata = {
   },
   verification: {
     naver: "7987d58fa5a67156484d54f752a10de84d116a57",
+  },
+  alternates: {
+    canonical: "https://lioview.co.kr",
   },
 };
 
@@ -81,6 +88,19 @@ export default function RootLayout({
             gtag('config', '${GA_TRACKING_ID}');
           `}
         </Script>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "WebSite",
+              name: "LIV (LioView)",
+              alternateName: ["LIV", "LioView", "리브", "리오뷰"],
+              url: "https://lioview.co.kr",
+              description: "AI 기반 주식 인사이트 & 종목 비교 플랫폼",
+            }),
+          }}
+        />
       </head>
       <body
         className={`${geistSans.variable} ${geistMono.variable} bg-slate-50 text-slate-900 antialiased dark:bg-zinc-950 dark:text-zinc-50`}

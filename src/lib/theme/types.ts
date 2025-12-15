@@ -22,6 +22,8 @@ export type ThemeItem = ThemeStockInfo & {
   isRecommended: boolean;
   /** 사용자 커스텀 종목 여부 */
   isCustom: boolean;
+  /** 지연 데이터 여부 (장 마감 시 스냅샷 데이터 사용 중) */
+  isStale?: boolean;
 };
 
 export type ThemeCacheEntry = {

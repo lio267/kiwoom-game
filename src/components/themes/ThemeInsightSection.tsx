@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, useMemo, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useThemeInsightStore } from "@/store/themeInsightStore";
 import { useMyStocksStore } from "@/store/myStocksStore";
+import { useStockSnapshotStore, type StockSnapshot } from "@/store/stockSnapshotStore";
 import { useSymbolMapStore } from "@/lib/symbol";
 import { useSelectedStockStore } from "@/hooks/useSelectedStockStore";
 import { mergeThemeItems, type Theme, type ThemeStockInfo, type ThemeItem } from "@/lib/theme";
@@ -65,6 +66,9 @@ export function ThemeInsightSection() {
 
   // Symbol Map Store (종목명 매핑용)
   const { symbolMap, loadSymbolMap } = useSymbolMapStore();
+
+  // 스냅샷 Store (장 마감 시 fallback용)
+  const { saveSnapshots, getSnapshot, initialized: snapshotInitialized } = useStockSnapshotStore();
 
   // MY 테마 선택 여부
   const isMyTheme = selectedThemeId === MY_THEME_ID;
@@ -156,11 +160,14 @@ export function ThemeInsightSection() {
   // AbortController ref (테마 전환 시 이전 요청 취소)
   const abortControllerRef = useRef<AbortController | null>(null);
 
+  // 스냅샷 적용된 종목 정보 타입
+  type StockInfoWithStale = ThemeStockInfo & { isStale?: boolean };
+
   // 각 종목의 시세 정보 로드 (개선된 배치 로딩)
-  const stockQueries = useQuery({
+  const stockQueries = useQuery<Map<string, StockInfoWithStale>>({
     queryKey: ["theme-stocks-info", selectedThemeId, sortedCodesKey],
     queryFn: async ({ signal }) => {
-      if (allStockCodes.length === 0) return new Map<string, ThemeStockInfo>();
+      if (allStockCodes.length === 0) return new Map<string, StockInfoWithStale>();
 
       // 이전 요청 취소
       if (abortControllerRef.current) {
@@ -184,11 +191,14 @@ export function ThemeInsightSection() {
       });
 
       // 결과를 ThemeStockInfo 맵으로 변환
-      const stockInfoMap = new Map<string, ThemeStockInfo>();
+      const stockInfoMap = new Map<string, StockInfoWithStale>();
       const currentSymbolMap = useSymbolMapStore.getState().symbolMap;
+      const snapshotStore = useStockSnapshotStore.getState();
 
       // 실패한 종목 로깅
       const failedCodes: string[] = [];
+      // 성공한 스냅샷 수집 (일괄 저장용)
+      const successSnapshots: StockSnapshot[] = [];
 
       results.forEach((result, code) => {
         if (result.status === "success" && result.data) {
@@ -202,27 +212,75 @@ export function ThemeInsightSection() {
             }
           }
 
-          stockInfoMap.set(code, {
-            code,
-            name,
-            price: quoteData.price,
-            change: quoteData.change,
-            changeRate: quoteData.changeRate,
-            volume: quoteData.volume,
-          });
-        } else {
-          // 실패/타임아웃/취소된 종목은 symbolMap에서 이름만 조회
-          const symbolInfo = currentSymbolMap.get(code);
-          const name = symbolInfo?.name && symbolInfo.name !== code ? symbolInfo.name : code;
+          // 스냅샷 조회 (필드별 fallback용)
+          const snapshot = snapshotStore.getSnapshot(code);
+
+          // 필드별 유효성 검사 및 fallback
+          const price = quoteData.price > 0 ? quoteData.price : (snapshot?.price ?? 0);
+          const change = quoteData.change !== 0 ? quoteData.change : (snapshot?.change ?? 0);
+          const changeRate = quoteData.changeRate !== 0 ? quoteData.changeRate : (snapshot?.changeRate ?? 0);
+          const volume = quoteData.volume > 0 ? quoteData.volume : (snapshot?.volume ?? 0);
+
+          // 하나라도 스냅샷에서 가져왔으면 isStale
+          const usedSnapshot =
+            (quoteData.price === 0 && snapshot?.price) ||
+            (quoteData.change === 0 && snapshot?.change) ||
+            (quoteData.changeRate === 0 && snapshot?.changeRate) ||
+            (quoteData.volume === 0 && snapshot?.volume);
 
           stockInfoMap.set(code, {
             code,
             name,
-            price: 0,
-            change: 0,
-            changeRate: 0,
-            volume: 0,
+            price,
+            change,
+            changeRate,
+            volume,
+            isStale: !!usedSnapshot,
           });
+
+          // 완전한 데이터일 때만 스냅샷 저장 (모든 필드가 유효)
+          const isCompleteData = quoteData.price > 0 &&
+            (quoteData.change !== 0 || quoteData.changeRate !== 0) &&
+            quoteData.volume > 0;
+
+          if (isCompleteData) {
+            successSnapshots.push({
+              code,
+              name,
+              price: quoteData.price,
+              change: quoteData.change,
+              changeRate: quoteData.changeRate,
+              volume: quoteData.volume,
+              updatedAt: Date.now(),
+            });
+          }
+        } else {
+          // 실패/타임아웃/취소된 종목 → 스냅샷 fallback 시도
+          const symbolInfo = currentSymbolMap.get(code);
+          const name = symbolInfo?.name && symbolInfo.name !== code ? symbolInfo.name : code;
+          const snapshot = snapshotStore.getSnapshot(code);
+
+          if (snapshot && snapshot.price > 0) {
+            stockInfoMap.set(code, {
+              code,
+              name: snapshot.name || name,
+              price: snapshot.price,
+              change: snapshot.change,
+              changeRate: snapshot.changeRate,
+              volume: snapshot.volume,
+              isStale: true, // 지연 데이터 표시
+            });
+          } else {
+            stockInfoMap.set(code, {
+              code,
+              name,
+              price: 0,
+              change: 0,
+              changeRate: 0,
+              volume: 0,
+              isStale: false,
+            });
+          }
 
           // 실패 로깅 (취소 제외)
           if (result.status !== "aborted") {
@@ -230,6 +288,11 @@ export function ThemeInsightSection() {
           }
         }
       });
+
+      // 성공한 스냅샷 일괄 저장
+      if (successSnapshots.length > 0) {
+        snapshotStore.saveSnapshots(successSnapshots);
+      }
 
       // 실패한 종목이 있으면 콘솔에 출력
       if (failedCodes.length > 0) {
@@ -261,7 +324,7 @@ export function ThemeInsightSection() {
   const mergedItems = useMemo((): ThemeItem[] => {
     if (!selectedThemeId) return [];
 
-    const stockInfoMap = stockQueries.data ?? new Map<string, ThemeStockInfo>();
+    const stockInfoMap = stockQueries.data ?? new Map<string, StockInfoWithStale>();
 
     // MY 테마인 경우: 추천 종목 없이 모든 종목이 "내 종목"
     if (isMyTheme) {
@@ -288,6 +351,7 @@ export function ThemeInsightSection() {
           volume: info?.volume ?? 0,
           isRecommended: false, // MY 테마는 추천 종목 없음
           isCustom: true, // 모든 종목이 내 종목
+          isStale: info?.isStale ?? false, // 지연 데이터 여부
         };
       });
     }

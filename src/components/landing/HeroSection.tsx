@@ -74,6 +74,7 @@ export function HeroSection() {
                 <span className="bg-gradient-to-r from-indigo-600 to-blue-500 bg-clip-text text-transparent">
                   LIV
                 </span>
+                <span className="text-zinc-400 dark:text-zinc-500"> (LioView)</span>
               </span>
             </h1>
 

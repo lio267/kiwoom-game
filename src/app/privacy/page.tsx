@@ -2,8 +2,8 @@ import { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "개인정보처리방침 | LIV",
-  description: "LIV 개인정보처리방침",
+  title: "개인정보처리방침",
+  description: "LIV (LioView) 개인정보처리방침 - AI 기반 주식 인사이트 & 종목 비교 플랫폼",
 };
 
 export default function PrivacyPage() {

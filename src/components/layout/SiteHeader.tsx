@@ -45,9 +45,14 @@ export function SiteHeader() {
               />
             </svg>
           </div>
-          <span className="text-xl font-bold text-slate-900 dark:text-white">
-            LIV
-          </span>
+          <div className="flex items-center gap-1.5">
+            <span className="text-xl font-bold text-slate-900 dark:text-white">
+              LIV
+            </span>
+            <span className="hidden text-xs text-slate-400 dark:text-zinc-500 sm:inline">
+              (LioView)
+            </span>
+          </div>
         </Link>
 
         {/* 데스크탑 네비게이션 */}

@@ -402,42 +402,6 @@ export function StockInvestorPanel({ stockCode }: InvestorPanelProps) {
             </div>
           </div>
 
-          {/* 최근 1일 순매수 상세 */}
-          {latestFlow && (
-            <dl className="grid gap-4 text-sm sm:grid-cols-3">
-              <div>
-                <dt className="text-xs uppercase tracking-wide text-zinc-500">
-                  개인 (최근일)
-                </dt>
-                <dd
-                  className={`text-lg font-semibold ${trendClass(latestFlow.individualNet)}`}
-                >
-                  {displayValue(latestFlow.individualNet)}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs uppercase tracking-wide text-zinc-500">
-                  외국인 (최근일)
-                </dt>
-                <dd
-                  className={`text-lg font-semibold ${trendClass(latestFlow.foreignNet)}`}
-                >
-                  {displayValue(latestFlow.foreignNet)}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs uppercase tracking-wide text-zinc-500">
-                  기관 (최근일)
-                </dt>
-                <dd
-                  className={`text-lg font-semibold ${trendClass(latestFlow.institutionNet)}`}
-                >
-                  {displayValue(latestFlow.institutionNet)}
-                </dd>
-              </div>
-            </dl>
-          )}
-
                 {/* 업데이트 시간 및 새로고침 */}
                 <div className="flex items-center justify-between text-xs text-zinc-400">
                   <span>
