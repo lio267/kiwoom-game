@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server";
 import { kiwoomFetch } from "@/lib/kiwoom/fetch/kiwoom-fetch";
 import { TR } from "@/lib/kiwoom/fetch/endpoint-map";
+import { dedupeRequestWithCache } from "@/lib/cache/inflight";
 import type { KiwoomSnapshotDTO } from "@/types";
+
+// Node.js runtime 강제 (Edge runtime 사용 금지)
+export const runtime = "nodejs";
 
 type RouteContext = {
   params: Promise<{ code: string }>;
@@ -18,10 +22,16 @@ export async function GET(_request: Request, context: RouteContext) {
   }
 
   try {
-    const data = await kiwoomFetch<KiwoomSnapshotDTO>(
-      TR.STOCK_SNAPSHOT,
-      { stk_cd: code },
-      { retryOnRateLimit: false }
+    // 같은 종목 동시 요청 시 키움 API 1번만 호출 (3초 캐시)
+    const data = await dedupeRequestWithCache(
+      `quote:${code}`,
+      () =>
+        kiwoomFetch<KiwoomSnapshotDTO>(
+          TR.STOCK_SNAPSHOT,
+          { stk_cd: code },
+          { retryOnRateLimit: false }
+        ),
+      3000
     );
 
     if (!data?.stk_cd) {

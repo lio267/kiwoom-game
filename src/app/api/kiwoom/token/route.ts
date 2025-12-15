@@ -8,7 +8,7 @@ async function handleTokenRequest() {
   } catch (error) {
     const message =
       error instanceof Error ? error.message : "Failed to issue Kiwoom token";
-    console.error("[api/kiwoom/token] Failed to issue token", message, error);
+    console.error("[api/kiwoom/token] Failed to issue token:", message);
     return NextResponse.json({ message }, { status: 500 });
   }
 }

@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { getStockSnapshot } from "@/lib/api/quote";
 
+// Node.js runtime 강제 (Edge runtime 사용 금지)
+export const runtime = "nodejs";
+
 // Rate Limit 에러 확인
 function isRateLimitError(error: unknown): boolean {
   // axios 에러의 경우

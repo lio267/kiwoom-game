@@ -13,6 +13,7 @@ import type {
 } from "@/types";
 import { kiwoomFetch } from "@/lib/kiwoom/fetch/kiwoom-fetch";
 import { TR } from "@/lib/kiwoom/fetch/endpoint-map";
+import { dedupeRequestWithCache } from "@/lib/cache/inflight";
 import {
   mapCandle,
   normalizeCandleRows,
@@ -151,12 +152,16 @@ export async function getStockSnapshot(code: string): Promise<StockSnapshot> {
     throw new Error("Stock code is required");
   }
 
-  const payload = await kiwoomFetch<KiwoomSnapshotDTO>(
-    TR.STOCK_SNAPSHOT,
-    {
-      stk_cd: code,
-    },
-    { retryOnRateLimit: false }
+  // 같은 종목 동시 요청 시 키움 API 1번만 호출 (3초 캐시)
+  const payload = await dedupeRequestWithCache(
+    `snapshot:${code}`,
+    () =>
+      kiwoomFetch<KiwoomSnapshotDTO>(
+        TR.STOCK_SNAPSHOT,
+        { stk_cd: code },
+        { retryOnRateLimit: false }
+      ),
+    3000 // 3초 TTL
   );
 
   if (!payload?.stk_cd) {
