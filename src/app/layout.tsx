@@ -1,10 +1,13 @@
 import { Geist, Geist_Mono } from "next/font/google";
+import Script from "next/script";
 import "./globals.css";
 import ReactQueryProvider from "@/lib/provider/react-query-provider";
 import TokenProvider from "@/lib/provider/token-provider";
 import { AuthSessionProvider } from "@/lib/provider/session-provider";
 import { Toaster } from "sonner";
 import { SiteHeader } from "@/components/layout/SiteHeader";
+
+const GA_TRACKING_ID = "G-G173MDSHBR";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -32,6 +35,20 @@ export default function RootLayout({
 }) {
   return (
     <html lang="ko" suppressHydrationWarning>
+      <head>
+        <Script
+          src={`https://www.googletagmanager.com/gtag/js?id=${GA_TRACKING_ID}`}
+          strategy="afterInteractive"
+        />
+        <Script id="google-analytics" strategy="afterInteractive">
+          {`
+            window.dataLayer = window.dataLayer || [];
+            function gtag(){dataLayer.push(arguments);}
+            gtag('js', new Date());
+            gtag('config', '${GA_TRACKING_ID}');
+          `}
+        </Script>
+      </head>
       <body
         className={`${geistSans.variable} ${geistMono.variable} bg-slate-50 text-slate-900 antialiased dark:bg-zinc-950 dark:text-zinc-50`}
         suppressHydrationWarning
