@@ -271,6 +271,8 @@ export function StockSearchInput({
     <div ref={containerRef} className={cn("relative", className)}>
       <Input
         ref={inputRef}
+        id="stock-search-input"
+        name="stock-search-input"
         value={keyword}
         onChange={(event) => {
           setKeyword(event.target.value);

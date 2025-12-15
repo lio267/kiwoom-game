@@ -186,6 +186,8 @@ export function ThemeAddStockDialog({
         {/* 검색 입력 */}
         <Input
           ref={inputRef}
+          id="theme-stock-search"
+          name="theme-stock-search"
           value={keyword}
           onChange={(e) => setKeyword(e.target.value)}
           onKeyDown={handleKeyDown}

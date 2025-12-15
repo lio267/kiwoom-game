@@ -86,6 +86,8 @@ export function StockSearch() {
   return (
     <div className="space-y-3">
       <input
+        id="stock-search"
+        name="stock-search"
         type="text"
         value={keyword}
         onChange={(event) => setKeyword(event.target.value)}
