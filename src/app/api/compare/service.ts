@@ -4,7 +4,7 @@ import type {
   CompareHistoryPoint,
 } from "@/types";
 import { ensureStockUniverse } from "@/lib/kiwoom/api/stock-info";
-import { getCachedCandles, getCachedSnapshot } from "@/lib/cache/marketDataCache";
+import { getCachedCandles, getCachedSnapshot, sequentialFetch } from "@/lib/cache/marketDataCache";
 import type { Candle, ChartTimeframe } from "@/types";
 
 export const VALID_PERIODS: ComparePeriod[] = ["1W", "1M", "3M", "6M"];
@@ -65,46 +65,45 @@ export async function fetchCompareStocksData(
   const universeMap = new Map(universe.map((item) => [item.code, item]));
   const config = PERIOD_CONFIG[period];
 
-  const results = await Promise.all(
-    codes.map(async (code) => {
-      try {
-        const [snapshot, candles] = await Promise.all([
-          getCachedSnapshot(code),
-          getCachedCandles(code, config.timeframe, config.limit),
-        ]);
-        if (!candles.length) {
-          return null;
-        }
-        const info = universeMap.get(code);
-        const listCount = parseInteger(info?.listCount);
-        const marketCap = listCount
-          ? listCount * snapshot.currentPrice
-          : snapshot.currentPrice;
+  // 순차 실행으로 429 에러 방지 (동시 요청 대신 250ms 간격)
+  const results = await sequentialFetch(codes, async (code) => {
+    try {
+      // snapshot과 candles도 순차로 가져옴
+      const snapshot = await getCachedSnapshot(code);
+      const candles = await getCachedCandles(code, config.timeframe, config.limit);
 
-        const payload: CompareStockResponse = {
-          code,
-          name: snapshot.name || info?.name || code,
-          market: info?.marketName ?? info?.marketCode ?? "UNKNOWN",
-          metrics: {
-            price: snapshot.currentPrice,
-            changeRate: snapshot.changeRate,
-            marketCap: snapshot.marketCap ?? marketCap,
-            // 밸류에이션 지표 (null/undefined면 null로 유지)
-            per: snapshot.per ?? null,
-            pbr: snapshot.pbr ?? null,
-            roe: snapshot.roe ?? null,
-            volume: snapshot.volume,
-          },
-          history: buildHistory(candles, config.limit),
-        };
-
-        return payload;
-      } catch (error) {
-        console.error("[compare] failed to fetch stock data", code, error);
+      if (!candles.length) {
         return null;
       }
-    })
-  );
+      const info = universeMap.get(code);
+      const listCount = parseInteger(info?.listCount);
+      const marketCap = listCount
+        ? listCount * snapshot.currentPrice
+        : snapshot.currentPrice;
+
+      const payload: CompareStockResponse = {
+        code,
+        name: snapshot.name || info?.name || code,
+        market: info?.marketName ?? info?.marketCode ?? "UNKNOWN",
+        metrics: {
+          price: snapshot.currentPrice,
+          changeRate: snapshot.changeRate,
+          marketCap: snapshot.marketCap ?? marketCap,
+          // 밸류에이션 지표 (null/undefined면 null로 유지)
+          per: snapshot.per ?? null,
+          pbr: snapshot.pbr ?? null,
+          roe: snapshot.roe ?? null,
+          volume: snapshot.volume,
+        },
+        history: buildHistory(candles, config.limit),
+      };
+
+      return payload;
+    } catch (error) {
+      console.error("[compare] failed to fetch stock data", code, error);
+      return null;
+    }
+  });
 
   return results.filter(
     (item): item is NonNullable<typeof item> => Boolean(item)

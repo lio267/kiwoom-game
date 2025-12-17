@@ -9,7 +9,8 @@ const MAX_LIMIT = 12;
 const MIN_CANDIDATE_COUNT = 15;
 const MAX_CANDIDATE_COUNT = 40;
 const CANDIDATE_MULTIPLIER = 3;
-const SNAPSHOT_CHUNK_SIZE = 6;
+const SNAPSHOT_CHUNK_SIZE = 3; // 429 방지를 위해 청크 크기 축소
+const CHUNK_DELAY_MS = 300; // 청크 간 딜레이
 const RANKING_CACHE_TTL = 30_000;
 const RANKING_POOL_SIZE = 24;
 
@@ -155,6 +156,10 @@ async function buildRecommendedRanking(): Promise<RecommendedStock[]> {
 
   const collected: RecommendedStock[] = [];
   for (let i = 0; i < candidates.length; i += SNAPSHOT_CHUNK_SIZE) {
+    // 청크 간 딜레이로 429 방지
+    if (i > 0) {
+      await new Promise((resolve) => setTimeout(resolve, CHUNK_DELAY_MS));
+    }
     const chunk = candidates.slice(i, i + SNAPSHOT_CHUNK_SIZE);
     const chunkResults = await Promise.all(
       chunk.map((item) => toRecommendedStock(item))

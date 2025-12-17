@@ -7,9 +7,10 @@ type CacheEntry<T> = {
   inflight?: Promise<T>;
 };
 
-const SNAPSHOT_TTL_MS = 15_000;
-const CANDLE_TTL_MS = 2 * 60_000;
-const RATE_LIMIT_TTL_MS = 10_000; // 10초로 줄여서 더 빠르게 재시도
+const SNAPSHOT_TTL_MS = 5 * 60_000; // 5분
+const CANDLE_TTL_MS = 10 * 60_000; // 10분
+const RATE_LIMIT_TTL_MS = 60_000; // 1분
+const API_DELAY_MS = 250; // API 호출 간 딜레이
 
 const snapshotCache = new Map<string, CacheEntry<StockSnapshot>>();
 const candleCache = new Map<string, CacheEntry<Candle[]>>();
@@ -17,6 +18,41 @@ const rateLimitUntilMap = new Map<string, number>();
 
 /** 지연 함수 */
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** 순차 실행 유틸리티 - 429 방지용 */
+export async function sequentialFetch<T, R>(
+  items: T[],
+  fetcher: (item: T) => Promise<R>,
+  delayMs: number = API_DELAY_MS
+): Promise<R[]> {
+  const results: R[] = [];
+  for (let i = 0; i < items.length; i++) {
+    if (i > 0) {
+      await delay(delayMs);
+    }
+    results.push(await fetcher(items[i]));
+  }
+  return results;
+}
+
+/** 청크 단위 실행 - 동시 요청 수 제한 */
+export async function chunkedFetch<T, R>(
+  items: T[],
+  fetcher: (item: T) => Promise<R>,
+  chunkSize: number = 2,
+  delayBetweenChunks: number = API_DELAY_MS
+): Promise<R[]> {
+  const results: R[] = [];
+  for (let i = 0; i < items.length; i += chunkSize) {
+    if (i > 0) {
+      await delay(delayBetweenChunks);
+    }
+    const chunk = items.slice(i, i + chunkSize);
+    const chunkResults = await Promise.all(chunk.map(fetcher));
+    results.push(...chunkResults);
+  }
+  return results;
+}
 
 const buildCandleKey = (code: string, timeframe: ChartTimeframe, limit: number) =>
   `${code}:${timeframe}:${limit}`;
