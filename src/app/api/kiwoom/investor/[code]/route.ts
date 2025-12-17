@@ -128,9 +128,30 @@ export async function GET(request: Request, context: RouteContext) {
     }
 
     // DTO를 도메인 모델로 매핑
-    const data = items.map(mapToInvestorData);
+    const rawData = items.map(mapToInvestorData);
 
-    // 최근 5일 누적 계산
+    // 새벽 시간대(0시~9시)에 당일 데이터가 모두 0이면 제외
+    // (거래 시작 전이므로 의미 없는 데이터)
+    const currentHour = new Date().getHours();
+    const today = getToday();
+    const isEarlyMorning = currentHour < 9;
+
+    const data = rawData.filter((item) => {
+      // 당일 데이터이고 새벽이면서 모든 값이 0인 경우 제외
+      if (item.date === today && isEarlyMorning) {
+        const allZero =
+          item.individualNet === 0 &&
+          item.foreignNet === 0 &&
+          item.institutionNet === 0 &&
+          item.volume === 0;
+        if (allZero) {
+          return false;
+        }
+      }
+      return true;
+    });
+
+    // 최근 5일 누적 계산 (0이 아닌 데이터 기준)
     const last5Days = data.slice(0, 5);
     const cumulative5Days = {
       individual: last5Days.reduce((sum, d) => sum + d.individualNet, 0),
