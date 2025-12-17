@@ -5,9 +5,11 @@ import {
   ensureServerKiwoomAccessToken,
 } from "@/lib/kiwoom/token";
 import { getKiwoomEndpoint, KiwoomTR } from "./endpoint-map";
-import { isKiwoomSuccessCode, KiwoomApiError } from "./kiwoom-error";
+import { isKiwoomSuccessCode, KiwoomApiError, isIpRestrictionError } from "./kiwoom-error";
 
 const MAX_RETRY = 3;
+const REQUEST_TIMEOUT_MS = 10_000; // 10초 타임아웃
+
 // Mock API URL - only used when NEXT_PUBLIC_KIWOOM_USE_MOCK=true
 const MOCK_API_BASE_URL =
   process.env.NEXT_PUBLIC_KIWOOM_MOCK_API_URL ?? "https://mockapi.kiwoom.com";
@@ -23,7 +25,29 @@ const sleep = (ms: number) =>
 
 type KiwoomFetchOptions = {
   retryOnRateLimit?: boolean;
+  timeout?: number;
 };
+
+/**
+ * 환경 정보를 포함한 에러 로깅
+ */
+function logKiwoomError(
+  context: string,
+  error: unknown,
+  extra?: Record<string, unknown>
+) {
+  const isServer = typeof window === "undefined";
+  const env = isServer ? "server" : "client";
+
+  console.error(`[Kiwoom/${env}] ${context}`, {
+    error: error instanceof Error ? error.message : String(error),
+    code: (error as KiwoomApiError)?.code,
+    errorType: (error as KiwoomApiError)?.errorType,
+    isRetryable: (error as KiwoomApiError)?.isRetryable,
+    timestamp: new Date().toISOString(),
+    ...extra,
+  });
+}
 
 export async function kiwoomFetch<T>(
   tr: KiwoomTR,
@@ -33,6 +57,7 @@ export async function kiwoomFetch<T>(
   const endpoint = getKiwoomEndpoint(tr);
   let attempt = 0;
   const isServer = typeof window === "undefined";
+  const timeout = options.timeout ?? REQUEST_TIMEOUT_MS;
   const getToken = (force = false) =>
     isServer
       ? ensureServerKiwoomAccessToken(force)
@@ -50,6 +75,7 @@ export async function kiwoomFetch<T>(
             Authorization: `Bearer ${token}`,
             "api-id": endpoint.id,
           },
+          timeout,
         }
       );
 
@@ -65,22 +91,29 @@ export async function kiwoomFetch<T>(
 
       return data;
     } catch (error: unknown) {
-      if (error instanceof KiwoomApiError) {
-        const numericCode =
-          typeof error.code === "string" || typeof error.code === "number"
-            ? Number(error.code)
-            : undefined;
+      // 8050 에러 (IP 기반 제한) - 재시도 무의미, 즉시 throw
+      if (isIpRestrictionError(error)) {
+        logKiwoomError("IP restriction error (8050)", error, {
+          tr: endpoint.id,
+          path: endpoint.path,
+          attempt,
+        });
+        throw error;
+      }
 
-        // 토큰 관련 에러 - 토큰 갱신 후 재시도
-        // 8005: 토큰 무효, 8050: 지정단말기 인증 실패, 8001: 앱키 검증 실패
-        const TOKEN_ERROR_CODES = [8005, 8050, 8001];
-        if (numericCode && TOKEN_ERROR_CODES.includes(numericCode) && attempt < MAX_RETRY - 1) {
-          console.warn(`[Kiwoom] Auth error (${numericCode}). Refreshing token and retrying...`);
+      if (error instanceof KiwoomApiError) {
+        // 토큰 관련 에러 (8005, 8001) - 토큰 갱신 후 재시도
+        if (error.errorType === "token" && error.isRetryable && attempt < MAX_RETRY - 1) {
+          logKiwoomError(`Token error (${error.code}). Refreshing...`, error, {
+            tr: endpoint.id,
+            attempt,
+          });
           attempt += 1;
           token = await getToken(true);
           continue;
         }
       }
+
       const status = (error as { response?: { status?: number } })?.response
         ?.status;
 
@@ -96,11 +129,10 @@ export async function kiwoomFetch<T>(
         attempt < MAX_RETRY - 1
       ) {
         const delay = Math.min(15_000, 1_000 * Math.pow(3, attempt));
-        console.warn(
-          `[Kiwoom] 429 rate limit. retrying in ${delay / 1000}s (attempt ${
-            attempt + 1
-          })`
-        );
+        logKiwoomError(`Rate limit (429). Retrying in ${delay / 1000}s`, error, {
+          tr: endpoint.id,
+          attempt,
+        });
         await sleep(delay);
         attempt += 1;
         continue;
@@ -108,6 +140,14 @@ export async function kiwoomFetch<T>(
 
       if (status === 429 && options.retryOnRateLimit === false) {
         throw error;
+      }
+
+      // 타임아웃 에러
+      if (axios.isAxiosError(error) && error.code === "ECONNABORTED") {
+        logKiwoomError(`Request timeout (${timeout}ms)`, error, {
+          tr: endpoint.id,
+          attempt,
+        });
       }
 
       throw error;

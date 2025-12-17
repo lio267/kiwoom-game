@@ -7,155 +7,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
-interface InvestorFlowData {
-  cumulative5Days: {
-    individual: number;
-    foreign: number;
-    institution: number;
-  };
-  latestDay?: {
-    individualNet: number;
-    foreignNet: number;
-    institutionNet: number;
-  };
-  insight?: {
-    summary: string;
-    interpretation: string;
-    signal: "positive" | "negative" | "neutral" | "caution";
-    trendSummary: string;
-  };
-}
-
 interface AICommentaryResponse {
   prompt: string;
   mockResponse: string;
-  investorFlow?: InvestorFlowData | null;
-}
-
-/**
- * 숫자를 부호 포함 문자열로 포맷팅
- */
-function formatSignedFlow(value: number): string {
-  if (value === 0) return "0";
-  const formatted = Math.abs(value).toLocaleString();
-  return value > 0 ? `+${formatted}` : `-${formatted}`;
-}
-
-/**
- * 수급 정보 카드 컴포넌트
- */
-function InvestorFlowCard({ data }: { data: InvestorFlowData | null | undefined }) {
-  if (!data) {
-    return (
-      <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-700 dark:bg-zinc-800/50">
-        <div className="flex items-center gap-2 text-zinc-500 dark:text-zinc-400">
-          <span className="text-lg">📊</span>
-          <span className="text-sm">수급 데이터 집계 중</span>
-        </div>
-      </div>
-    );
-  }
-
-  const { cumulative5Days, insight } = data;
-
-  // 시그널에 따른 스타일
-  const signalStyles = {
-    positive: {
-      bg: "from-emerald-50 to-green-50 dark:from-emerald-950/30 dark:to-green-950/20",
-      border: "border-emerald-200 dark:border-emerald-800",
-      badge: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300",
-      label: "긍정적",
-    },
-    negative: {
-      bg: "from-rose-50 to-red-50 dark:from-rose-950/30 dark:to-red-950/20",
-      border: "border-rose-200 dark:border-rose-800",
-      badge: "bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300",
-      label: "주의",
-    },
-    caution: {
-      bg: "from-amber-50 to-yellow-50 dark:from-amber-950/30 dark:to-yellow-950/20",
-      border: "border-amber-200 dark:border-amber-800",
-      badge: "bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300",
-      label: "신중",
-    },
-    neutral: {
-      bg: "from-zinc-50 to-slate-50 dark:from-zinc-900/50 dark:to-slate-900/30",
-      border: "border-zinc-200 dark:border-zinc-700",
-      badge: "bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400",
-      label: "중립",
-    },
-  };
-
-  const style = signalStyles[insight?.signal ?? "neutral"];
-
-  // 값에 따른 색상
-  const getValueClass = (value: number) => {
-    if (value > 0) return "text-rose-600 dark:text-rose-400";
-    if (value < 0) return "text-sky-600 dark:text-sky-400";
-    return "text-zinc-600 dark:text-zinc-400";
-  };
-
-  return (
-    <div className={cn(
-      "rounded-xl border bg-gradient-to-br p-4",
-      style.bg,
-      style.border
-    )}>
-      {/* 헤더 */}
-      <div className="mb-3 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/80 text-sm shadow-sm dark:bg-zinc-800/80">
-            💰
-          </span>
-          <span className="text-sm font-semibold text-zinc-700 dark:text-zinc-200">
-            수급 정보
-          </span>
-        </div>
-        {insight && (
-          <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-medium", style.badge)}>
-            {style.label}
-          </span>
-        )}
-      </div>
-
-      {/* 5일 누적 수치 */}
-      <div className="mb-3 grid grid-cols-3 gap-2">
-        <div className="rounded-lg bg-white/60 p-2 text-center dark:bg-zinc-800/40">
-          <div className="text-[10px] font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
-            개인
-          </div>
-          <div className={cn("text-sm font-bold", getValueClass(cumulative5Days.individual))}>
-            {formatSignedFlow(cumulative5Days.individual)}
-          </div>
-        </div>
-        <div className="rounded-lg bg-white/60 p-2 text-center dark:bg-zinc-800/40">
-          <div className="text-[10px] font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
-            외국인
-          </div>
-          <div className={cn("text-sm font-bold", getValueClass(cumulative5Days.foreign))}>
-            {formatSignedFlow(cumulative5Days.foreign)}
-          </div>
-        </div>
-        <div className="rounded-lg bg-white/60 p-2 text-center dark:bg-zinc-800/40">
-          <div className="text-[10px] font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
-            기관
-          </div>
-          <div className={cn("text-sm font-bold", getValueClass(cumulative5Days.institution))}>
-            {formatSignedFlow(cumulative5Days.institution)}
-          </div>
-        </div>
-      </div>
-
-      {/* 트렌드 요약 */}
-      {insight && (
-        <div className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
-          <span className="font-medium text-zinc-700 dark:text-zinc-300">
-            {insight.trendSummary}
-          </span>
-        </div>
-      )}
-    </div>
-  );
 }
 
 /**
@@ -296,11 +150,11 @@ function PromptDisplay({ prompt }: { prompt?: string }) {
                     {section.label}
                   </span>
                 </div>
-                <div className="space-y-1 text-[11px] leading-relaxed text-zinc-600 dark:text-zinc-400">
+                <div className="space-y-1 overflow-x-auto text-[11px] leading-relaxed text-zinc-600 dark:text-zinc-400">
                   {section.content.split("\n").map((line, lineIdx) => (
-                    <div key={lineIdx} className="flex items-start gap-1.5">
+                    <div key={lineIdx} className="flex items-start gap-1.5 whitespace-nowrap">
                       <span className="mt-1 h-1 w-1 shrink-0 rounded-full bg-zinc-300 dark:bg-zinc-600" />
-                      <span>{line}</span>
+                      <span className="inline">{line}</span>
                     </div>
                   ))}
                 </div>
@@ -313,7 +167,7 @@ function PromptDisplay({ prompt }: { prompt?: string }) {
             <summary className="cursor-pointer text-[10px] font-medium text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-300">
               원본 프롬프트 보기
             </summary>
-            <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-all rounded-md bg-zinc-900 p-3 font-mono text-[10px] leading-tight text-zinc-300">
+            <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap rounded-md bg-zinc-900 p-3 font-mono text-[10px] leading-tight text-zinc-300">
               {prompt}
             </pre>
           </details>
@@ -430,9 +284,6 @@ export function AiCommentaryPanel({ code, name }: AiCommentaryPanelProps) {
           </div>
         ) : (
           <div className="space-y-4">
-            {/* 수급 정보 카드 */}
-            <InvestorFlowCard data={data?.investorFlow} />
-
             {/* AI 코멘터리 */}
             <div className="prose prose-sm max-w-none text-zinc-700 dark:prose-invert dark:text-zinc-300">
               <p className="whitespace-pre-wrap leading-relaxed">

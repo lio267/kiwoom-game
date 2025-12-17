@@ -46,13 +46,13 @@ const trendClass = (value?: number | null) => {
 };
 
 /**
- * 숫자 또는 "-" 표시
+ * 숫자 또는 "-" 표시 (줄바꿈 방지를 위해 숫자와 단위 붙임)
  */
 const displayValue = (value?: number | null) => {
   if (value === null || value === undefined) {
     return "–";
   }
-  return `${formatSignedNumber(value)} 주`;
+  return `${formatSignedNumber(value)}주`;
 };
 
 export function StockInvestorPanel({ stockCode }: InvestorPanelProps) {
@@ -160,32 +160,32 @@ export function StockInvestorPanel({ stockCode }: InvestorPanelProps) {
           {/* 접힌 상태에서 간단한 요약 표시 */}
           {!isSectionExpanded && data.length > 0 && (
             <div className="hidden items-center gap-2 text-xs sm:flex">
-              <span className={`rounded-full px-2 py-0.5 ${
+              <span className={`whitespace-nowrap rounded-full px-2 py-0.5 ${
                 cumulative5Days.individual > 0
                   ? "bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300"
                   : cumulative5Days.individual < 0
                     ? "bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300"
                     : "bg-zinc-100 text-zinc-600"
               }`}>
-                개인 {cumulative5Days.individual > 0 ? "↑" : cumulative5Days.individual < 0 ? "↓" : "−"}
+                {`개인 ${cumulative5Days.individual > 0 ? "↑" : cumulative5Days.individual < 0 ? "↓" : "−"}`}
               </span>
-              <span className={`rounded-full px-2 py-0.5 ${
+              <span className={`whitespace-nowrap rounded-full px-2 py-0.5 ${
                 cumulative5Days.foreign > 0
                   ? "bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300"
                   : cumulative5Days.foreign < 0
                     ? "bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300"
                     : "bg-zinc-100 text-zinc-600"
               }`}>
-                외국인 {cumulative5Days.foreign > 0 ? "↑" : cumulative5Days.foreign < 0 ? "↓" : "−"}
+                {`외국인 ${cumulative5Days.foreign > 0 ? "↑" : cumulative5Days.foreign < 0 ? "↓" : "−"}`}
               </span>
-              <span className={`rounded-full px-2 py-0.5 ${
+              <span className={`whitespace-nowrap rounded-full px-2 py-0.5 ${
                 cumulative5Days.institution > 0
                   ? "bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300"
                   : cumulative5Days.institution < 0
                     ? "bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300"
                     : "bg-zinc-100 text-zinc-600"
               }`}>
-                기관 {cumulative5Days.institution > 0 ? "↑" : cumulative5Days.institution < 0 ? "↓" : "−"}
+                {`기관 ${cumulative5Days.institution > 0 ? "↑" : cumulative5Days.institution < 0 ? "↓" : "−"}`}
               </span>
             </div>
           )}
@@ -228,7 +228,7 @@ export function StockInvestorPanel({ stockCode }: InvestorPanelProps) {
                       개인 (5일 누적)
                     </dt>
                     <dd
-                      className={`mt-1 text-xl font-bold ${trendClass(cumulative5Days.individual)}`}
+                      className={`mt-1 whitespace-nowrap text-xl font-bold ${trendClass(cumulative5Days.individual)}`}
                     >
                       {displayValue(cumulative5Days.individual)}
                     </dd>
@@ -238,7 +238,7 @@ export function StockInvestorPanel({ stockCode }: InvestorPanelProps) {
                       외국인 (5일 누적)
                     </dt>
                     <dd
-                      className={`mt-1 text-xl font-bold ${trendClass(cumulative5Days.foreign)}`}
+                      className={`mt-1 whitespace-nowrap text-xl font-bold ${trendClass(cumulative5Days.foreign)}`}
                     >
                       {displayValue(cumulative5Days.foreign)}
                     </dd>
@@ -248,7 +248,7 @@ export function StockInvestorPanel({ stockCode }: InvestorPanelProps) {
                       기관 (5일 누적)
                     </dt>
                     <dd
-                      className={`mt-1 text-xl font-bold ${trendClass(cumulative5Days.institution)}`}
+                      className={`mt-1 whitespace-nowrap text-xl font-bold ${trendClass(cumulative5Days.institution)}`}
                     >
                       {displayValue(cumulative5Days.institution)}
                     </dd>
@@ -331,7 +331,7 @@ export function StockInvestorPanel({ stockCode }: InvestorPanelProps) {
                   tickLine={false}
                 />
                 <Tooltip
-                  formatter={(value) => `${formatSignedNumber(Number(value))} 주`}
+                  formatter={(value) => `${formatSignedNumber(Number(value))}주`}
                   contentStyle={{
                     backgroundColor: "rgba(255,255,255,0.95)",
                     border: "1px solid #e5e7eb",
@@ -362,6 +362,53 @@ export function StockInvestorPanel({ stockCode }: InvestorPanelProps) {
                 />
               </AreaChart>
             </ResponsiveContainer>
+          </div>
+
+          {/* 일별 데이터 테이블 (최근 5일) */}
+          <div className="overflow-x-auto rounded-xl border border-zinc-200 dark:border-zinc-700">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800">
+                  <th className="px-3 py-2.5 text-left font-medium text-zinc-600 dark:text-zinc-300">날짜</th>
+                  <th className="px-3 py-2.5 text-right font-medium text-orange-600">개인</th>
+                  <th className="px-3 py-2.5 text-right font-medium text-blue-600">외국인</th>
+                  <th className="px-3 py-2.5 text-right font-medium text-green-600">기관</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.slice(0, 5).map((item, idx) => {
+                  const dateStr = item.date.length >= 8
+                    ? `${item.date.slice(4, 6)}/${item.date.slice(6, 8)}`
+                    : item.date;
+                  return (
+                    <tr
+                      key={item.date}
+                      className={`border-b border-zinc-100 dark:border-zinc-800 ${
+                        idx === 0 ? "bg-amber-50/50 dark:bg-amber-900/10" : ""
+                      }`}
+                    >
+                      <td className="px-3 py-2.5 font-medium text-zinc-700 dark:text-zinc-200">
+                        {dateStr}
+                        {idx === 0 && (
+                          <span className="ml-1.5 rounded bg-amber-100 px-1 py-0.5 text-[10px] font-semibold text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">
+                            최근
+                          </span>
+                        )}
+                      </td>
+                      <td className={`px-3 py-2.5 text-right font-medium ${trendClass(item.individualNet)}`}>
+                        {formatSignedNumber(item.individualNet)}
+                      </td>
+                      <td className={`px-3 py-2.5 text-right font-medium ${trendClass(item.foreignNet)}`}>
+                        {formatSignedNumber(item.foreignNet)}
+                      </td>
+                      <td className={`px-3 py-2.5 text-right font-medium ${trendClass(item.institutionNet)}`}>
+                        {formatSignedNumber(item.institutionNet)}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
 
           {/* 수급 인사이트 토글 버튼 */}

@@ -11,6 +11,18 @@ import {
   type Cumulative5Days,
   type LatestDayFlow,
 } from "@/lib/investor-flow/insight-generator";
+import { isIpRestrictionError } from "@/lib/kiwoom/fetch/kiwoom-error";
+import type { StockSnapshot, Candle } from "@/types";
+
+/**
+ * 일별 수급 데이터 타입
+ */
+type DailyFlowItem = {
+  date: string;
+  individualNet: number;
+  foreignNet: number;
+  institutionNet: number;
+};
 
 /**
  * 수급 데이터 조회 결과 타입
@@ -18,6 +30,7 @@ import {
 type InvestorFlowResult = {
   cumulative5Days: Cumulative5Days;
   latestDay?: LatestDayFlow;
+  dailyData?: DailyFlowItem[];
   status: "success" | "empty" | "error";
   errorMessage?: string;
 };
@@ -51,20 +64,62 @@ async function fetchInvestorFlow(
 
     const latestDay: LatestDayFlow | undefined = data.data[0]
       ? {
+          date: data.data[0].date ?? undefined,
           individualNet: data.data[0].individualNet ?? 0,
           foreignNet: data.data[0].foreignNet ?? 0,
           institutionNet: data.data[0].institutionNet ?? 0,
         }
       : undefined;
 
+    // 최근 5일 일별 데이터 추출
+    const dailyData: DailyFlowItem[] = data.data.slice(0, 5).map((item: DailyFlowItem) => ({
+      date: item.date,
+      individualNet: item.individualNet ?? 0,
+      foreignNet: item.foreignNet ?? 0,
+      institutionNet: item.institutionNet ?? 0,
+    }));
+
     return {
       cumulative5Days: data.cumulative5Days ?? { individual: 0, foreign: 0, institution: 0 },
       latestDay,
+      dailyData,
       status: "success",
     };
   } catch (error) {
     console.error("[ai-commentary] Failed to fetch investor flow:", error);
     return { cumulative5Days: { individual: 0, foreign: 0, institution: 0 }, status: "error", errorMessage: "네트워크 오류" };
+  }
+}
+
+/**
+ * 안전한 스냅샷 조회 (에러 시 기본값 반환)
+ */
+async function getSnapshotSafe(code: string): Promise<{ data: StockSnapshot | null; error?: string }> {
+  try {
+    const data = await getStockSnapshot(code);
+    return { data };
+  } catch (error) {
+    const errorMsg = isIpRestrictionError(error)
+      ? "8050: IP 인증 오류"
+      : error instanceof Error ? error.message : "알 수 없는 오류";
+    console.error(`[ai-commentary] getStockSnapshot failed for ${code}:`, errorMsg);
+    return { data: null, error: errorMsg };
+  }
+}
+
+/**
+ * 안전한 캔들 조회 (에러 시 빈 배열 반환)
+ */
+async function getCandlesSafe(code: string): Promise<{ data: Candle[]; error?: string }> {
+  try {
+    const data = await fetchCandleSeries(code, "DAY", 120);
+    return { data };
+  } catch (error) {
+    const errorMsg = isIpRestrictionError(error)
+      ? "8050: IP 인증 오류"
+      : error instanceof Error ? error.message : "알 수 없는 오류";
+    console.error(`[ai-commentary] fetchCandleSeries failed for ${code}:`, errorMsg);
+    return { data: [], error: errorMsg };
   }
 }
 
@@ -82,29 +137,50 @@ export async function GET(
   const baseUrl = new URL(request.url).origin;
 
   try {
-    const [snapshot, candles, newsResponse, investorFlow] = await Promise.all([
-      getStockSnapshot(code),
-      fetchCandleSeries(code, "DAY", 120),
+    // 개별 API 호출 - 하나가 실패해도 다른 것은 계속 진행
+    const [snapshotResult, candlesResult, newsResponse, investorFlow] = await Promise.all([
+      getSnapshotSafe(code),
+      getCandlesSafe(code),
       fetch(
         `${baseUrl}/api/news?query=${encodeURIComponent(code)}`
       ).then((res) => (res.ok ? res.json() : { data: [] })),
       fetchInvestorFlow(code, baseUrl),
     ]);
 
+    const snapshot = snapshotResult.data;
+    const candles = candlesResult.data;
+
+    // 핵심 데이터(스냅샷)가 없으면 에러 응답
+    if (!snapshot) {
+      const errorDetails = snapshotResult.error || "스냅샷 조회 실패";
+      return NextResponse.json(
+        {
+          error: `종목 데이터를 불러올 수 없습니다: ${errorDetails}`,
+          errorCode: snapshotResult.error?.includes("8050") ? "IP_RESTRICTION" : "FETCH_ERROR",
+          partialData: {
+            investorFlow: investorFlow.status === "success" ? investorFlow : null,
+          },
+        },
+        { status: 503 }
+      );
+    }
+
     const closePrices = candles.map((c) => c.close);
     const volumes = candles.map((c) => c.volume);
+    const hasChartData = closePrices.length > 0;
 
-    const ma5 = calculateSMA(closePrices, 5);
-    const ma20 = calculateSMA(closePrices, 20);
+    // 차트 데이터가 없으면 기본값 사용
+    const ma5 = hasChartData ? calculateSMA(closePrices, 5) : [];
+    const ma20 = hasChartData ? calculateSMA(closePrices, 20) : [];
 
-    const rsi = calculateRSI(closePrices, 14);
-    const currentRSI = rsi[rsi.length - 1];
+    const rsi = hasChartData ? calculateRSI(closePrices, 14) : [];
+    const currentRSI = rsi[rsi.length - 1] ?? 50; // 기본값 50 (중립)
 
-    const { macd, signal } = calculateMACD(closePrices);
-    const currentMACD = macd[macd.length - 1];
-    const currentSignal = signal[signal.length - 1];
+    const macdResult = hasChartData ? calculateMACD(closePrices) : { macd: [], signal: [] };
+    const currentMACD = macdResult.macd[macdResult.macd.length - 1] ?? 0;
+    const currentSignal = macdResult.signal[macdResult.signal.length - 1] ?? 0;
 
-    const avgVol5 = volumes.slice(-5).reduce((a, b) => a + b, 0) / 5;
+    const avgVol5 = volumes.length > 0 ? volumes.slice(-5).reduce((a, b) => a + b, 0) / Math.min(5, volumes.length) : 0;
     const currentVol = volumes.at(-1) ?? 0;
     const volRatio = avgVol5 ? currentVol / avgVol5 : 0;
 
@@ -120,28 +196,34 @@ export async function GET(
       ? generateInvestorInsight(investorFlow.cumulative5Days, investorFlow.latestDay)
       : null;
 
+    // 차트 데이터 유무에 따른 프롬프트 생성
+    const priceIndicators = hasChartData
+      ? `  - 현재가: ${snapshot.currentPrice.toLocaleString()}원 (${snapshot.changeRate > 0 ? "+" : ""}${snapshot.changeRate}%)
+  - 5일 이동평균선: ${ma5.at(-1)?.toLocaleString() ?? "N/A"}원 (${
+          closePrices.at(-1)! > (ma5.at(-1) ?? 0) ? "주가 > 5일선" : "주가 < 5일선"
+        })
+  - 20일 이동평균선: ${ma20.at(-1)?.toLocaleString() ?? "N/A"}원 (${
+          closePrices.at(-1)! > (ma20.at(-1) ?? 0) ? "주가 > 20일선" : "주가 < 20일선"
+        })
+  - RSI(14): ${currentRSI?.toFixed(2)} (${
+          currentRSI >= 70 ? "과매수 구간" : currentRSI <= 30 ? "과매도 구간" : "중립 구간"
+        })
+  - MACD: ${currentMACD?.toFixed(2)} (Signal: ${currentSignal?.toFixed(2)}) - ${
+          currentMACD > currentSignal ? "골든크로스 상태" : "데드크로스 상태"
+        }
+  - 거래량: 전일 대비 ${(
+          (currentVol / (volumes.at(-2) ?? 1)) *
+          100
+        ).toFixed(1)}%, 5일 평균 대비 ${volRatio.toFixed(2)}배`
+      : `  - 현재가: ${snapshot.currentPrice.toLocaleString()}원 (${snapshot.changeRate > 0 ? "+" : ""}${snapshot.changeRate}%)
+  - 차트 데이터 조회 중 오류 발생 (기술적 지표 계산 불가)`;
+
     const prompt = `
 [종목명] ${snapshot.name}
 [종목코드] ${code}
 [차트구간] 최근 3개월 일봉
 [가격지표]
-  - 현재가: ${snapshot.currentPrice.toLocaleString()}원 (${snapshot.changeRate > 0 ? "+" : ""}${snapshot.changeRate}%)
-  - 5일 이동평균선: ${ma5.at(-1)?.toLocaleString()}원 (${
-      closePrices.at(-1)! > (ma5.at(-1) ?? 0) ? "주가 > 5일선" : "주가 < 5일선"
-    })
-  - 20일 이동평균선: ${ma20.at(-1)?.toLocaleString()}원 (${
-      closePrices.at(-1)! > (ma20.at(-1) ?? 0) ? "주가 > 20일선" : "주가 < 20일선"
-    })
-  - RSI(14): ${currentRSI?.toFixed(2)} (${
-      currentRSI >= 70 ? "과매수 구간" : currentRSI <= 30 ? "과매도 구간" : "중립 구간"
-    })
-  - MACD: ${currentMACD?.toFixed(2)} (Signal: ${currentSignal?.toFixed(2)}) - ${
-      currentMACD > currentSignal ? "골든크로스 상태" : "데드크로스 상태"
-    }
-  - 거래량: 전일 대비 ${(
-      (currentVol / (volumes.at(-2) ?? 1)) *
-      100
-    ).toFixed(1)}%, 5일 평균 대비 ${volRatio.toFixed(2)}배
+${priceIndicators}
 
 [수급정보]
 ${flowSection}
@@ -170,15 +252,28 @@ $${
             : `수급 측면에서는 뚜렷한 방향성 없이 혼조세를 보이고 있습니다.`
       : "수급 데이터는 현재 집계 중입니다.";
 
+    // 차트 데이터 유무에 따른 mockResponse 생성
+    const mockResponse = hasChartData
+      ? `현재 ${snapshot.name}의 주가는 20일 이동평균선을 ${
+          closePrices.at(-1)! > (ma20.at(-1) ?? 0) ? "상회하며 상승 추세" : "하회하며 조정 국면"
+        }를 보이고 있습니다. RSI는 ${currentRSI?.toFixed(1)}로 ${
+          currentRSI >= 70 ? "과열권" : currentRSI <= 30 ? "침체권" : "중립적인"
+        } 위치에 있으며, MACD는 ${
+          currentMACD > currentSignal ? "매수 신호" : "매도 신호"
+        }가 우위인 상태입니다. ${flowSentence}`
+      : `현재 ${snapshot.name}의 현재가는 ${snapshot.currentPrice.toLocaleString()}원 (${
+          snapshot.changeRate > 0 ? "+" : ""
+        }${snapshot.changeRate}%)입니다. 차트 데이터를 불러오는 중 오류가 발생하여 기술적 지표 분석이 제한됩니다. ${flowSentence}`;
+
     return NextResponse.json({
       prompt,
-      mockResponse: `현재 ${snapshot.name}의 주가는 20일 이동평균선을 ${
-        closePrices.at(-1)! > (ma20.at(-1) ?? 0) ? "상회하며 상승 추세" : "하회하며 조정 국면"
-      }를 보이고 있습니다. RSI는 ${currentRSI?.toFixed(1)}로 ${
-        currentRSI >= 70 ? "과열권" : currentRSI <= 30 ? "침체권" : "중립적인"
-      } 위치에 있으며, MACD는 ${
-        currentMACD > currentSignal ? "매수 신호" : "매도 신호"
-      }가 우위인 상태입니다. ${flowSentence}`,
+      mockResponse,
+      // 데이터 상태 표시
+      dataStatus: {
+        chartDataAvailable: hasChartData,
+        chartError: candlesResult.error,
+        investorFlowStatus: investorFlow.status,
+      },
       // 추가 데이터: 클라이언트에서 수급 카드에 직접 사용 가능
       investorFlow: investorFlow.status === "success" ? {
         cumulative5Days: investorFlow.cumulative5Days,
@@ -187,10 +282,20 @@ $${
       } : null,
     });
   } catch (error) {
-    console.error("Failed to generate AI commentary:", error);
+    const errorMsg = error instanceof Error ? error.message : "알 수 없는 오류";
+    console.error("Failed to generate AI commentary:", errorMsg, error);
+
+    // 8050 에러 체크
+    const is8050 = isIpRestrictionError(error);
+
     return NextResponse.json(
-      { error: "Failed to generate AI commentary" },
-      { status: 500 }
+      {
+        error: is8050
+          ? "IP 인증 오류 (8050): 서버 IP가 키움 API에 등록되지 않았습니다."
+          : `AI 코멘터리 생성 실패: ${errorMsg}`,
+        errorCode: is8050 ? "IP_RESTRICTION" : "INTERNAL_ERROR",
+      },
+      { status: is8050 ? 503 : 500 }
     );
   }
 }

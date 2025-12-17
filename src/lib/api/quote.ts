@@ -193,3 +193,29 @@ export async function fetchIndustryStocks(
   );
   return mapIndustryStocks(data.output);
 }
+
+/**
+ * 안전한 Industry 목록 조회 (에러 시 빈 배열 반환)
+ */
+export async function fetchIndustryListSafe(): Promise<Industry[]> {
+  try {
+    return await fetchIndustryList();
+  } catch (error) {
+    console.warn("[quote] fetchIndustryList failed, returning empty:", error);
+    return [];
+  }
+}
+
+/**
+ * 안전한 Industry 종목 조회 (에러 시 빈 배열 반환)
+ */
+export async function fetchIndustryStocksSafe(
+  industryCode: string
+): Promise<string[]> {
+  try {
+    return await fetchIndustryStocks(industryCode);
+  } catch (error) {
+    console.warn(`[quote] fetchIndustryStocks(${industryCode}) failed, returning empty:`, error);
+    return [];
+  }
+}

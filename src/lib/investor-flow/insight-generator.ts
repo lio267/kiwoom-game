@@ -12,6 +12,7 @@ export type Cumulative5Days = {
 };
 
 export type LatestDayFlow = {
+  date?: string; // YYYYMMDD 형식
   individualNet: number;
   foreignNet: number;
   institutionNet: number;
@@ -181,6 +182,16 @@ export function formatSignedFlow(value: number): string {
 }
 
 /**
+ * YYYYMMDD 형식의 날짜를 MM/DD 형식으로 변환
+ */
+function formatDateLabel(dateStr?: string): string {
+  if (!dateStr || dateStr.length !== 8) return "최근일";
+  const month = dateStr.slice(4, 6);
+  const day = dateStr.slice(6, 8);
+  return `${month}/${day}`;
+}
+
+/**
  * 수급 데이터를 AI 프롬프트용 텍스트로 변환
  */
 export function formatFlowForPrompt(
@@ -195,8 +206,9 @@ export function formatFlowForPrompt(
 
   // 최근일 데이터가 있고, 하나라도 0이 아닌 값이 있을 때만 표시
   if (latest && (latest.individualNet !== 0 || latest.foreignNet !== 0 || latest.institutionNet !== 0)) {
+    const dateLabel = formatDateLabel(latest.date);
     lines.push(
-      `- 최근일: 개인 ${formatSignedFlow(latest.individualNet)}주 / 외국인 ${formatSignedFlow(latest.foreignNet)}주 / 기관 ${formatSignedFlow(latest.institutionNet)}주`
+      `- 당일(${dateLabel}): 개인 ${formatSignedFlow(latest.individualNet)}주 / 외국인 ${formatSignedFlow(latest.foreignNet)}주 / 기관 ${formatSignedFlow(latest.institutionNet)}주`
     );
   }
 

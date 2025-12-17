@@ -208,9 +208,9 @@ export function InvestorInsightPanel({
       </div>
 
       {/* 5일 수급 요약 (숫자) */}
-      <div className="mt-3 flex gap-2 text-xs">
+      <div className="mt-3 flex flex-wrap gap-2 text-xs">
         <span
-          className={`rounded-full px-2 py-0.5 ${
+          className={`whitespace-nowrap rounded-full px-2 py-0.5 ${
             cumulative5Days.individual > 0
               ? "bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300"
               : cumulative5Days.individual < 0
@@ -218,11 +218,10 @@ export function InvestorInsightPanel({
                 : "bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400"
           }`}
         >
-          개인 {cumulative5Days.individual > 0 ? "+" : ""}
-          {formatCompactNumber(cumulative5Days.individual, 0)}
+          {`개인 ${cumulative5Days.individual > 0 ? "+" : ""}${formatCompactNumber(cumulative5Days.individual, 0)}`}
         </span>
         <span
-          className={`rounded-full px-2 py-0.5 ${
+          className={`whitespace-nowrap rounded-full px-2 py-0.5 ${
             cumulative5Days.foreign > 0
               ? "bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300"
               : cumulative5Days.foreign < 0
@@ -230,11 +229,10 @@ export function InvestorInsightPanel({
                 : "bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400"
           }`}
         >
-          외국인 {cumulative5Days.foreign > 0 ? "+" : ""}
-          {formatCompactNumber(cumulative5Days.foreign, 0)}
+          {`외국인 ${cumulative5Days.foreign > 0 ? "+" : ""}${formatCompactNumber(cumulative5Days.foreign, 0)}`}
         </span>
         <span
-          className={`rounded-full px-2 py-0.5 ${
+          className={`whitespace-nowrap rounded-full px-2 py-0.5 ${
             cumulative5Days.institution > 0
               ? "bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300"
               : cumulative5Days.institution < 0
@@ -242,8 +240,7 @@ export function InvestorInsightPanel({
                 : "bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400"
           }`}
         >
-          기관 {cumulative5Days.institution > 0 ? "+" : ""}
-          {formatCompactNumber(cumulative5Days.institution, 0)}
+          {`기관 ${cumulative5Days.institution > 0 ? "+" : ""}${formatCompactNumber(cumulative5Days.institution, 0)}`}
         </span>
       </div>
 
