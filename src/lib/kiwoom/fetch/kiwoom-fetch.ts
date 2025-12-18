@@ -10,6 +10,62 @@ import { isKiwoomSuccessCode, KiwoomApiError, isIpRestrictionError } from "./kiw
 const MAX_RETRY = 3;
 const REQUEST_TIMEOUT_MS = 10_000; // 10초 타임아웃
 
+// ─────────────────────────────────────────────────────────────
+// 8050 Global Cooldown
+// ─────────────────────────────────────────────────────────────
+const COOLDOWN_8050_MS = 30_000; // 30초
+let globalCooldownUntil = 0;
+
+export function is8050CooldownActive(): boolean {
+  return Date.now() < globalCooldownUntil;
+}
+
+function activate8050Cooldown() {
+  globalCooldownUntil = Date.now() + COOLDOWN_8050_MS;
+  console.warn(`[Kiwoom] 8050 cooldown activated until ${new Date(globalCooldownUntil).toISOString()}`);
+}
+
+// ─────────────────────────────────────────────────────────────
+// Simple Rate Limiter (chart/theme 전용)
+// ─────────────────────────────────────────────────────────────
+type RateLimitCategory = "chart" | "theme";
+
+const RATE_LIMIT_INTERVALS: Record<RateLimitCategory, number> = {
+  chart: 500,   // 500ms (2 req/sec)
+  theme: 1000,  // 1000ms (1 req/sec)
+};
+
+const lastRequestTime: Record<RateLimitCategory, number> = {
+  chart: 0,
+  theme: 0,
+};
+
+async function applyRateLimit(category: RateLimitCategory): Promise<void> {
+  const minInterval = RATE_LIMIT_INTERVALS[category];
+  const now = Date.now();
+  const elapsed = now - lastRequestTime[category];
+
+  if (elapsed < minInterval) {
+    const delay = minInterval - elapsed;
+    await sleep(delay);
+  }
+
+  lastRequestTime[category] = Date.now();
+}
+
+/**
+ * Rate-limited fetch for chart/theme TR
+ */
+export async function kiwoomFetchWithRateLimit<T>(
+  tr: KiwoomTR,
+  body: Record<string, unknown>,
+  category: RateLimitCategory,
+  options: KiwoomFetchOptions = {}
+): Promise<T> {
+  await applyRateLimit(category);
+  return kiwoomFetch<T>(tr, body, options);
+}
+
 // Mock API URL - only used when NEXT_PUBLIC_KIWOOM_USE_MOCK=true
 const MOCK_API_BASE_URL =
   process.env.NEXT_PUBLIC_KIWOOM_MOCK_API_URL ?? "https://mockapi.kiwoom.com";
@@ -54,6 +110,15 @@ export async function kiwoomFetch<T>(
   body?: Record<string, unknown>,
   options: KiwoomFetchOptions = {}
 ): Promise<T> {
+  // 8050 쿨다운 체크 - 쿨다운 중이면 즉시 거부
+  if (is8050CooldownActive()) {
+    const remaining = Math.ceil((globalCooldownUntil - Date.now()) / 1000);
+    throw new KiwoomApiError(
+      `8050 cooldown active (${remaining}s remaining)`,
+      8050
+    );
+  }
+
   const endpoint = getKiwoomEndpoint(tr);
   let attempt = 0;
   const isServer = typeof window === "undefined";
@@ -91,12 +156,14 @@ export async function kiwoomFetch<T>(
 
       return data;
     } catch (error: unknown) {
-      // 8050 에러 (IP 기반 제한) - 재시도 무의미, 즉시 throw
+      // 8050 에러 (IP 기반 제한) - 쿨다운 활성화 후 즉시 throw
       if (isIpRestrictionError(error)) {
-        logKiwoomError("IP restriction error (8050)", error, {
+        activate8050Cooldown();
+        logKiwoomError("IP restriction error (8050) - cooldown activated", error, {
           tr: endpoint.id,
           path: endpoint.path,
           attempt,
+          cooldownUntil: new Date(globalCooldownUntil).toISOString(),
         });
         throw error;
       }

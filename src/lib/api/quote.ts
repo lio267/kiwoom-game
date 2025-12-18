@@ -11,7 +11,7 @@ import type {
   StockSnapshot,
   Timeframe,
 } from "@/types";
-import { kiwoomFetch } from "@/lib/kiwoom/fetch/kiwoom-fetch";
+import { kiwoomFetch, kiwoomFetchWithRateLimit } from "@/lib/kiwoom/fetch/kiwoom-fetch";
 import { TR } from "@/lib/kiwoom/fetch/endpoint-map";
 import { dedupeRequestWithCache } from "@/lib/cache/inflight";
 import {
@@ -128,7 +128,12 @@ export async function fetchCandleSeries(
 ): Promise<Candle[]> {
   const config = chartConfig[timeframe];
   const body = buildChartRequestBody(code, config);
-  const data = await kiwoomFetch<KiwoomChartResponseDTO>(config.tr, body);
+  // 차트 TR은 rate limit 적용 (500ms 간격)
+  const data = await kiwoomFetchWithRateLimit<KiwoomChartResponseDTO>(
+    config.tr,
+    body,
+    "chart"
+  );
   const rows = normalizeCandleRows(data[config.responseKey] ?? []);
   const candles = rows
     .map(mapCandle)
@@ -172,11 +177,13 @@ export async function getStockSnapshot(code: string): Promise<StockSnapshot> {
 }
 
 export async function fetchIndustryList(): Promise<Industry[]> {
-  const data = await kiwoomFetch<KiwoomIndustryListResponseDTO>(
+  // 업종(테마) TR은 rate limit 적용 (1초 간격)
+  const data = await kiwoomFetchWithRateLimit<KiwoomIndustryListResponseDTO>(
     TR.INDUSTRY_LIST,
     {
       fid_cond_mrkt_div_code: "J",
-    }
+    },
+    "theme"
   );
   return mapIndustryList(data.output);
 }
@@ -184,12 +191,14 @@ export async function fetchIndustryList(): Promise<Industry[]> {
 export async function fetchIndustryStocks(
   industryCode: string
 ): Promise<string[]> {
-  const data = await kiwoomFetch<KiwoomIndustryStocksResponseDTO>(
+  // 업종(테마) TR은 rate limit 적용 (1초 간격)
+  const data = await kiwoomFetchWithRateLimit<KiwoomIndustryStocksResponseDTO>(
     TR.INDUSTRY_STOCKS,
     {
       fid_cond_mrkt_div_code: "J",
       fid_input_upj_code: industryCode,
-    }
+    },
+    "theme"
   );
   return mapIndustryStocks(data.output);
 }
