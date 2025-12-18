@@ -68,7 +68,7 @@ export function HeroSection() {
           <div className="text-center lg:text-left">
             {/* H1 - SEO 최적화 */}
             <h1 className="text-2xl font-bold leading-tight tracking-tight text-zinc-900 dark:text-white sm:text-4xl lg:text-5xl">
-              내 종목을, 한눈에 이해하다
+              나만의 시각으로 시장을 보다
               <span className="mt-2 block text-base font-medium text-zinc-600 dark:text-zinc-400 sm:text-2xl">
                 AI 기반 주식 인사이트 & 종목 비교 플랫폼{" "}
                 <span className="bg-gradient-to-r from-indigo-600 to-blue-500 bg-clip-text text-transparent">
