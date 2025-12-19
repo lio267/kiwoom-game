@@ -1,4 +1,4 @@
-import { kiwoomFetch } from "@/lib/kiwoom/fetch/kiwoom-fetch";
+import { kiwoomFetchWithRateLimit } from "@/lib/kiwoom/fetch/kiwoom-fetch";
 import { TR } from "@/lib/kiwoom/fetch/endpoint-map";
 import type {
   Candle,
@@ -40,9 +40,10 @@ export async function fetchMinuteCandles(
 ): Promise<Candle[]> {
   ensureStockCode(stockCode);
   const body = { stk_cd: stockCode, tic_scope: ticScope, upd_stkpc_tp: adjustType };
-  const data = await kiwoomFetch<{
+  // Rate limit 적용 (500ms 간격)
+  const data = await kiwoomFetchWithRateLimit<{
     stk_min_pole_chart_qry?: KiwoomMinuteCandleDTO[];
-  }>(TR.CHART_MINUTE, body);
+  }>(TR.CHART_MINUTE, body, "chart");
   if (process.env.NODE_ENV !== "production") {
     console.debug(
       "[MINUTE RAW]",
@@ -60,9 +61,10 @@ export async function fetchDailyCandles(
   adjustType: "0" | "1" = "1"
 ): Promise<Candle[]> {
   ensureStockCode(stockCode);
-  const data = await kiwoomFetch<{
+  // Rate limit 적용 (500ms 간격)
+  const data = await kiwoomFetchWithRateLimit<{
     stk_dt_pole_chart_qry?: KiwoomDailyCandleDTO[];
-  }>(TR.CHART_DAY, buildBody(stockCode, baseDate, adjustType));
+  }>(TR.CHART_DAY, buildBody(stockCode, baseDate, adjustType), "chart");
   return (data.stk_dt_pole_chart_qry ?? []).map(mapCandle).reverse();
 }
 
@@ -72,9 +74,10 @@ export async function fetchWeeklyCandles(
   adjustType: "0" | "1" = "1"
 ): Promise<Candle[]> {
   ensureStockCode(stockCode);
-  const data = await kiwoomFetch<{
+  // Rate limit 적용 (500ms 간격)
+  const data = await kiwoomFetchWithRateLimit<{
     stk_stk_pole_chart_qry?: KiwoomDailyCandleDTO[];
-  }>(TR.CHART_WEEK, buildBody(stockCode, baseDate, adjustType));
+  }>(TR.CHART_WEEK, buildBody(stockCode, baseDate, adjustType), "chart");
   return (data.stk_stk_pole_chart_qry ?? []).map(mapCandle).reverse();
 }
 
@@ -84,9 +87,10 @@ export async function fetchMonthlyCandles(
   adjustType: "0" | "1" = "1"
 ): Promise<Candle[]> {
   ensureStockCode(stockCode);
-  const data = await kiwoomFetch<{
+  // Rate limit 적용 (500ms 간격)
+  const data = await kiwoomFetchWithRateLimit<{
     stk_mth_pole_chart_qry?: KiwoomDailyCandleDTO[];
-  }>(TR.CHART_MONTH, buildBody(stockCode, baseDate, adjustType));
+  }>(TR.CHART_MONTH, buildBody(stockCode, baseDate, adjustType), "chart");
   return (data.stk_mth_pole_chart_qry ?? []).map(mapCandle).reverse();
 }
 
@@ -96,9 +100,10 @@ export async function fetchYearlyCandles(
   adjustType: "0" | "1" = "1"
 ): Promise<Candle[]> {
   ensureStockCode(stockCode);
-  const data = await kiwoomFetch<{
+  // Rate limit 적용 (500ms 간격)
+  const data = await kiwoomFetchWithRateLimit<{
     stk_yr_pole_chart_qry?: KiwoomDailyCandleDTO[];
-  }>(TR.CHART_YEAR, buildBody(stockCode, baseDate, adjustType));
+  }>(TR.CHART_YEAR, buildBody(stockCode, baseDate, adjustType), "chart");
   return (data.stk_yr_pole_chart_qry ?? []).map(mapCandle).reverse();
 }
 

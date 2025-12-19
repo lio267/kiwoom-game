@@ -12,7 +12,11 @@ import {
   Bar,
 } from "recharts";
 import type { ValueType } from "recharts/types/component/DefaultTooltipContent";
-import { useCandleData } from "@/hooks/kiwoom/useCandleData";
+
+// 새로운 훅 및 컴포넌트 사용
+import { useChartWithFallback } from "@/hooks/chart/useChartData";
+import { ChartFallback } from "@/components/chart/ChartFallback";
+
 import {
   buildIndexTicks,
   buildYearMarkers,
@@ -27,6 +31,8 @@ interface UnifiedCandleChartProps {
   timeframe: ChartTimeframe;
   minuteScope?: MinuteScope;
   enabled?: boolean;
+  /** 분봉 실패 시 일봉 폴백 비활성화 */
+  disableMinuteFallback?: boolean;
 }
 
 const toPositiveNumber = (value: number | string) => {
@@ -55,28 +61,54 @@ const arePropsEqual = (
   prev.stockCode === next.stockCode &&
   prev.timeframe === next.timeframe &&
   prev.minuteScope === next.minuteScope &&
-  prev.enabled === next.enabled;
+  prev.enabled === next.enabled &&
+  prev.disableMinuteFallback === next.disableMinuteFallback;
 
 export const UnifiedCandleChart = memo(function UnifiedCandleChart({
   stockCode,
   timeframe,
   minuteScope = "1",
   enabled = true,
+  disableMinuteFallback = false,
 }: UnifiedCandleChartProps) {
-  const { data, isLoading, isFetching, isError } = useCandleData({
+  // 새로운 훅 사용 (서킷브레이커, 캐시, stale fallback 통합)
+  const {
+    data,
+    isLoading,
+    isFetching,
+    isError,
+    isStale,
+    error,
+    cachedAt,
+    retryAfterMs,
+    cooldownUntil,
+    refetch,
+    activeTimeframe,
+    isFallback,
+    setDisableFallback,
+  } = useChartWithFallback({
     stockCode,
     timeframe,
     minuteScope,
     enabled,
   });
 
+  // 폴백 비활성화 설정 반영
+  useMemo(() => {
+    if (disableMinuteFallback) {
+      setDisableFallback(true);
+    }
+  }, [disableMinuteFallback, setDisableFallback]);
+
   const chartDataMemo = useMemo(() => data, [data]);
+  const displayTimeframe = isFallback ? activeTimeframe : timeframe;
+
   const visibleCandles = useMemo(() => {
     if (chartDataMemo.length === 0) {
       return [];
     }
-    return getVisibleCandles(chartDataMemo, timeframe);
-  }, [chartDataMemo, timeframe]);
+    return getVisibleCandles(chartDataMemo, displayTimeframe);
+  }, [chartDataMemo, displayTimeframe]);
 
   const chartData = useMemo(() => {
     return visibleCandles.map((candle, idx) => ({
@@ -86,16 +118,17 @@ export const UnifiedCandleChart = memo(function UnifiedCandleChart({
   }, [visibleCandles]);
 
   const yearMarkers = useMemo(() => {
-    if (timeframe !== "MONTH" || visibleCandles.length === 0) {
+    if (displayTimeframe !== "MONTH" || visibleCandles.length === 0) {
       return [];
     }
     return buildYearMarkers(visibleCandles);
-  }, [visibleCandles, timeframe]);
+  }, [visibleCandles, displayTimeframe]);
 
-  const maxTicks = maxTicksByTimeframe[timeframe];
+  const maxTicks = maxTicksByTimeframe[displayTimeframe];
   const ticks = buildIndexTicks(chartData.length, maxTicks);
+
   const priceMeta = useMemo(() => {
-    if (chartData.length === 0 || timeframe !== "MINUTE") {
+    if (chartData.length === 0 || displayTimeframe !== "MINUTE") {
       return {
         domain: ["dataMin", "dataMax"] as ["dataMin", "dataMax"],
         stats: null as null | {
@@ -123,140 +156,131 @@ export const UnifiedCandleChart = memo(function UnifiedCandleChart({
         padding,
       },
     };
-  }, [chartData, timeframe]);
+  }, [chartData, displayTimeframe]);
 
-  const hasSourceData = chartDataMemo.length > 0;
-  const shouldShowLoading =
-    (!enabled && !hasSourceData) || (isLoading && !hasSourceData);
-  const shouldShowError = isError && !hasSourceData;
-  const isBackgroundFetching = isFetching && hasSourceData;
+  const hasData = chartData.length > 0;
 
-  if (shouldShowLoading) {
-    return (
-      <div className="flex h-96 items-center justify-center text-sm text-muted-foreground">
-        차트 데이터를 불러오는 중입니다...
-      </div>
-    );
-  }
-
-  if (shouldShowError || chartData.length === 0) {
-    return (
-      <div className="flex h-96 items-center justify-center text-sm text-destructive">
-        차트 데이터를 불러오는데 실패했습니다.
-      </div>
-    );
-  }
-
+  // ChartFallback으로 감싸서 에러/stale 상태 처리
   return (
-    <div className="relative h-96 w-full">
-      <ResponsiveContainer width="100%" height="100%">
-        <ComposedChart data={chartData}>
-          <CartesianGrid strokeDasharray="3 3" vertical={false} />
-          <XAxis
-            dataKey="idx"
-            type="number"
-            domain={[0, Math.max(0, chartData.length - 1)]}
-            ticks={ticks}
-            tick={{ fontSize: 11 }}
-            tickLine={false}
-            axisLine={{ stroke: "rgba(148,163,184,0.5)" }}
-            tickFormatter={(value) => {
-              const candle = chartData[Math.round(value)];
-              return candle ? formatXAxisLabel(timeframe, candle.date) : "";
-            }}
-          />
-          <YAxis
-            yAxisId="volume"
-            hide
-            domain={[0, (dataMax: number) => dataMax * 4]}
-          />
-          <YAxis
-            yAxisId="price"
-            orientation="right"
-            tick={{ fontSize: 11 }}
-            tickFormatter={(value: number) => formatPriceLabel(value)}
-            width={64}
-            axisLine={false}
-            tickLine={false}
-            domain={priceMeta.domain}
-            tickCount={5}
-          />
-          <Tooltip
-            formatter={(value, name) => {
-              const primitiveValue = toPrimitiveValue(value);
-              if (name === "close") {
-                return [`${formatPriceLabel(primitiveValue)}원`, "종가"];
-              }
-              if (name === "volume") {
-                const numeric = Number(primitiveValue);
-                const formatted = Number.isFinite(numeric)
-                  ? numeric.toLocaleString("ko-KR")
-                  : "0";
-                return [formatted, "거래량"];
-              }
-              return [primitiveValue, name];
-            }}
-            labelFormatter={(value) => {
-              const idx = Number(value);
-              const candle = chartData[idx];
-              return candle?.date ?? "";
-            }}
-          />
-          {timeframe === "MONTH" && yearMarkers.length > 0 && (
-            <XAxis
-              xAxisId="year"
-              dataKey="idx"
-              type="number"
-              axisLine={false}
-              tickLine={false}
-              height={20}
-              ticks={yearMarkers.map((marker) => marker.idx)}
-              tick={({ x, y, payload }) => {
-                const marker = yearMarkers.find(
-                  (m) => m.idx === payload.value
-                );
-                if (!marker) {
-                  return <></>;
-                }
-                return (
-                  <text
-                    x={x}
-                    y={y + 12}
-                    textAnchor="middle"
-                    fontSize={10}
-                    fill="#9ca3af"
-                  >
-                    {marker.year}
-                  </text>
-                );
-              }}
-            />
-          )}
-          {/* TODO: Replace Line with Candlestick series if lightweight-candles are introduced */}
-          <Line
-            yAxisId="price"
-            type="monotone"
-            dataKey="close"
-            stroke="#2563eb"
-            strokeWidth={2}
-            dot={false}
-            activeDot={{ r: 4 }}
-          />
-          <Bar
-            yAxisId="volume"
-            dataKey="volume"
-            barSize={10}
-            fill="rgba(148,163,184,0.6)"
-            radius={[3, 3, 0, 0]}
-          />
-        </ComposedChart>
-      </ResponsiveContainer>
-      {isBackgroundFetching && (
-        <div className="pointer-events-none absolute right-4 top-4 rounded-full border border-zinc-200 bg-white/90 px-3 py-1 text-xs font-medium text-zinc-500 shadow-sm dark:border-zinc-800 dark:bg-zinc-900/80 dark:text-zinc-300">
-          데이터 업데이트 중...
+    <ChartFallback
+      error={error}
+      isStale={isStale}
+      hasData={hasData}
+      isLoading={isLoading}
+      isFetching={isFetching}
+      cachedAt={cachedAt}
+      retryAfterMs={retryAfterMs}
+      cooldownUntil={cooldownUntil}
+      onRetry={refetch}
+      isFallbackToDaily={isFallback && activeTimeframe === "DAY"}
+      onDisableFallback={() => setDisableFallback(true)}
+    >
+      {hasData && (
+        <div className="h-96 w-full">
+          <ResponsiveContainer width="100%" height="100%">
+            <ComposedChart data={chartData}>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} />
+              <XAxis
+                dataKey="idx"
+                type="number"
+                domain={[0, Math.max(0, chartData.length - 1)]}
+                ticks={ticks}
+                tick={{ fontSize: 11 }}
+                tickLine={false}
+                axisLine={{ stroke: "rgba(148,163,184,0.5)" }}
+                tickFormatter={(value) => {
+                  const candle = chartData[Math.round(value)];
+                  return candle ? formatXAxisLabel(displayTimeframe, candle.date) : "";
+                }}
+              />
+              <YAxis
+                yAxisId="volume"
+                hide
+                domain={[0, (dataMax: number) => dataMax * 4]}
+              />
+              <YAxis
+                yAxisId="price"
+                orientation="right"
+                tick={{ fontSize: 11 }}
+                tickFormatter={(value: number) => formatPriceLabel(value)}
+                width={64}
+                axisLine={false}
+                tickLine={false}
+                domain={priceMeta.domain}
+                tickCount={5}
+              />
+              <Tooltip
+                formatter={(value, name) => {
+                  const primitiveValue = toPrimitiveValue(value);
+                  if (name === "close") {
+                    return [`${formatPriceLabel(primitiveValue)}원`, "종가"];
+                  }
+                  if (name === "volume") {
+                    const numeric = Number(primitiveValue);
+                    const formatted = Number.isFinite(numeric)
+                      ? numeric.toLocaleString("ko-KR")
+                      : "0";
+                    return [formatted, "거래량"];
+                  }
+                  return [primitiveValue, name];
+                }}
+                labelFormatter={(value) => {
+                  const idx = Number(value);
+                  const candle = chartData[idx];
+                  return candle?.date ?? "";
+                }}
+              />
+              {displayTimeframe === "MONTH" && yearMarkers.length > 0 && (
+                <XAxis
+                  xAxisId="year"
+                  dataKey="idx"
+                  type="number"
+                  axisLine={false}
+                  tickLine={false}
+                  height={20}
+                  ticks={yearMarkers.map((marker) => marker.idx)}
+                  tick={({ x, y, payload }) => {
+                    const marker = yearMarkers.find(
+                      (m) => m.idx === payload.value
+                    );
+                    if (!marker) {
+                      return <></>;
+                    }
+                    return (
+                      <text
+                        x={x}
+                        y={y + 12}
+                        textAnchor="middle"
+                        fontSize={10}
+                        fill="#9ca3af"
+                      >
+                        {marker.year}
+                      </text>
+                    );
+                  }}
+                />
+              )}
+              <Line
+                yAxisId="price"
+                type="monotone"
+                dataKey="close"
+                stroke="#2563eb"
+                strokeWidth={2}
+                dot={false}
+                activeDot={{ r: 4 }}
+              />
+              <Bar
+                yAxisId="volume"
+                dataKey="volume"
+                barSize={10}
+                fill="rgba(148,163,184,0.6)"
+                radius={[3, 3, 0, 0]}
+              />
+            </ComposedChart>
+          </ResponsiveContainer>
         </div>
       )}
-    </div>
+    </ChartFallback>
   );
 }, arePropsEqual);
 
