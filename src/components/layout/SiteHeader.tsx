@@ -78,15 +78,6 @@ export function SiteHeader() {
 
         {/* 우측 영역 */}
         <div className="flex items-center gap-3">
-          {/* 실시간 상태 */}
-          <div className="hidden items-center gap-2 rounded-full bg-emerald-50 border border-emerald-100 px-3.5 py-1.5 text-sm font-medium text-emerald-700 dark:bg-emerald-900/40 dark:border-emerald-800 dark:text-emerald-400 sm:flex">
-            <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
-            </span>
-            실시간
-          </div>
-
           {/* 모바일 메뉴 버튼 */}
           <button
             type="button"
