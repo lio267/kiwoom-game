@@ -80,7 +80,8 @@ export const UnifiedCandleChart = memo(function UnifiedCandleChart({
     isStale,
     error,
     cachedAt,
-    retryAfterMs,
+    is8050Cooldown,
+    cooldownRemainingMs,
     cooldownUntil,
     refetch,
     activeTimeframe,
@@ -169,7 +170,8 @@ export const UnifiedCandleChart = memo(function UnifiedCandleChart({
       isLoading={isLoading}
       isFetching={isFetching}
       cachedAt={cachedAt}
-      retryAfterMs={retryAfterMs}
+      is8050Cooldown={is8050Cooldown}
+      cooldownRemainingMs={cooldownRemainingMs}
       cooldownUntil={cooldownUntil}
       onRetry={refetch}
       isFallbackToDaily={isFallback && activeTimeframe === "DAY"}

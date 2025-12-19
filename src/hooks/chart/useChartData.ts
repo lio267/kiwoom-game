@@ -1,24 +1,36 @@
 "use client";
 
 /**
- * 개선된 차트 데이터 훅
+ * 차트 데이터 훅 (리스크 최소화 버전)
  *
- * 기존 useCandleData 대비 개선점:
- * 1. chart-service 통합 (서킷브레이커, 캐시, stale fallback)
- * 2. 서버 retryAfterMs 반영
- * 3. 프론트 재시도 제한 (무한 재시도 방지)
- * 4. 일봉 기본 로딩 (분봉은 명시적 요청 시에만)
- * 5. 에러/stale 상태 상세 제공
- * 6. AbortController 연동 (종목/타임프레임 변경 시 이전 요청 취소)
+ * 전략:
+ * 1. 종목 선택 시 1회만 로드 (자동 폴링 없음)
+ * 2. 10분 간격 백그라운드 갱신 (탭이 visible일 때만)
+ * 3. 8050 발생 시 30~60분 쿨다운 (자동 갱신 중단)
+ * 4. stale/cached 데이터 항상 표시 (빈 화면 금지)
+ * 5. 재시도는 사용자 버튼으로만
  */
 
-import { useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ChartApiResponse, ChartError } from "@/lib/chart/chart-types";
 import type { Candle, ChartTimeframe, MinuteScope } from "@/types";
+import {
+  is8050CooldownActive,
+  get8050CooldownRemainingMs,
+  get8050CooldownUntil,
+} from "@/lib/kiwoom/fetch/kiwoom-fetch";
 
 // ─────────────────────────────────────────────────────────────
-// API Route를 통한 차트 데이터 조회 (Singleflight 보장)
+// 설정
+// ─────────────────────────────────────────────────────────────
+
+const BACKGROUND_REFRESH_INTERVAL_MS = 10 * 60_000; // 10분
+const STALE_TIME_MS = 5 * 60_000; // 5분 (캐시 유효 시간)
+const GC_TIME_MS = 30 * 60_000; // 30분 (GC 시간)
+
+// ─────────────────────────────────────────────────────────────
+// API Route를 통한 차트 데이터 조회
 // ─────────────────────────────────────────────────────────────
 
 async function fetchChartFromAPI(
@@ -40,7 +52,7 @@ async function fetchChartFromAPI(
   const response = await fetch(`/api/chart/${stockCode}?${params}`, {
     signal,
     headers: {
-      "Accept": "application/json",
+      Accept: "application/json",
     },
   });
 
@@ -66,8 +78,6 @@ export interface UseChartDataProps {
   enabled?: boolean;
   /** 캔들 제한 수 */
   limit?: number;
-  /** 폴링 간격 (ms, 0이면 비활성화) */
-  pollingInterval?: number;
 }
 
 export interface UseChartDataResult {
@@ -87,8 +97,10 @@ export interface UseChartDataResult {
   cachedAt: string | null;
   /** 데이터 소스 */
   source: "fresh" | "cache" | "stale_fallback" | null;
-  /** 다음 재시도까지 남은 시간 (ms) */
-  retryAfterMs: number | null;
+  /** 8050 쿨다운 활성 여부 */
+  is8050Cooldown: boolean;
+  /** 8050 쿨다운 남은 시간 (ms) */
+  cooldownRemainingMs: number;
   /** 쿨다운 종료 시점 (ISO string) */
   cooldownUntil: string | null;
   /** 수동 재시도 */
@@ -116,21 +128,25 @@ export function getChartQueryKey(
 
 export function useChartData({
   stockCode,
-  timeframe = "DAY", // 기본값: 일봉 (요청량 감소)
+  timeframe = "DAY",
   minuteScope = "1",
   enabled = true,
   limit = 200,
-  pollingInterval = 0, // 기본: 폴링 비활성화
 }: UseChartDataProps): UseChartDataResult {
   const queryClient = useQueryClient();
-  const [retryAfterMs, setRetryAfterMs] = useState<number | null>(null);
-  const [cooldownUntil, setCooldownUntil] = useState<string | null>(null);
-  const retryTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-  // 쿼리 활성화 조건
-  const canFetch = Boolean(stockCode) && enabled && !retryAfterMs;
+  // 8050 쿨다운 상태
+  const [cooldownRemainingMs, setCooldownRemainingMs] = useState(0);
+  const [is8050Cooldown, setIs8050Cooldown] = useState(false);
 
-  // React Query with abort signal
+  // 백그라운드 갱신 타이머
+  const refreshTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const cooldownTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+  // 쿼리 활성화 조건: stockCode 있고 enabled이고 쿨다운 아닐 때
+  const canFetch = Boolean(stockCode) && enabled && !is8050Cooldown;
+
+  // React Query (폴링 없음)
   const query = useQuery<ChartApiResponse>({
     queryKey: getChartQueryKey(stockCode, timeframe, minuteScope),
     enabled: canFetch,
@@ -141,7 +157,6 @@ export function useChartData({
 
       const startTime = Date.now();
 
-      // API Route를 통해 요청 (abort signal 전달)
       const response = await fetchChartFromAPI(
         stockCode,
         timeframe,
@@ -152,78 +167,124 @@ export function useChartData({
 
       const durationMs = Date.now() - startTime;
 
-      // 로그: 결과 추적
       if (response.error) {
-        console.log(`[useChartData] ${stockCode}/${timeframe}: ${response.error.code} (${durationMs}ms)`);
+        console.log(
+          `[useChartData] ${stockCode}/${timeframe}: ${response.error.code} (${durationMs}ms)`
+        );
 
-        // ABORTED 에러는 정상적인 취소이므로 특별 처리 안 함
-        if (response.error.code === "ABORTED") {
-          // 취소된 요청은 조용히 무시
-          return response;
-        }
-
-        // retryAfterMs 설정
-        if (response.error.retryAfterMs) {
-          setRetryAfterMs(response.error.retryAfterMs);
-          setCooldownUntil(response.error.cooldownUntil ?? null);
+        // 8050 에러 처리
+        if (response.error.code === "8050") {
+          // 쿨다운 상태 업데이트 (다음 tick에서)
+          setTimeout(() => {
+            setIs8050Cooldown(true);
+            setCooldownRemainingMs(get8050CooldownRemainingMs());
+          }, 0);
         }
       } else {
-        console.log(`[useChartData] ${stockCode}/${timeframe}: success (${durationMs}ms, ${response.meta.source})`);
+        console.log(
+          `[useChartData] ${stockCode}/${timeframe}: success (${durationMs}ms, ${response.meta.source})`
+        );
       }
 
       return response;
     },
-    staleTime: 30_000, // 30초
-    gcTime: 5 * 60_000, // 5분
-    refetchInterval: pollingInterval > 0 ? pollingInterval : false,
+    staleTime: STALE_TIME_MS,
+    gcTime: GC_TIME_MS,
+    refetchInterval: false, // 자동 폴링 비활성화
     refetchOnWindowFocus: false,
-    retry: (failureCount, error) => {
-      // Abort 에러는 재시도 안 함
-      if (error instanceof Error && error.name === "AbortError") {
-        return false;
-      }
-      // 프론트 재시도 제한: 최대 2회
-      if (failureCount >= 2) return false;
-      // retryAfterMs가 설정되어 있으면 프론트 재시도 하지 않음
-      if (retryAfterMs) return false;
-      return true;
-    },
-    retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 10000),
+    retry: false, // 프론트 재시도 비활성화 (사용자 버튼으로만)
   });
 
-  // retryAfterMs 카운트다운
+  // ─────────────────────────────────────────────────────────
+  // 8050 쿨다운 상태 동기화
+  // ─────────────────────────────────────────────────────────
   useEffect(() => {
-    if (!retryAfterMs) return;
+    // 초기 상태 설정
+    if (is8050CooldownActive()) {
+      setIs8050Cooldown(true);
+      setCooldownRemainingMs(get8050CooldownRemainingMs());
+    }
 
-    retryTimeoutRef.current = setTimeout(() => {
-      setRetryAfterMs(null);
-      setCooldownUntil(null);
-      // 자동 재시도
+    // 1초마다 쿨다운 상태 체크
+    cooldownTimerRef.current = setInterval(() => {
+      const active = is8050CooldownActive();
+      const remaining = get8050CooldownRemainingMs();
+
+      setIs8050Cooldown(active);
+      setCooldownRemainingMs(remaining);
+
+      // 쿨다운 종료 시 로그
+      if (!active && remaining === 0) {
+        console.log("[useChartData] 8050 cooldown ended");
+      }
+    }, 1000);
+
+    return () => {
+      if (cooldownTimerRef.current) {
+        clearInterval(cooldownTimerRef.current);
+      }
+    };
+  }, []);
+
+  // ─────────────────────────────────────────────────────────
+  // 10분 백그라운드 갱신 (visibility 체크)
+  // ─────────────────────────────────────────────────────────
+  useEffect(() => {
+    if (!stockCode || !enabled) {
+      if (refreshTimerRef.current) {
+        clearInterval(refreshTimerRef.current);
+        refreshTimerRef.current = null;
+      }
+      return;
+    }
+
+    const performBackgroundRefresh = () => {
+      // 쿨다운 중이면 갱신하지 않음
+      if (is8050CooldownActive()) {
+        console.log("[useChartData] Skipping refresh: 8050 cooldown active");
+        return;
+      }
+
+      // 탭이 보이지 않으면 갱신하지 않음
+      if (typeof document !== "undefined" && document.visibilityState !== "visible") {
+        console.log("[useChartData] Skipping refresh: tab not visible");
+        return;
+      }
+
+      console.log(`[useChartData] Background refresh: ${stockCode}/${timeframe}`);
       queryClient.invalidateQueries({
         queryKey: getChartQueryKey(stockCode, timeframe, minuteScope),
       });
-    }, retryAfterMs);
+    };
+
+    // 10분 간격 타이머 설정
+    refreshTimerRef.current = setInterval(
+      performBackgroundRefresh,
+      BACKGROUND_REFRESH_INTERVAL_MS
+    );
 
     return () => {
-      if (retryTimeoutRef.current) {
-        clearTimeout(retryTimeoutRef.current);
+      if (refreshTimerRef.current) {
+        clearInterval(refreshTimerRef.current);
+        refreshTimerRef.current = null;
       }
     };
-  }, [retryAfterMs, stockCode, timeframe, minuteScope, queryClient]);
+  }, [stockCode, timeframe, minuteScope, enabled, queryClient]);
 
-  // 수동 재시도
+  // ─────────────────────────────────────────────────────────
+  // 수동 재시도 (사용자 버튼)
+  // ─────────────────────────────────────────────────────────
   const refetch = useCallback(() => {
-    setRetryAfterMs(null);
-    setCooldownUntil(null);
-    if (retryTimeoutRef.current) {
-      clearTimeout(retryTimeoutRef.current);
-    }
+    // 쿨다운 중이라도 수동 재시도는 허용 (한 번만)
+    console.log(`[useChartData] Manual refetch: ${stockCode}/${timeframe}`);
     queryClient.invalidateQueries({
       queryKey: getChartQueryKey(stockCode, timeframe, minuteScope),
     });
   }, [stockCode, timeframe, minuteScope, queryClient]);
 
+  // ─────────────────────────────────────────────────────────
   // 결과 추출
+  // ─────────────────────────────────────────────────────────
   const response = query.data;
   const data = response?.data ?? [];
   const isStale = response?.meta.isStale ?? false;
@@ -231,7 +292,13 @@ export function useChartData({
   const cachedAt = response?.meta.cachedAt ?? null;
   const source = response?.meta.source ?? null;
 
-  // 분봉 전환 가능 여부: 일봉/주봉/월봉에서 데이터가 있을 때
+  // 쿨다운 종료 시점 계산
+  const cooldownUntil =
+    is8050Cooldown && get8050CooldownUntil() > 0
+      ? new Date(get8050CooldownUntil()).toISOString()
+      : null;
+
+  // 분봉 전환 가능 여부
   const canSwitchToMinute = timeframe !== "MINUTE" && data.length > 0;
 
   return {
@@ -243,7 +310,8 @@ export function useChartData({
     error,
     cachedAt,
     source,
-    retryAfterMs,
+    is8050Cooldown,
+    cooldownRemainingMs,
     cooldownUntil,
     refetch,
     canSwitchToMinute,
@@ -263,10 +331,6 @@ export interface UseLazyMinuteChartResult extends UseChartDataResult {
 
 /**
  * Lazy 분봉 데이터 훅
- *
- * 분봉 데이터는 기본적으로 로딩하지 않고,
- * 사용자가 명시적으로 요청할 때만 로딩한다.
- * (요청량 감소 목적)
  */
 export function useLazyMinuteChart(
   stockCode: string | null,
@@ -324,7 +388,7 @@ export function useChartWithFallback({
   minuteScope = "1",
   enabled = true,
   limit = 200,
-}: Omit<UseChartDataProps, "pollingInterval">): UseChartWithFallbackResult {
+}: UseChartDataProps): UseChartWithFallbackResult {
   const [disableFallback, setDisableFallback] = useState(false);
   const [fallbackActive, setFallbackActive] = useState(false);
 

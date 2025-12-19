@@ -11,18 +11,40 @@ const MAX_RETRY = 3;
 const REQUEST_TIMEOUT_MS = 10_000; // 10초 타임아웃
 
 // ─────────────────────────────────────────────────────────────
-// 8050 Global Cooldown
+// 8050 Global Cooldown (30분 ~ 60분)
 // ─────────────────────────────────────────────────────────────
-const COOLDOWN_8050_MS = 30_000; // 30초
+const COOLDOWN_8050_MS = 30 * 60_000; // 30분 기본 (이전: 30초)
+const COOLDOWN_8050_MAX_MS = 60 * 60_000; // 60분 최대
 let globalCooldownUntil = 0;
+let consecutive8050Count = 0; // 연속 8050 횟수
 
 export function is8050CooldownActive(): boolean {
   return Date.now() < globalCooldownUntil;
 }
 
+export function get8050CooldownRemainingMs(): number {
+  const remaining = globalCooldownUntil - Date.now();
+  return remaining > 0 ? remaining : 0;
+}
+
+export function get8050CooldownUntil(): number {
+  return globalCooldownUntil;
+}
+
 function activate8050Cooldown() {
-  globalCooldownUntil = Date.now() + COOLDOWN_8050_MS;
-  console.warn(`[Kiwoom] 8050 cooldown activated until ${new Date(globalCooldownUntil).toISOString()}`);
+  consecutive8050Count += 1;
+  // 연속 발생 시 쿨다운 증가: 30분 → 45분 → 60분
+  const cooldownMs = Math.min(
+    COOLDOWN_8050_MS * (1 + (consecutive8050Count - 1) * 0.5),
+    COOLDOWN_8050_MAX_MS
+  );
+  globalCooldownUntil = Date.now() + cooldownMs;
+  console.warn(`[Kiwoom] 8050 cooldown activated (${Math.round(cooldownMs / 60_000)}min) until ${new Date(globalCooldownUntil).toISOString()}`);
+}
+
+export function reset8050CooldownCount() {
+  // 성공적인 요청 후 연속 횟수 리셋
+  consecutive8050Count = 0;
 }
 
 // ─────────────────────────────────────────────────────────────

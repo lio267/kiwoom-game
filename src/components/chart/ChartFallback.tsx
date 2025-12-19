@@ -1,18 +1,23 @@
 "use client";
 
 /**
- * 차트 폴백/에러 상태 UI 컴포넌트
+ * 차트 폴백/에러 상태 UI 컴포넌트 (리스크 최소화 버전)
  *
  * 상황별 표시:
  * 1. 로딩 중 - 스켈레톤
  * 2. stale 데이터 - 경고 배너 + 차트
- * 3. 에러 + stale - 에러 배너 + stale 차트
- * 4. 에러 + 데이터 없음 - 에러 메시지 + 재시도 버튼
+ * 3. 8050 쿨다운 - 8050 배너 + stale 차트 + 수동 재시도 버튼
+ * 4. 에러 + 데이터 없음 - 에러 메시지 + 수동 재시도 버튼
  * 5. 분봉 실패 → 일봉 폴백 - 폴백 안내
+ *
+ * 변경사항 (리스크 최소화):
+ * - "N초 후 자동 재시도" 제거 → 수동 재시도만
+ * - 8050 쿨다운 상태 표시 (분 단위)
+ * - stale 데이터 항상 표시 (빈 화면 금지)
  */
 
-import { useEffect, useState, type ReactNode } from "react";
-import { AlertCircle, Clock, RefreshCw, ArrowDown } from "lucide-react";
+import { useEffect, useState, useRef, type ReactNode } from "react";
+import { AlertCircle, Clock, RefreshCw, ArrowDown, AlertTriangle, ShieldAlert } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { ChartError } from "@/lib/chart/chart-types";
 
@@ -33,8 +38,10 @@ interface ChartFallbackProps {
   isFetching: boolean;
   /** 캐시된 시점 (ISO string) */
   cachedAt: string | null;
-  /** 다음 재시도까지 남은 시간 (ms) */
-  retryAfterMs: number | null;
+  /** 8050 쿨다운 활성 여부 */
+  is8050Cooldown?: boolean;
+  /** 8050 쿨다운 남은 시간 (ms) */
+  cooldownRemainingMs?: number;
   /** 쿨다운 종료 시점 (ISO string) */
   cooldownUntil: string | null;
   /** 수동 재시도 */
@@ -45,36 +52,6 @@ interface ChartFallbackProps {
   onDisableFallback?: () => void;
   /** 차트 컴포넌트 */
   children: ReactNode;
-}
-
-// ─────────────────────────────────────────────────────────────
-// 쿨다운 카운트다운 훅
-// ─────────────────────────────────────────────────────────────
-
-function useCooldownCountdown(cooldownUntil: string | null): number | null {
-  const [remaining, setRemaining] = useState<number | null>(null);
-
-  useEffect(() => {
-    if (!cooldownUntil) {
-      setRemaining(null);
-      return;
-    }
-
-    const targetTime = new Date(cooldownUntil).getTime();
-
-    const updateRemaining = () => {
-      const now = Date.now();
-      const diff = Math.max(0, Math.ceil((targetTime - now) / 1000));
-      setRemaining(diff > 0 ? diff : null);
-    };
-
-    updateRemaining();
-    const interval = setInterval(updateRemaining, 1000);
-
-    return () => clearInterval(interval);
-  }, [cooldownUntil]);
-
-  return remaining;
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -93,6 +70,76 @@ function formatCacheAge(cachedAt: string | null): string {
   return `${Math.floor(diffSeconds / 3600)}시간 전`;
 }
 
+function formatCooldownRemaining(ms: number): string {
+  const totalSeconds = Math.ceil(ms / 1000);
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+
+  if (minutes > 0) {
+    return `${minutes}분 ${seconds}초`;
+  }
+  return `${seconds}초`;
+}
+
+// ─────────────────────────────────────────────────────────────
+// 8050 에러 배너 (쿨다운 중)
+// ─────────────────────────────────────────────────────────────
+
+function Error8050Banner({
+  cooldownRemainingMs,
+  cachedAt,
+  onRetry,
+  isFetching,
+}: {
+  cooldownRemainingMs: number;
+  cachedAt: string | null;
+  onRetry: () => void;
+  isFetching: boolean;
+}) {
+  return (
+    <div className="mx-4 mt-2 rounded-md bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800/50 px-3 py-2.5 text-sm">
+      <div className="flex items-start gap-3">
+        <ShieldAlert className="h-5 w-5 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
+        <div className="flex-1 space-y-1.5">
+          <div className="flex items-center justify-between">
+            <span className="font-medium text-red-700 dark:text-red-300">
+              API 접근이 일시 제한되었습니다
+            </span>
+            <span className="text-xs text-red-600 dark:text-red-400 tabular-nums">
+              {formatCooldownRemaining(cooldownRemainingMs)} 남음
+            </span>
+          </div>
+          <p className="text-xs text-red-600 dark:text-red-500">
+            요청량 보호를 위해 자동 갱신이 중단되었습니다.
+            {cachedAt && (
+              <span className="ml-1">
+                (캐시: {formatCacheAge(cachedAt)})
+              </span>
+            )}
+          </p>
+          <div className="flex items-center gap-3 pt-1">
+            <button
+              onClick={onRetry}
+              disabled={isFetching}
+              className={cn(
+                "inline-flex items-center gap-1.5 text-xs font-medium",
+                "text-red-700 dark:text-red-400 hover:text-red-800 dark:hover:text-red-300",
+                "disabled:opacity-50 disabled:cursor-not-allowed"
+              )}
+            >
+              <RefreshCw className={cn("h-3 w-3", isFetching && "animate-spin")} />
+              {isFetching ? "재시도 중..." : "수동 재시도"}
+            </button>
+            <span className="text-xs text-red-500 dark:text-red-600">
+              (쿨다운 무시)
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ─────────────────────────────────────────────────────────────
 // 메인 컴포넌트
 // ─────────────────────────────────────────────────────────────
@@ -104,15 +151,14 @@ export function ChartFallback({
   isLoading,
   isFetching,
   cachedAt,
-  retryAfterMs,
+  is8050Cooldown = false,
+  cooldownRemainingMs = 0,
   cooldownUntil,
   onRetry,
   isFallbackToDaily,
   onDisableFallback,
   children,
 }: ChartFallbackProps) {
-  const cooldownRemaining = useCooldownCountdown(cooldownUntil);
-
   // 1. 로딩 중 (데이터 없음)
   if (isLoading && !hasData) {
     return (
@@ -127,38 +173,56 @@ export function ChartFallback({
     );
   }
 
-  // 2. 에러 + 데이터 없음
+  // 2. 에러 + 데이터 없음 (8050 쿨다운 포함)
   if (error && !hasData) {
+    const is8050Error = error.code === "8050" || is8050Cooldown;
+
     return (
       <div className="flex h-96 items-center justify-center">
         <div className="flex flex-col items-center gap-4 px-4 text-center">
-          <AlertCircle className="h-12 w-12 text-destructive/60" />
+          {is8050Error ? (
+            <ShieldAlert className="h-12 w-12 text-red-500/70" />
+          ) : (
+            <AlertCircle className="h-12 w-12 text-destructive/60" />
+          )}
           <div className="space-y-1">
-            <p className="font-medium text-destructive">
-              차트 데이터를 불러올 수 없습니다
+            <p className={cn(
+              "font-medium",
+              is8050Error ? "text-red-600 dark:text-red-400" : "text-destructive"
+            )}>
+              {is8050Error
+                ? "API 접근이 일시 제한되었습니다"
+                : "차트 데이터를 불러올 수 없습니다"}
             </p>
             <p className="text-sm text-muted-foreground">{error.message}</p>
+            {is8050Cooldown && cooldownRemainingMs > 0 && (
+              <p className="text-xs text-red-500 dark:text-red-400 mt-2">
+                쿨다운: {formatCooldownRemaining(cooldownRemainingMs)} 남음
+              </p>
+            )}
           </div>
 
-          {cooldownRemaining ? (
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Clock className="h-4 w-4" />
-              <span>{cooldownRemaining}초 후 자동 재시도</span>
-            </div>
-          ) : (
-            <button
-              onClick={onRetry}
-              disabled={isFetching}
-              className={cn(
-                "inline-flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium",
-                "bg-primary text-primary-foreground hover:bg-primary/90",
-                "disabled:opacity-50 disabled:cursor-not-allowed",
-                "transition-colors"
-              )}
-            >
-              <RefreshCw className={cn("h-4 w-4", isFetching && "animate-spin")} />
-              {isFetching ? "재시도 중..." : "다시 시도"}
-            </button>
+          {/* 수동 재시도 버튼 (항상 표시) */}
+          <button
+            onClick={onRetry}
+            disabled={isFetching}
+            className={cn(
+              "inline-flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium",
+              is8050Error
+                ? "bg-red-600 text-white hover:bg-red-700"
+                : "bg-primary text-primary-foreground hover:bg-primary/90",
+              "disabled:opacity-50 disabled:cursor-not-allowed",
+              "transition-colors"
+            )}
+          >
+            <RefreshCw className={cn("h-4 w-4", isFetching && "animate-spin")} />
+            {isFetching ? "재시도 중..." : "수동 재시도"}
+          </button>
+
+          {is8050Cooldown && (
+            <p className="text-xs text-muted-foreground">
+              수동 재시도는 쿨다운과 관계없이 시도합니다
+            </p>
           )}
         </div>
       </div>
@@ -169,10 +233,20 @@ export function ChartFallback({
   return (
     <div className="relative">
       {/* 상태 배너 */}
-      {(isStale || error || isFallbackToDaily) && (
-        <div className="absolute inset-x-0 top-0 z-10">
-          {/* stale 데이터 경고 */}
-          {isStale && (
+      {(isStale || error || isFallbackToDaily || is8050Cooldown) && (
+        <div className="absolute inset-x-0 top-0 z-10 space-y-2">
+          {/* 8050 쿨다운 배너 (최우선) */}
+          {is8050Cooldown && cooldownRemainingMs > 0 && (
+            <Error8050Banner
+              cooldownRemainingMs={cooldownRemainingMs}
+              cachedAt={cachedAt}
+              onRetry={onRetry}
+              isFetching={isFetching}
+            />
+          )}
+
+          {/* stale 데이터 경고 (8050 쿨다운이 아닐 때만) */}
+          {isStale && !is8050Cooldown && (
             <div className="mx-4 mt-2 rounded-md bg-amber-50 dark:bg-amber-950/30 px-3 py-2 text-sm">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-amber-700 dark:text-amber-400">
@@ -186,20 +260,13 @@ export function ChartFallback({
                     )}
                   </span>
                 </div>
-                {!cooldownRemaining && (
-                  <button
-                    onClick={onRetry}
-                    disabled={isFetching}
-                    className="text-amber-700 dark:text-amber-400 hover:underline text-xs shrink-0"
-                  >
-                    {isFetching ? "갱신 중..." : "새로고침"}
-                  </button>
-                )}
-                {cooldownRemaining && (
-                  <span className="text-xs text-amber-600 dark:text-amber-500">
-                    {cooldownRemaining}초 후 재시도
-                  </span>
-                )}
+                <button
+                  onClick={onRetry}
+                  disabled={isFetching}
+                  className="text-amber-700 dark:text-amber-400 hover:underline text-xs shrink-0"
+                >
+                  {isFetching ? "갱신 중..." : "새로고침"}
+                </button>
               </div>
               {error && (
                 <p className="mt-1 text-xs text-amber-600 dark:text-amber-500">
@@ -300,4 +367,41 @@ export function ChartErrorBoundaryFallback({
       </div>
     </div>
   );
+}
+
+// ─────────────────────────────────────────────────────────────
+// 토스트 Throttle 훅 (10분에 1회)
+// ─────────────────────────────────────────────────────────────
+
+const TOAST_THROTTLE_MS = 10 * 60_000; // 10분
+
+/**
+ * 토스트 throttle 훅
+ * 동일 키에 대해 10분에 1회만 토스트 허용
+ */
+export function useThrottledToast() {
+  const lastToastTimeRef = useRef<Map<string, number>>(new Map());
+
+  const canShowToast = (key: string): boolean => {
+    const lastTime = lastToastTimeRef.current.get(key);
+    const now = Date.now();
+
+    if (!lastTime || now - lastTime >= TOAST_THROTTLE_MS) {
+      lastToastTimeRef.current.set(key, now);
+      return true;
+    }
+
+    return false;
+  };
+
+  const getNextToastAvailableMs = (key: string): number | null => {
+    const lastTime = lastToastTimeRef.current.get(key);
+    if (!lastTime) return null;
+
+    const elapsed = Date.now() - lastTime;
+    const remaining = TOAST_THROTTLE_MS - elapsed;
+    return remaining > 0 ? remaining : null;
+  };
+
+  return { canShowToast, getNextToastAvailableMs };
 }
