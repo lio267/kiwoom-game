@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { kiwoomFetch } from "@/lib/kiwoom/fetch/kiwoom-fetch";
 import { TR } from "@/lib/kiwoom/fetch/endpoint-map";
+
+// Node.js runtime 강제 (Edge runtime 사용 금지 - 키움 API는 서버에서만)
+export const runtime = "nodejs";
 import type {
   KiwoomInvestorByStockResponseDTO,
   KiwoomInvestorByStockItemDTO,

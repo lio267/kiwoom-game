@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { ensureServerKiwoomTokenSnapshot } from "@/lib/kiwoom/token/server-token";
 
+// Node.js runtime 강제 (Edge runtime 사용 금지 - 키움 API는 서버에서만)
+export const runtime = "nodejs";
+
 async function handleTokenRequest() {
   try {
     const snapshot = await ensureServerKiwoomTokenSnapshot();

@@ -7,6 +7,9 @@
  * - chart-service 통합 (캐시, 서킷브레이커, rate limiter)
  */
 
+// Node.js runtime 강제 (Edge runtime 사용 금지 - 키움 API는 서버에서만)
+export const runtime = "nodejs";
+
 import { NextRequest, NextResponse } from "next/server";
 import { fetchChartData } from "@/lib/chart/chart-service";
 import {

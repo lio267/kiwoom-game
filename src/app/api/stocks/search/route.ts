@@ -1,5 +1,8 @@
 // src/app/api/stocks/search/route.ts
 
+// Node.js runtime 강제 (Edge runtime 사용 금지 - 키움 API는 서버에서만)
+export const runtime = "nodejs";
+
 import { NextRequest, NextResponse } from "next/server";
 import { ensureStockUniverse } from "@/lib/kiwoom/api/stock-info";
 import { isSingleJamo, searchStocks } from "@/lib/search/stock-search";

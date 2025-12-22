@@ -2,7 +2,10 @@
 import "server-only";
 
 import axios from "axios";
-import { KIWOOM_API_BASE_URL } from "@/lib/constants/kiwoom";
+import https from "https";
+import dns from "dns";
+import os from "os";
+import { KIWOOM_API_BASE_URL } from "@/lib/constants/kiwoom-server";
 import {
   ensureKiwoomAccessToken,
   ensureServerKiwoomAccessToken,
@@ -12,6 +15,88 @@ import { isKiwoomSuccessCode, KiwoomApiError, isIpRestrictionError } from "./kiw
 
 const MAX_RETRY = 3;
 const REQUEST_TIMEOUT_MS = 10_000; // 10초 타임아웃
+
+// ─────────────────────────────────────────────────────────────
+// IPv4 강제 HTTPS Agent (EIP는 IPv4이므로 반드시 IPv4로 나가야 함)
+// ─────────────────────────────────────────────────────────────
+
+/**
+ * IPv4 강제 HTTPS Agent
+ * - keepAlive: 연결 재사용
+ * - family: 4 (IPv4 강제)
+ *
+ * https.Agent의 lookup 옵션을 사용하여 DNS 조회 시 IPv4만 사용하도록 강제
+ * EIP가 IPv4이므로 반드시 IPv4로 나가야 8050 에러 방지
+ */
+const ipv4HttpsAgent = new https.Agent({
+  keepAlive: true,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  lookup: ((hostname: string, options: any, callback: any) => {
+    // IPv4 강제: family: 4로 설정하면 항상 IPv4 주소 반환
+    dns.lookup(hostname, { ...options, family: 4 }, callback);
+  }) as typeof dns.lookup,
+});
+
+// ─────────────────────────────────────────────────────────────
+// 요청 로깅 유틸리티
+// ─────────────────────────────────────────────────────────────
+
+interface KiwoomRequestLog {
+  _type: "kiwoom_request";
+  clientRequestId?: string;  // 클라이언트에서 전달받은 요청 ID
+  internalRequestId: string; // 내부 생성 요청 ID
+  tr: string;
+  path: string;
+  method: "POST";
+  timestamp: string;
+  hostname: string;
+  nodeEnv: string | undefined;
+  serverHostname: string;
+  awsRegion: string | undefined;
+  resolvedIp?: string;
+  family?: number;
+  attempt: number;
+  timeout: number;
+}
+
+interface KiwoomResponseLog {
+  _type: "kiwoom_response";
+  clientRequestId?: string;  // 클라이언트에서 전달받은 요청 ID
+  internalRequestId: string; // 내부 생성 요청 ID
+  tr: string;
+  status: "success" | "error";
+  durationMs: number;
+  returnCode?: number | string;
+  errorMessage?: string;
+  errorCode?: string | number;
+  is8050?: boolean;
+  timestamp: string;
+}
+
+function generateRequestId(): string {
+  return `kw_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+}
+
+async function resolveKiwoomIp(): Promise<{ ip: string; family: number } | null> {
+  try {
+    return await new Promise((resolve, reject) => {
+      dns.lookup("api.kiwoom.com", { family: 4 }, (err, address, family) => {
+        if (err) reject(err);
+        else resolve({ ip: address, family });
+      });
+    });
+  } catch {
+    return null;
+  }
+}
+
+function logKiwoomRequest(log: KiwoomRequestLog): void {
+  console.log(JSON.stringify(log));
+}
+
+function logKiwoomResponse(log: KiwoomResponseLog): void {
+  console.log(JSON.stringify(log));
+}
 
 // ─────────────────────────────────────────────────────────────
 // 8050 Global Cooldown (30분 ~ 60분)
@@ -124,6 +209,8 @@ type KiwoomFetchOptions = {
   timeout?: number;
   /** AbortSignal for request cancellation */
   signal?: AbortSignal;
+  /** Client request ID for correlation (passed from API route) */
+  clientRequestId?: string;
 };
 
 /**
@@ -202,6 +289,10 @@ export async function kiwoomFetch<T>(
   body?: Record<string, unknown>,
   options: KiwoomFetchOptions = {}
 ): Promise<T> {
+  const internalRequestId = generateRequestId();
+  const clientRequestId = options.clientRequestId;
+  const startTime = Date.now();
+
   // 이미 취소된 요청인지 먼저 확인
   if (options.signal?.aborted) {
     const err = new Error("Request aborted before start");
@@ -235,6 +326,9 @@ export async function kiwoomFetch<T>(
     options.signal
   );
 
+  // DNS 미리 조회 (IPv4 강제)
+  const dnsResult = await resolveKiwoomIp();
+
   try {
     while (attempt < MAX_RETRY) {
       // 매 시도마다 abort 체크
@@ -243,6 +337,25 @@ export async function kiwoomFetch<T>(
         err.name = "AbortError";
         throw err;
       }
+
+      // 요청 로그 (IPv4 강제 확인 포함)
+      logKiwoomRequest({
+        _type: "kiwoom_request",
+        clientRequestId,
+        internalRequestId,
+        tr: endpoint.id,
+        path: endpoint.path,
+        method: "POST",
+        timestamp: new Date().toISOString(),
+        hostname: "api.kiwoom.com",
+        nodeEnv: process.env.NODE_ENV,
+        serverHostname: os.hostname(),
+        awsRegion: process.env.AWS_REGION,
+        resolvedIp: dnsResult?.ip,
+        family: dnsResult?.family,
+        attempt,
+        timeout: HARD_TIMEOUT_MS,
+      });
 
       try {
         const { data } = await axios.post<T>(
@@ -253,21 +366,53 @@ export async function kiwoomFetch<T>(
               "Content-Type": "application/json;charset=UTF-8",
               Authorization: `Bearer ${token}`,
               "api-id": endpoint.id,
+              "X-Request-Id": internalRequestId,
+              ...(clientRequestId && { "X-Client-Request-Id": clientRequestId }),
             },
             timeout: HARD_TIMEOUT_MS,
             signal: combinedSignal,
+            // IPv4 강제 HTTPS Agent 사용 (EIP와 일치시키기 위함)
+            httpsAgent: ipv4HttpsAgent,
           }
         );
 
         const returnCode = (data as { return_code?: number | string } | null)
           ?.return_code;
         if (!isKiwoomSuccessCode(returnCode)) {
+          // 응답 에러 로그
+          logKiwoomResponse({
+            _type: "kiwoom_response",
+            clientRequestId,
+            internalRequestId,
+            tr: endpoint.id,
+            status: "error",
+            durationMs: Date.now() - startTime,
+            returnCode,
+            errorMessage: (data as { return_msg?: string } | null)?.return_msg,
+            is8050: returnCode === 8050 || returnCode === "8050",
+            timestamp: new Date().toISOString(),
+          });
           throw new KiwoomApiError(
             (data as { return_msg?: string } | null)?.return_msg ||
               "Kiwoom API error",
             returnCode
           );
         }
+
+        // 성공 로그
+        logKiwoomResponse({
+          _type: "kiwoom_response",
+          clientRequestId,
+          internalRequestId,
+          tr: endpoint.id,
+          status: "success",
+          durationMs: Date.now() - startTime,
+          returnCode,
+          timestamp: new Date().toISOString(),
+        });
+
+        // 성공 시 8050 연속 카운트 리셋
+        reset8050CooldownCount();
 
         return data;
       } catch (error: unknown) {
@@ -279,11 +424,25 @@ export async function kiwoomFetch<T>(
         // 8050 에러 (IP 기반 제한) - 쿨다운 활성화 후 즉시 throw
         if (isIpRestrictionError(error)) {
           activate8050Cooldown();
+          logKiwoomResponse({
+            _type: "kiwoom_response",
+            clientRequestId,
+            internalRequestId,
+            tr: endpoint.id,
+            status: "error",
+            durationMs: Date.now() - startTime,
+            errorCode: 8050,
+            errorMessage: (error as Error)?.message,
+            is8050: true,
+            timestamp: new Date().toISOString(),
+          });
           logKiwoomError("IP restriction error (8050) - cooldown activated", error, {
             tr: endpoint.id,
             path: endpoint.path,
             attempt,
             cooldownUntil: new Date(globalCooldownUntil).toISOString(),
+            resolvedIp: dnsResult?.ip,
+            family: dnsResult?.family,
           });
           throw error;
         }

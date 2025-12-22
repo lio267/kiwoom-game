@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { KIWOOM_API_BASE_URL } from "@/lib/constants/kiwoom";
+import { KIWOOM_API_BASE_URL } from "@/lib/constants/kiwoom-server";
 
 type HealthStatus = {
   status: "healthy" | "degraded" | "unhealthy";

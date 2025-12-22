@@ -1,4 +1,8 @@
 import { NextResponse } from "next/server";
+
+// Node.js runtime 강제 (Edge runtime 사용 금지 - 키움 API는 서버에서만)
+export const runtime = "nodejs";
+
 import { ensureStockUniverse } from "@/lib/kiwoom/api/stock-info";
 import { searchStocks } from "@/lib/search/stock-search";
 import type { StockInfoItem } from "@/types";
