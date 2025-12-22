@@ -25,10 +25,10 @@ interface CircuitBreakerConfig {
 }
 
 const DEFAULT_CONFIG: CircuitBreakerConfig = {
-  failureThreshold: 5,        // 5회 실패 시 오픈
+  failureThreshold: 3,        // 3회 실패 시 오픈 (리스크 최소화: 5→3)
   failureWindowMs: 60_000,    // 60초 윈도우
-  openDurationMs: 30_000,     // 30초간 오픈 유지
-  halfOpenRequests: 2,        // 2개 테스트 요청 허용
+  openDurationMs: 30 * 60_000, // 30분간 오픈 유지 (리스크 최소화: 30초→30분)
+  halfOpenRequests: 1,        // 1개 테스트 요청 허용 (리스크 최소화: 2→1)
 };
 
 // ─────────────────────────────────────────────────────────────

@@ -1,3 +1,6 @@
+// 서버 전용 모듈 - 클라이언트에서 import 시 빌드 에러 발생
+import "server-only";
+
 import { kiwoomFetchWithRateLimit } from "@/lib/kiwoom/fetch/kiwoom-fetch";
 import { TR } from "@/lib/kiwoom/fetch/endpoint-map";
 import type {

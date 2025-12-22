@@ -17,13 +17,14 @@ import type { ValueType } from "recharts/types/component/DefaultTooltipContent";
 import { useChartWithFallback } from "@/hooks/chart/useChartData";
 import { ChartFallback } from "@/components/chart/ChartFallback";
 
+// 클라이언트 안전한 유틸리티 (Kiwoom API 호출 없음)
 import {
   buildIndexTicks,
   buildYearMarkers,
   formatXAxisLabel,
   getVisibleCandles,
   maxTicksByTimeframe,
-} from "@/lib/kiwoom/chart";
+} from "@/lib/chart/chart-utils";
 import type { ChartTimeframe, MinuteScope } from "@/types";
 
 interface UnifiedCandleChartProps {

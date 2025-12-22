@@ -5,7 +5,6 @@ import { useParams, useRouter } from "next/navigation";
 import { UnifiedCandleChart } from "@/components/chart/UnifiedCandleChart";
 import { StockHeader } from "@/components/StockHeader";
 import { TimeSelector } from "@/components/TimeSelector";
-import { useCandleData } from "@/hooks/kiwoom/useCandleData";
 import { usePrice } from "@/hooks/kiwoom/usePrice";
 import type { ChartTimeframe, StockInfoItem, StockItem } from "@/types";
 import { useStockStore } from "@/store/useStockStore";
@@ -71,27 +70,17 @@ export default function StockDetailPage() {
     };
   }, [queriesEnabled, activeCode]);
 
-  const { data: candles } = useCandleData({
-    stockCode: activeCode,
-    timeframe,
-    minuteScope,
-    enabled: chartEnabled,
-  });
-
+  // usePrice: refetchInterval 비활성화 (수동 갱신만)
   const { data: snapshot } = usePrice({
     code: activeCode,
     enabled: snapshotEnabled,
     tokenReady: queriesEnabled,
-    refetchInterval: 120_000,
+    refetchInterval: false, // 자동 폴링 제거 (이전: 120_000)
   });
 
   const volume = useMemo(() => {
-    if (snapshot) {
-      return snapshot.volume;
-    }
-    const last = candles.at(-1);
-    return last?.volume ?? 0;
-  }, [snapshot, candles]);
+    return snapshot?.volume ?? 0;
+  }, [snapshot]);
 
   const tokenPending = !hydrated || tokenLoading;
   const chartReady = chartEnabled && queriesEnabled;
@@ -130,8 +119,8 @@ export default function StockDetailPage() {
         <StockHeader
           code={activeCode}
           name={snapshot?.name ?? name}
-          basePrice={snapshot?.currentPrice ?? candles.at(-1)?.close}
-          previousClose={snapshot?.previousClose ?? candles.at(-2)?.close}
+          basePrice={snapshot?.currentPrice}
+          previousClose={snapshot?.previousClose}
           volume={volume}
         />
         <section className="rounded-2xl border border-zinc-200/80 bg-white/80 p-6 shadow-sm backdrop-blur-sm dark:border-zinc-800 dark:bg-zinc-900/80">

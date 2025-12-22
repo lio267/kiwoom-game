@@ -17,6 +17,17 @@ import {
 import type { ChartTimeframe, MinuteScope } from "@/types";
 
 // ─────────────────────────────────────────────────────────────
+// 디버그 로깅 (DEBUG_CHART_CALLS=1 로 활성화)
+// ─────────────────────────────────────────────────────────────
+const DEBUG_ENABLED = process.env.DEBUG_CHART_CALLS === "1" || process.env.NODE_ENV === "development";
+
+function debugLog(message: string, data?: Record<string, unknown>): void {
+  if (!DEBUG_ENABLED) return;
+  const timestamp = new Date().toISOString();
+  console.log(`[ChartAPI:${timestamp}] ${message}`, data ? JSON.stringify(data) : "");
+}
+
+// ─────────────────────────────────────────────────────────────
 // API Route 레벨 Singleflight (In-flight 요청 병합)
 // ─────────────────────────────────────────────────────────────
 
@@ -35,11 +46,27 @@ async function singleflightFetch(
   // 이미 진행 중인 요청이 있으면 공유
   const existing = inflightRequests.get(key);
   if (existing) {
+    debugLog("Singleflight HIT - sharing inflight request", { key, symbol: params.symbol, timeframe: params.timeframe });
     return existing;
   }
 
   // 새 요청 시작
+  debugLog("Singleflight MISS - starting new request", { key, symbol: params.symbol, timeframe: params.timeframe, inflightCount: inflightRequests.size });
+  const startTime = Date.now();
+
   const promise = fetchChartData(params)
+    .then((response) => {
+      const duration = Date.now() - startTime;
+      debugLog("Request completed", {
+        key,
+        symbol: params.symbol,
+        duration: `${duration}ms`,
+        source: response.meta.source,
+        hasError: !!response.error,
+        errorCode: response.error?.code,
+      });
+      return response;
+    })
     .finally(() => {
       inflightRequests.delete(key);
     });
@@ -144,9 +171,23 @@ export async function GET(
   const { symbol } = await params;
   const { searchParams } = request.nextUrl;
 
+  // 클라이언트에서 전달한 요청 ID (로그 연동용)
+  const clientRequestId = request.headers.get("x-request-id") ?? "unknown";
+
+  // 요청 추적
+  debugLog("Incoming request", {
+    symbol,
+    clientRequestId,
+    timeframe: searchParams.get("timeframe"),
+    minuteScope: searchParams.get("minuteScope"),
+    userAgent: request.headers.get("user-agent")?.slice(0, 50),
+    referer: request.headers.get("referer"),
+  });
+
   // 파라미터 정규화
   const normalizedParams = normalizeParams(symbol, searchParams);
   if ("error" in normalizedParams) {
+    debugLog("Parameter validation failed", { symbol, error: normalizedParams.error });
     return NextResponse.json(
       { error: normalizedParams.error },
       { status: 400 }

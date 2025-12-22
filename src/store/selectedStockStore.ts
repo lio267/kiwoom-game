@@ -1,6 +1,5 @@
 import { createStore } from "zustand/vanilla";
 import type { Candle, ChartTimeframe, StockInfoItem } from "@/types";
-import { fetchCandleSeries, getStockSnapshot } from "@/lib/api/quote";
 
 export interface ChartDataItem {
   date: string;
@@ -38,6 +37,70 @@ const mapChartData = (rows: Candle[]): ChartDataItem[] =>
     close: row.close,
     volume: row.volume,
   }));
+
+// ─────────────────────────────────────────────────────────────
+// 서버 API 호출 함수 (Kiwoom 직접 호출 금지)
+// ─────────────────────────────────────────────────────────────
+
+interface QuoteApiResponse {
+  code: string;
+  name: string;
+  price: number;
+  volume: number;
+  change: number;
+  changeRate: number;
+  previousClose: number;
+  message?: string;
+}
+
+interface ChartApiResponse {
+  data: {
+    candles: Candle[];
+  } | null;
+  error?: { message: string };
+}
+
+async function fetchSnapshotFromServer(code: string) {
+  const response = await fetch(`/api/kiwoom/quote/${code}`, {
+    headers: {
+      "x-request-id": `store-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    },
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({})) as QuoteApiResponse;
+    throw new Error(errorData.message || `Quote API error: ${response.status}`);
+  }
+
+  const data = await response.json() as QuoteApiResponse;
+  return {
+    currentPrice: data.price,
+    previousClose: data.previousClose,
+    change: data.change,
+    changeRate: data.changeRate,
+    volume: data.volume,
+  };
+}
+
+async function fetchChartFromServer(code: string, timeframe: ChartTimeframe): Promise<Candle[]> {
+  const response = await fetch(`/api/chart/${code}?timeframe=${timeframe}`, {
+    headers: {
+      "x-request-id": `store-chart-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    },
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({})) as ChartApiResponse;
+    throw new Error(errorData.error?.message || `Chart API error: ${response.status}`);
+  }
+
+  const data = await response.json() as ChartApiResponse;
+  return data.data?.candles ?? [];
+}
+
+// ─────────────────────────────────────────────────────────────
+// Store
+// ─────────────────────────────────────────────────────────────
 
 let lastPriceCode: string | null = null;
 let lastChartKey: string | null = null;
@@ -96,7 +159,8 @@ export const selectedStockStore = createStore<SelectedStockState>((set, get) => 
     lastPriceCode = code;
     set({ isFetchingPrice: true });
     try {
-      const snapshot = await getStockSnapshot(code);
+      // 서버 API 경유로 조회 (Kiwoom 직접 호출 금지)
+      const snapshot = await fetchSnapshotFromServer(code);
       set({
         price: snapshot.currentPrice,
         previousClose: snapshot.previousClose,
@@ -127,7 +191,8 @@ export const selectedStockStore = createStore<SelectedStockState>((set, get) => 
 
     set({ isFetchingChart: true });
     try {
-      const candles = await fetchCandleSeries(code, tf);
+      // 서버 API 경유로 조회 (Kiwoom 직접 호출 금지)
+      const candles = await fetchChartFromServer(code, tf);
       set({
         chartData: mapChartData(candles),
         isFetchingChart: false,

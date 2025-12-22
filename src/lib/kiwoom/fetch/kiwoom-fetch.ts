@@ -1,3 +1,6 @@
+// 서버 전용 모듈 - 클라이언트에서 import 시 빌드 에러 발생
+import "server-only";
+
 import axios from "axios";
 import { KIWOOM_API_BASE_URL } from "@/lib/constants/kiwoom";
 import {

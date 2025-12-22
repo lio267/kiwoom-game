@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import {
   Bar,
   CartesianGrid,
@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
+import { RefreshCw } from "lucide-react";
 import { useSelectedStockStore } from "@/hooks/useSelectedStockStore";
 import type { ChartTimeframe } from "@/types";
 import type { ChartDataItem } from "@/store/selectedStockStore";
@@ -28,9 +29,24 @@ import {
   intervalToTimeframe,
   useChartSettings,
 } from "@/store/chartSettingsStore";
-import { formatNumber } from "@/lib/utils";
-import { usePolling } from "@/hooks/usePolling";
+import { formatNumber, cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
+
+// ─────────────────────────────────────────────────────────────
+// 8050 토스트 throttle (10분에 1회)
+// ─────────────────────────────────────────────────────────────
+const TOAST_THROTTLE_MS = 10 * 60_000;
+const toastTimestamps = new Map<string, number>();
+
+function canShowToast(key: string): boolean {
+  const last = toastTimestamps.get(key);
+  const now = Date.now();
+  if (!last || now - last >= TOAST_THROTTLE_MS) {
+    toastTimestamps.set(key, now);
+    return true;
+  }
+  return false;
+}
 
 const timeframeLabel: Record<ChartTimeframe, string> = {
   MINUTE: "분봉",
@@ -290,23 +306,64 @@ export function StockChartPanel() {
     setChartTimeframe(preset);
   }, [intervalPreset, setChartTimeframe]);
 
-  const pollChartData = useCallback(async () => {
+  // ─────────────────────────────────────────────────────────
+  // 차트 데이터 로드 (종목/타임프레임 변경 시 1회만)
+  // ─────────────────────────────────────────────────────────
+  const prevKeyRef = useRef<string | null>(null);
+  const isManualRetryRef = useRef(false);
+
+  const loadChartData = useCallback(async (reason: string) => {
     if (!selectedCode) {
       return;
     }
+
+    const requestId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    console.log(`[Chart][REQ] id=${requestId} symbol=${selectedCode} timeframe=${chartTimeframe} reason=${reason}`);
+
+    const startTime = Date.now();
     try {
       await fetchChartData(selectedCode, chartTimeframe);
+      console.log(`[Chart][RES] id=${requestId} status=success durationMs=${Date.now() - startTime}`);
     } catch (error) {
       const message =
         error instanceof Error ? error.message : "차트 데이터를 불러오지 못했습니다.";
-      toast.error(message);
+      const is8050 = message.includes("8050") || message.includes("인증");
+
+      console.log(`[Chart][ERR] id=${requestId} code=${is8050 ? "8050" : "UNKNOWN"} message=${message} durationMs=${Date.now() - startTime}`);
+
+      // 8050 토스트는 10분에 1회만
+      if (is8050) {
+        if (canShowToast("8050-error")) {
+          toast.error("API 접근이 일시 제한되었습니다. 잠시 후 수동으로 재시도해 주세요.", {
+            duration: 5000,
+          });
+        }
+      } else {
+        toast.error(message);
+      }
     }
   }, [chartTimeframe, fetchChartData, selectedCode]);
 
-  usePolling(pollChartData, 30_000, {
-    enabled: Boolean(selectedCode),
-    immediate: true,
-  });
+  // 종목/타임프레임 변경 시 1회만 로드 (자동 폴링 없음)
+  useEffect(() => {
+    if (!selectedCode) {
+      return;
+    }
+    const key = `${selectedCode}-${chartTimeframe}`;
+    if (prevKeyRef.current === key) {
+      return; // 동일한 요청은 무시
+    }
+    prevKeyRef.current = key;
+    void loadChartData(isManualRetryRef.current ? "manual-retry" : "mount-or-change");
+    isManualRetryRef.current = false;
+  }, [selectedCode, chartTimeframe, loadChartData]);
+
+  // 수동 재시도 핸들러
+  const handleManualRetry = useCallback(() => {
+    prevKeyRef.current = null; // 키 리셋하여 재요청 허용
+    isManualRetryRef.current = true;
+    void loadChartData("manual-retry");
+  }, [loadChartData]);
 
   if (!selectedStock) {
     return (
@@ -327,7 +384,21 @@ export function StockChartPanel() {
     <Card className="h-full">
       <CardHeader className="space-y-4">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <CardTitle>차트</CardTitle>
+          <div className="flex items-center gap-3">
+            <CardTitle>차트</CardTitle>
+            {/* 수동 재시도 버튼 */}
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={handleManualRetry}
+              disabled={isFetchingChart}
+              className="h-8 px-2 text-xs"
+            >
+              <RefreshCw className={cn("h-3.5 w-3.5 mr-1", isFetchingChart && "animate-spin")} />
+              {isFetchingChart ? "로딩..." : "새로고침"}
+            </Button>
+          </div>
           <div className="flex flex-wrap gap-4 text-xs uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
             <span>
               스타일{" "}

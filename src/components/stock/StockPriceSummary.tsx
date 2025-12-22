@@ -66,7 +66,7 @@ export function StockPriceSummary({ snapshotQuery, className }: StockPriceSummar
 
   const statusNote = (() => {
     if (delayStatus === "timeout") {
-      return "지연 · 자동 재시도 중";
+      return "지연됨 · 수동 새로고침 필요";
     }
     if (delayStatus === "delayed") {
       return "응답 지연 감지";

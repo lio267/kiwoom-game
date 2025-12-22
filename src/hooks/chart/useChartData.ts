@@ -15,11 +15,13 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ChartApiResponse, ChartError } from "@/lib/chart/chart-types";
 import type { Candle, ChartTimeframe, MinuteScope } from "@/types";
+// 클라이언트 안전한 쿨다운 상태 관리 (server-only 모듈 아님)
 import {
   is8050CooldownActive,
   get8050CooldownRemainingMs,
   get8050CooldownUntil,
-} from "@/lib/kiwoom/fetch/kiwoom-fetch";
+  activate8050Cooldown,
+} from "@/lib/chart/cooldown-state";
 
 // ─────────────────────────────────────────────────────────────
 // 설정
@@ -30,6 +32,42 @@ const STALE_TIME_MS = 5 * 60_000; // 5분 (캐시 유효 시간)
 const GC_TIME_MS = 30 * 60_000; // 30분 (GC 시간)
 
 // ─────────────────────────────────────────────────────────────
+// 로깅 헬퍼 (DEBUG_CHART_CALLS=1 또는 개발 환경에서 활성화)
+// ─────────────────────────────────────────────────────────────
+const DEBUG_ENABLED =
+  typeof window !== "undefined" &&
+  (process.env.NODE_ENV === "development" ||
+    process.env.NEXT_PUBLIC_DEBUG_CHART === "1");
+
+function generateRequestId(): string {
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+interface LogContext {
+  id: string;
+  symbol: string;
+  timeframe: string;
+  minuteScope?: string;
+  reason?: string;
+  [key: string]: unknown;
+}
+
+function logChartRequest(phase: "REQ" | "RES" | "ERR", ctx: LogContext): void {
+  if (!DEBUG_ENABLED) return;
+
+  const { id, symbol, timeframe, minuteScope, reason, ...rest } = ctx;
+  const details = Object.entries(rest)
+    .map(([k, v]) => `${k}=${v}`)
+    .join(" ");
+
+  console.log(
+    `[Chart][${phase}] id=${id} symbol=${symbol} timeframe=${timeframe}${
+      minuteScope ? `-${minuteScope}` : ""
+    }${reason ? ` reason=${reason}` : ""} ${details}`
+  );
+}
+
+// ─────────────────────────────────────────────────────────────
 // API Route를 통한 차트 데이터 조회
 // ─────────────────────────────────────────────────────────────
 
@@ -38,7 +76,8 @@ async function fetchChartFromAPI(
   timeframe: ChartTimeframe,
   minuteScope?: MinuteScope,
   limit = 200,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  requestId?: string
 ): Promise<ChartApiResponse> {
   const params = new URLSearchParams({
     timeframe,
@@ -49,11 +88,18 @@ async function fetchChartFromAPI(
     params.set("minuteScope", minuteScope);
   }
 
+  const headers: Record<string, string> = {
+    Accept: "application/json",
+  };
+
+  // 요청 추적용 ID (서버 로그와 연동)
+  if (requestId) {
+    headers["X-Request-Id"] = requestId;
+  }
+
   const response = await fetch(`/api/chart/${stockCode}?${params}`, {
     signal,
-    headers: {
-      Accept: "application/json",
-    },
+    headers,
   });
 
   if (!response.ok && response.status !== 429 && response.status !== 503) {
@@ -78,6 +124,8 @@ export interface UseChartDataProps {
   enabled?: boolean;
   /** 캔들 제한 수 */
   limit?: number;
+  /** 백그라운드 자동 갱신 활성화 (기본: false) */
+  enableBackgroundRefresh?: boolean;
 }
 
 export interface UseChartDataResult {
@@ -132,6 +180,7 @@ export function useChartData({
   minuteScope = "1",
   enabled = true,
   limit = 200,
+  enableBackgroundRefresh = false, // 기본 OFF (리스크 최소화)
 }: UseChartDataProps): UseChartDataResult {
   const queryClient = useQueryClient();
 
@@ -155,25 +204,55 @@ export function useChartData({
         throw new Error("stockCode is required");
       }
 
+      const requestId = generateRequestId();
       const startTime = Date.now();
+      const scope = timeframe === "MINUTE" ? minuteScope : undefined;
+
+      // 요청 로그
+      logChartRequest("REQ", {
+        id: requestId,
+        symbol: stockCode,
+        timeframe,
+        minuteScope: scope,
+        reason: "query",
+        enabled: canFetch,
+        is8050Cooldown,
+        visibilityState: typeof document !== "undefined" ? document.visibilityState : "unknown",
+        refetchInterval: "false",
+        retryCount: 0,
+      });
 
       const response = await fetchChartFromAPI(
         stockCode,
         timeframe,
-        timeframe === "MINUTE" ? minuteScope : undefined,
+        scope,
         limit,
-        signal
+        signal,
+        requestId
       );
 
       const durationMs = Date.now() - startTime;
 
       if (response.error) {
-        console.log(
-          `[useChartData] ${stockCode}/${timeframe}: ${response.error.code} (${durationMs}ms)`
-        );
+        // 에러 로그
+        logChartRequest("ERR", {
+          id: requestId,
+          symbol: stockCode,
+          timeframe,
+          minuteScope: scope,
+          errorCode: response.error.code,
+          message: response.error.message,
+          durationMs,
+          nextRetryMs: "none",
+          nextRefetchMs: "none",
+          source: response.meta.source,
+        });
 
         // 8050 에러 처리
         if (response.error.code === "8050") {
+          // 쿨다운 활성화 (기본 30분)
+          const cooldownMs = response.error.retryAfterMs ?? 30 * 60_000;
+          activate8050Cooldown(cooldownMs);
           // 쿨다운 상태 업데이트 (다음 tick에서)
           setTimeout(() => {
             setIs8050Cooldown(true);
@@ -181,9 +260,17 @@ export function useChartData({
           }, 0);
         }
       } else {
-        console.log(
-          `[useChartData] ${stockCode}/${timeframe}: success (${durationMs}ms, ${response.meta.source})`
-        );
+        // 성공 로그
+        logChartRequest("RES", {
+          id: requestId,
+          symbol: stockCode,
+          timeframe,
+          minuteScope: scope,
+          status: "success",
+          source: response.meta.source,
+          durationMs,
+          dataCount: response.data?.length ?? 0,
+        });
       }
 
       return response;
@@ -227,10 +314,11 @@ export function useChartData({
   }, []);
 
   // ─────────────────────────────────────────────────────────
-  // 10분 백그라운드 갱신 (visibility 체크)
+  // 10분 백그라운드 갱신 (옵션, 기본 OFF)
   // ─────────────────────────────────────────────────────────
   useEffect(() => {
-    if (!stockCode || !enabled) {
+    // 백그라운드 갱신이 비활성화되어 있으면 타이머 설정 안 함
+    if (!enableBackgroundRefresh || !stockCode || !enabled) {
       if (refreshTimerRef.current) {
         clearInterval(refreshTimerRef.current);
         refreshTimerRef.current = null;
@@ -241,17 +329,23 @@ export function useChartData({
     const performBackgroundRefresh = () => {
       // 쿨다운 중이면 갱신하지 않음
       if (is8050CooldownActive()) {
-        console.log("[useChartData] Skipping refresh: 8050 cooldown active");
+        if (process.env.NODE_ENV === "development" || process.env.DEBUG_CHART_CALLS === "1") {
+          console.log("[useChartData] Skipping refresh: 8050 cooldown active");
+        }
         return;
       }
 
       // 탭이 보이지 않으면 갱신하지 않음
       if (typeof document !== "undefined" && document.visibilityState !== "visible") {
-        console.log("[useChartData] Skipping refresh: tab not visible");
+        if (process.env.NODE_ENV === "development" || process.env.DEBUG_CHART_CALLS === "1") {
+          console.log("[useChartData] Skipping refresh: tab not visible");
+        }
         return;
       }
 
-      console.log(`[useChartData] Background refresh: ${stockCode}/${timeframe}`);
+      if (process.env.NODE_ENV === "development" || process.env.DEBUG_CHART_CALLS === "1") {
+        console.log(`[useChartData] Background refresh: ${stockCode}/${timeframe}`);
+      }
       queryClient.invalidateQueries({
         queryKey: getChartQueryKey(stockCode, timeframe, minuteScope),
       });
@@ -269,18 +363,28 @@ export function useChartData({
         refreshTimerRef.current = null;
       }
     };
-  }, [stockCode, timeframe, minuteScope, enabled, queryClient]);
+  }, [stockCode, timeframe, minuteScope, enabled, enableBackgroundRefresh, queryClient]);
 
   // ─────────────────────────────────────────────────────────
   // 수동 재시도 (사용자 버튼)
   // ─────────────────────────────────────────────────────────
   const refetch = useCallback(() => {
     // 쿨다운 중이라도 수동 재시도는 허용 (한 번만)
-    console.log(`[useChartData] Manual refetch: ${stockCode}/${timeframe}`);
+    const requestId = generateRequestId();
+    logChartRequest("REQ", {
+      id: requestId,
+      symbol: stockCode ?? "unknown",
+      timeframe,
+      minuteScope: timeframe === "MINUTE" ? minuteScope : undefined,
+      reason: "manual-retry",
+      is8050Cooldown,
+      visibilityState: typeof document !== "undefined" ? document.visibilityState : "unknown",
+    });
+
     queryClient.invalidateQueries({
       queryKey: getChartQueryKey(stockCode, timeframe, minuteScope),
     });
-  }, [stockCode, timeframe, minuteScope, queryClient]);
+  }, [stockCode, timeframe, minuteScope, queryClient, is8050Cooldown]);
 
   // ─────────────────────────────────────────────────────────
   // 결과 추출
