@@ -12,6 +12,12 @@ import axios, { AxiosInstance, InternalAxiosRequestConfig, AxiosResponse } from 
 import https from "https";
 import dns from "dns";
 import os from "os";
+import {
+  getCachedPublicIp,
+  getPublicEgressIp,
+  getServerInstanceInfo,
+  getAwsInstanceId,
+} from "@/lib/net/public-egress-ip";
 
 // ─────────────────────────────────────────────────────────────
 // IPv4 강제 HTTPS Agent
@@ -61,7 +67,10 @@ export interface KiwoomNetworkLog {
   hostname: string;
   resolvedIp?: string;
   family?: number;
+  // 실제 egress public IP (서버가 인터넷에 나갈 때 보이는 공인IP)
+  publicIp?: string | null;
   serverHostname: string;
+  instanceId?: string | null;
   awsRegion?: string;
   nodeEnv?: string;
   timestamp: string;
@@ -103,17 +112,35 @@ export function createHardenedAxiosClient(options: HardenedClientOptions = {}): 
     },
   });
 
+  // 인스턴스 ID 캐시 (한 번만 조회)
+  let cachedInstanceId: string | null | undefined = undefined;
+
   // Request Interceptor - 요청 로깅
   client.interceptors.request.use(
     async (config: InternalAxiosRequestConfig) => {
       const internalRequestId = generateRequestId();
       const clientRequestId = config.headers?.["x-client-request-id"] as string | undefined;
 
+      // Public IP 조회 (캐시 우선, 없으면 새로 조회)
+      let publicIp = getCachedPublicIp();
+      if (!publicIp) {
+        // 비동기로 조회하되, 요청을 블로킹하지 않기 위해 background에서 실행
+        getPublicEgressIp().catch(() => null);
+        publicIp = null;
+      }
+
+      // AWS Instance ID 조회 (한 번만)
+      if (cachedInstanceId === undefined) {
+        cachedInstanceId = await getAwsInstanceId();
+      }
+
       // 메타데이터 저장 (response에서 사용)
       (config as any)._meta = {
         internalRequestId,
         clientRequestId,
         startTime: Date.now(),
+        publicIp,
+        instanceId: cachedInstanceId,
       };
 
       // 내부 요청 ID 헤더 추가
@@ -136,7 +163,9 @@ export function createHardenedAxiosClient(options: HardenedClientOptions = {}): 
         hostname,
         resolvedIp: dnsResult?.ip,
         family: dnsResult?.family,
+        publicIp,
         serverHostname: os.hostname(),
+        instanceId: cachedInstanceId,
         awsRegion: process.env.AWS_REGION,
         nodeEnv: process.env.NODE_ENV,
         timestamp: new Date().toISOString(),
@@ -165,7 +194,9 @@ export function createHardenedAxiosClient(options: HardenedClientOptions = {}): 
         method: response.config.method?.toUpperCase() || "GET",
         url: response.config.url || "",
         hostname: new URL(response.config.url || "", response.config.baseURL || "").hostname,
+        publicIp: meta?.publicIp,
         serverHostname: os.hostname(),
+        instanceId: meta?.instanceId,
         timestamp: new Date().toISOString(),
         status: response.status,
         durationMs,
@@ -194,7 +225,9 @@ export function createHardenedAxiosClient(options: HardenedClientOptions = {}): 
         method: config?.method?.toUpperCase() || "GET",
         url: config?.url || "",
         hostname: config?.url ? new URL(config.url, config.baseURL || "").hostname : "unknown",
+        publicIp: meta?.publicIp,
         serverHostname: os.hostname(),
+        instanceId: meta?.instanceId,
         timestamp: new Date().toISOString(),
         status: error.response?.status,
         durationMs,
