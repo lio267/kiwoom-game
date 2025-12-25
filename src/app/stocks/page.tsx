@@ -3,12 +3,15 @@
 import Link from "next/link";
 import { StockSearchPanel } from "@/components/search/StockSearchPanel";
 import { StockDetailsPanel } from "@/components/stock/StockDetailsPanel";
-import { StockChartPanel } from "@/components/stock/StockChartPanel";
+import { SimpleChartSection } from "@/components/chart/SimpleChartSection";
 import { StockInsightsSection } from "@/components/stock/insights/StockInsightsSection";
 import { StockPageInsightsSection } from "@/components/insights";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Button } from "@/components/ui/button";
 import { useSelectedStockStore } from "@/hooks/useSelectedStockStore";
+
+// 기존 StockChartPanel 제거 - 8050 에러를 유발하는 /api/chart/[symbol] 호출
+// 대신 SimpleChartSection 사용 - /api/compare/[code] 기반 안정적인 API
 
 export default function StocksPage() {
   const selectedStock = useSelectedStockStore((state) => state.selectedStock);
@@ -49,7 +52,19 @@ export default function StocksPage() {
         <StockSearchPanel />
         <div className="grid gap-8 lg:grid-cols-[0.9fr,1.1fr]">
           <StockDetailsPanel />
-          <StockChartPanel />
+          {/* 간략 차트 섹션 - 8050 에러 방지를 위해 /api/compare 사용 */}
+          {selectedStock?.code ? (
+            <SimpleChartSection code={selectedStock.code} enabled />
+          ) : (
+            <div className="rounded-2xl border border-zinc-200/80 bg-white/80 p-6 shadow-sm backdrop-blur-sm dark:border-zinc-800 dark:bg-zinc-900/80">
+              <h2 className="mb-4 text-lg font-semibold text-zinc-900 dark:text-zinc-50">
+                추세 차트
+              </h2>
+              <div className="flex h-[200px] items-center justify-center text-sm text-zinc-500">
+                종목을 선택하면 차트가 표시됩니다
+              </div>
+            </div>
+          )}
         </div>
         <StockInsightsSection />
         {/* AI 인사이트 피드 섹션 */}

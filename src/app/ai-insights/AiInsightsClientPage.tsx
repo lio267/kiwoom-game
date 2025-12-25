@@ -6,10 +6,13 @@ import type { StockInfoItem } from "@/types";
 import { SearchStockInput } from "@/components/SearchStockInput";
 import { Button } from "@/components/ui/button";
 import { AiCommentaryPanel } from "@/components/ai/AiCommentaryPanel";
-import { StockChartPanel } from "@/components/stock/StockChartPanel";
+import { SimpleChartSection } from "@/components/chart/SimpleChartSection";
 import { useSelectedStockStore } from "@/hooks/useSelectedStockStore";
 import { StockPriceSummary } from "@/components/stock/StockPriceSummary";
 import { useStockSnapshot } from "@/hooks/useStockSnapshot";
+
+// 기존 StockChartPanel 제거 - 8050 에러를 유발하는 /api/chart/[symbol] 호출
+// 대신 SimpleChartSection 사용 - /api/compare/[code] 기반 안정적인 API
 
 type StockOption = {
   code: string;
@@ -213,15 +216,14 @@ export function AiInsightsClientPage() {
           )}
         </section>
 
-        <section>
-          {selectedStock ? (
-            <StockChartPanel />
-          ) : (
-            <div className="rounded-2xl border border-zinc-200/80 bg-white/60 p-8 text-center text-sm text-zinc-500 shadow-sm backdrop-blur-sm dark:border-zinc-800 dark:bg-zinc-900/60">
-              종목을 선택하면 실시간 차트를 확인할 수 있습니다.
-            </div>
-          )}
-        </section>
+        {/* 간략 차트 섹션 - 8050 에러 방지를 위해 /api/compare 사용 */}
+        {selectedStock ? (
+          <SimpleChartSection code={selectedStock.code} enabled />
+        ) : (
+          <section className="rounded-2xl border border-zinc-200/80 bg-white/60 p-8 text-center text-sm text-zinc-500 shadow-sm backdrop-blur-sm dark:border-zinc-800 dark:bg-zinc-900/60">
+            종목을 선택하면 추세 차트를 확인할 수 있습니다.
+          </section>
+        )}
 
         <section>
           {selectedStock ? (
