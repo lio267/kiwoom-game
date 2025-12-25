@@ -4,6 +4,7 @@ import "./globals.css";
 import ReactQueryProvider from "@/lib/provider/react-query-provider";
 import TokenProvider from "@/lib/provider/token-provider";
 import { AuthSessionProvider } from "@/lib/provider/session-provider";
+import { ThemeProvider } from "@/lib/provider/theme-provider";
 import { Toaster } from "sonner";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 
@@ -103,20 +104,22 @@ export default function RootLayout({
         />
       </head>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} bg-slate-50 text-slate-900 antialiased dark:bg-zinc-950 dark:text-zinc-50`}
+        className={`${geistSans.variable} ${geistMono.variable} bg-background text-foreground antialiased`}
         suppressHydrationWarning
       >
-        <ReactQueryProvider>
-          <AuthSessionProvider>
-            <TokenProvider>
-              <div className="flex min-h-screen flex-col">
-                <SiteHeader />
-                <main className="flex-1">{children}</main>
-              </div>
-              <Toaster richColors position="top-center" />
-            </TokenProvider>
-          </AuthSessionProvider>
-        </ReactQueryProvider>
+        <ThemeProvider>
+          <ReactQueryProvider>
+            <AuthSessionProvider>
+              <TokenProvider>
+                <div className="flex min-h-screen flex-col">
+                  <SiteHeader />
+                  <main className="flex-1">{children}</main>
+                </div>
+                <Toaster richColors position="top-center" />
+              </TokenProvider>
+            </AuthSessionProvider>
+          </ReactQueryProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

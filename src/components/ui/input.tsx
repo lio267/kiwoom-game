@@ -9,15 +9,17 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
       type={type}
       ref={ref}
       className={cn(
+        // 라이트 모드
         "flex h-12 w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5",
         "text-base text-slate-800",
         "placeholder:text-slate-400",
         "focus:border-[#3182F6] focus:ring-2 focus:ring-blue-500/20 focus:outline-none",
         "transition-all duration-200",
         "disabled:cursor-not-allowed disabled:opacity-60 disabled:bg-slate-50",
-        "dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100",
-        "dark:placeholder:text-zinc-500",
-        "dark:focus:border-blue-400 dark:focus:ring-blue-400/20",
+        // 다크 모드 - 명확한 테두리와 밝은 텍스트
+        "dark:border-border dark:bg-secondary dark:text-foreground",
+        "dark:placeholder:text-muted-foreground",
+        "dark:focus:border-primary dark:focus:ring-primary/20",
         className
       )}
       {...props}

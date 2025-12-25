@@ -21,8 +21,9 @@ export const GuideExampleBox = memo(function GuideExampleBox({
     <div
       className={cn(
         "mt-4 flex items-start gap-3 rounded-xl border px-4 py-3",
-        "bg-amber-50/70 border-amber-200/80",
-        "dark:bg-amber-950/30 dark:border-amber-800/50"
+        "bg-amber-50 border-amber-200",
+        // 다크모드: 불투명 어두운 amber 톤
+        "dark:bg-[#1C1A14] dark:border-amber-900/60"
       )}
     >
       {/* 전구 아이콘 */}
@@ -37,7 +38,7 @@ export const GuideExampleBox = memo(function GuideExampleBox({
           <div
             className={cn(
               "text-[10px] font-semibold uppercase tracking-wide",
-              "text-amber-700/80 dark:text-amber-400/80"
+              "text-amber-700 dark:text-amber-400"
             )}
           >
             {example.label}
@@ -48,7 +49,7 @@ export const GuideExampleBox = memo(function GuideExampleBox({
         <div
           className={cn(
             "text-[15px] font-bold leading-snug",
-            "text-zinc-900 dark:text-white"
+            "text-zinc-900 dark:text-zinc-50"
           )}
         >
           {example.highlight}
@@ -58,7 +59,7 @@ export const GuideExampleBox = memo(function GuideExampleBox({
         <p
           className={cn(
             "text-xs leading-relaxed",
-            "text-zinc-600 dark:text-zinc-400"
+            "text-zinc-600 dark:text-zinc-300"
           )}
         >
           {example.description}

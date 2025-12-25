@@ -141,7 +141,7 @@ export function StockInvestorPanel({ stockCode }: InvestorPanelProps) {
       {/* 섹션 헤더 (항상 표시) - 클릭으로 토글 */}
       <button
         onClick={() => setIsSectionExpanded((prev) => !prev)}
-        className="flex w-full items-center justify-between p-6 text-left transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/50"
+        className="flex w-full items-center justify-between p-6 text-left transition-colors hover:bg-zinc-50 dark:hover:bg-[#1C2128]"
       >
         <div className="flex items-center gap-4">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#3182F6] text-white shadow-lg shadow-blue-500/20">
@@ -222,9 +222,9 @@ export function StockInvestorPanel({ stockCode }: InvestorPanelProps) {
             ) : (
               <div className="space-y-6">
                 {/* 5일 누적 순매수 요약 */}
-                <div className="grid gap-4 rounded-2xl border border-zinc-200/70 bg-gradient-to-br from-zinc-50 to-white p-4 shadow-sm dark:border-zinc-800 dark:from-zinc-900 dark:to-zinc-950 sm:grid-cols-3">
+                <div className="grid gap-4 rounded-2xl border border-border bg-card p-4 shadow-sm sm:grid-cols-3">
                   <div className="text-center">
-                    <dt className="text-xs font-medium uppercase tracking-wide text-zinc-500">
+                    <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                       개인 (5일 누적)
                     </dt>
                     <dd
@@ -234,7 +234,7 @@ export function StockInvestorPanel({ stockCode }: InvestorPanelProps) {
                     </dd>
                   </div>
                   <div className="text-center">
-                    <dt className="text-xs font-medium uppercase tracking-wide text-zinc-500">
+                    <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                       외국인 (5일 누적)
                     </dt>
                     <dd
@@ -244,7 +244,7 @@ export function StockInvestorPanel({ stockCode }: InvestorPanelProps) {
                     </dd>
                   </div>
                   <div className="text-center">
-                    <dt className="text-xs font-medium uppercase tracking-wide text-zinc-500">
+                    <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                       기관 (5일 누적)
                     </dt>
                     <dd
@@ -314,28 +314,38 @@ export function StockInvestorPanel({ stockCode }: InvestorPanelProps) {
                 </defs>
                 <CartesianGrid
                   strokeDasharray="3 3"
-                  stroke="rgba(148,163,184,0.4)"
+                  stroke="var(--chart-grid)"
                 />
                 <XAxis
                   dataKey="date"
                   tickLine={false}
                   axisLine={false}
-                  tick={{ fontSize: 11, fill: "#6b7280" }}
+                  tick={{ fontSize: 11, fill: "var(--chart-tick)" }}
                 />
                 <YAxis
                   tickFormatter={(value: number) =>
                     formatNumber(Number(value), "0")
                   }
-                  tick={{ fontSize: 11, fill: "#6b7280" }}
+                  tick={{ fontSize: 11, fill: "var(--chart-tick)" }}
                   axisLine={false}
                   tickLine={false}
                 />
                 <Tooltip
                   formatter={(value) => `${formatSignedNumber(Number(value))}주`}
+                  wrapperClassName="!bg-transparent"
                   contentStyle={{
-                    backgroundColor: "rgba(255,255,255,0.95)",
-                    border: "1px solid #e5e7eb",
-                    borderRadius: "8px",
+                    backgroundColor: "var(--tooltip-bg, rgba(255,255,255,0.95))",
+                    border: "1px solid var(--tooltip-border, #e5e7eb)",
+                    borderRadius: "12px",
+                    color: "var(--tooltip-text, #1f2937)",
+                    boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
+                  }}
+                  labelStyle={{
+                    color: "var(--tooltip-text, #1f2937)",
+                    fontWeight: 600,
+                  }}
+                  itemStyle={{
+                    color: "var(--tooltip-text, #1f2937)",
                   }}
                 />
                 <Legend />
@@ -365,14 +375,14 @@ export function StockInvestorPanel({ stockCode }: InvestorPanelProps) {
           </div>
 
           {/* 일별 데이터 테이블 (최근 5일) */}
-          <div className="overflow-x-auto rounded-xl border border-zinc-200 dark:border-zinc-700">
+          <div className="overflow-x-auto rounded-xl border border-border">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800">
-                  <th className="px-3 py-2.5 text-left font-medium text-zinc-600 dark:text-zinc-300">날짜</th>
-                  <th className="px-3 py-2.5 text-right font-medium text-orange-600">개인</th>
-                  <th className="px-3 py-2.5 text-right font-medium text-blue-600">외국인</th>
-                  <th className="px-3 py-2.5 text-right font-medium text-green-600">기관</th>
+                <tr className="border-b border-border bg-muted">
+                  <th className="px-3 py-2.5 text-left font-medium text-muted-foreground">날짜</th>
+                  <th className="px-3 py-2.5 text-right font-medium text-orange-500 dark:text-orange-400">개인</th>
+                  <th className="px-3 py-2.5 text-right font-medium text-blue-500 dark:text-blue-400">외국인</th>
+                  <th className="px-3 py-2.5 text-right font-medium text-green-500 dark:text-green-400">기관</th>
                 </tr>
               </thead>
               <tbody>
@@ -383,14 +393,14 @@ export function StockInvestorPanel({ stockCode }: InvestorPanelProps) {
                   return (
                     <tr
                       key={item.date}
-                      className={`border-b border-zinc-100 dark:border-zinc-800 ${
-                        idx === 0 ? "bg-amber-50/50 dark:bg-amber-900/10" : ""
+                      className={`border-b border-border transition-colors hover:bg-muted/50 ${
+                        idx === 0 ? "bg-amber-500/5 dark:bg-amber-500/10" : "bg-card"
                       }`}
                     >
-                      <td className="px-3 py-2.5 font-medium text-zinc-700 dark:text-zinc-200">
+                      <td className="px-3 py-2.5 font-medium text-foreground">
                         {dateStr}
                         {idx === 0 && (
-                          <span className="ml-1.5 rounded bg-amber-100 px-1 py-0.5 text-[10px] font-semibold text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">
+                          <span className="ml-1.5 rounded bg-amber-500/20 px-1 py-0.5 text-[10px] font-semibold text-amber-600 dark:text-amber-400">
                             최근
                           </span>
                         )}
@@ -414,7 +424,7 @@ export function StockInvestorPanel({ stockCode }: InvestorPanelProps) {
           {/* 수급 인사이트 토글 버튼 */}
           <button
             onClick={() => setShowInsight((prev) => !prev)}
-            className="group flex w-full items-center justify-center gap-2 rounded-xl border border-zinc-200 bg-gradient-to-r from-zinc-50 to-white px-4 py-3 text-sm font-medium text-zinc-700 transition-all hover:border-zinc-300 hover:from-zinc-100 hover:to-zinc-50 hover:shadow-sm dark:border-zinc-700 dark:from-zinc-800 dark:to-zinc-900 dark:text-zinc-300 dark:hover:border-zinc-600 dark:hover:from-zinc-750 dark:hover:to-zinc-850"
+            className="group flex w-full items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 py-3 text-sm font-medium text-foreground transition-all hover:bg-muted hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           >
             <Lightbulb className="h-4 w-4 text-amber-500 transition-transform group-hover:scale-110" />
             <span>{showInsight ? "인사이트 접기" : "수급 인사이트 보기"}</span>
@@ -450,7 +460,7 @@ export function StockInvestorPanel({ stockCode }: InvestorPanelProps) {
           </div>
 
                 {/* 업데이트 시간 및 새로고침 */}
-                <div className="flex items-center justify-between text-xs text-zinc-400">
+                <div className="flex items-center justify-between text-xs text-muted-foreground">
                   <span>
                     {updatedAt
                       ? `업데이트: ${new Date(updatedAt).toLocaleString("ko-KR")}`
@@ -462,7 +472,7 @@ export function StockInvestorPanel({ stockCode }: InvestorPanelProps) {
                       refetch();
                     }}
                     disabled={isFetching}
-                    className="inline-flex items-center gap-1 rounded px-2 py-1 transition-colors hover:bg-zinc-100 disabled:opacity-50 dark:hover:bg-zinc-800"
+                    className="inline-flex items-center gap-1 rounded px-2 py-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50"
                   >
                     <RefreshCw
                       className={`h-3.5 w-3.5 ${isFetching ? "animate-spin" : ""}`}

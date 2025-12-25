@@ -15,15 +15,15 @@ export function LandingFooter() {
   const [modalType, setModalType] = useState<"terms" | "privacy" | null>(null);
 
   return (
-    <footer className="overflow-hidden border-t border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950">
+    <footer className="overflow-hidden border-t border-border bg-background">
       {/* Final CTA 섹션 */}
       <div className="mx-auto max-w-4xl px-4 py-12 text-center sm:py-20">
         {/* 감성 문구 */}
-        <p className="text-base text-zinc-500 dark:text-zinc-400 sm:text-lg">
+        <p className="text-base text-muted-foreground sm:text-lg">
           판단은 당신의 몫입니다.
         </p>
-        <h2 className="mt-2 text-xl font-bold text-zinc-900 dark:text-white sm:text-3xl">
-          LIV <span className="text-zinc-400 dark:text-zinc-500">(LioView)</span>는 생각을 정리해줄 뿐입니다.
+        <h2 className="mt-2 text-xl font-bold text-foreground sm:text-3xl">
+          LIV <span className="text-muted-foreground">(LioView)</span>는 생각을 정리해줄 뿐입니다.
         </h2>
 
         <div className="mt-6 sm:mt-8">
@@ -37,13 +37,13 @@ export function LandingFooter() {
           </Button>
         </div>
 
-        <p className="mt-3 text-xs text-zinc-500 dark:text-zinc-500 sm:mt-4 sm:text-sm">
+        <p className="mt-3 text-xs text-muted-foreground sm:mt-4 sm:text-sm">
           가입 없이 무료로 시작할 수 있어요
         </p>
       </div>
 
       {/* 메인 푸터 */}
-      <div className="border-t border-zinc-100 dark:border-zinc-800">
+      <div className="border-t border-border">
         <div className="mx-auto max-w-6xl px-4 py-6 lg:py-12">
           {/* 모바일/태블릿: 초컴팩트 레이아웃 (1024px 미만) */}
           <div className="lg:hidden">
@@ -56,11 +56,11 @@ export function LandingFooter() {
                   </svg>
                 </div>
                 <div className="flex items-center gap-1">
-                  <span className="text-sm font-bold text-zinc-900 dark:text-white">LIV</span>
-                  <span className="text-[10px] text-zinc-400 dark:text-zinc-500">(LioView)</span>
+                  <span className="text-sm font-bold text-foreground">LIV</span>
+                  <span className="text-[10px] text-muted-foreground">(LioView)</span>
                 </div>
               </Link>
-              <span className="text-[10px] text-zinc-400 dark:text-zinc-500">
+              <span className="text-[10px] text-muted-foreground">
                 Powered by Kiwoom
               </span>
             </div>
@@ -77,7 +77,7 @@ export function LandingFooter() {
                 <Link
                   key={link.label}
                   href={link.href}
-                  className="text-xs text-zinc-500 dark:text-zinc-400"
+                  className="text-xs text-muted-foreground hover:text-foreground transition-colors"
                 >
                   {link.label}
                 </Link>
@@ -85,17 +85,17 @@ export function LandingFooter() {
             </div>
 
             {/* 법적 고지 - 인라인 */}
-            <div className="mt-3 flex items-center gap-2 text-[10px] text-zinc-400 dark:text-zinc-500">
+            <div className="mt-3 flex items-center gap-2 text-[10px] text-muted-foreground">
               <button
                 onClick={() => setModalType("terms")}
-                className="hover:text-zinc-600 dark:hover:text-zinc-300"
+                className="hover:text-foreground transition-colors"
               >
                 이용약관
               </button>
               <span>·</span>
               <button
                 onClick={() => setModalType("privacy")}
-                className="hover:text-zinc-600 dark:hover:text-zinc-300"
+                className="hover:text-foreground transition-colors"
               >
                 개인정보처리방침
               </button>
@@ -113,11 +113,11 @@ export function LandingFooter() {
                   </svg>
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <span className="text-lg font-bold text-zinc-900 dark:text-white">LIV</span>
-                  <span className="text-xs text-zinc-500 dark:text-zinc-400">(LioView)</span>
+                  <span className="text-lg font-bold text-foreground">LIV</span>
+                  <span className="text-xs text-muted-foreground">(LioView)</span>
                 </div>
               </Link>
-              <p className="mt-4 text-sm leading-relaxed text-zinc-500 dark:text-zinc-400">
+              <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
                 LIV (LioView)는 키움증권 Open API 기반의 AI 주식 정보 서비스입니다.
                 실시간 시세와 수급 데이터를 쉬운 문장으로 정리해드립니다.
               </p>
@@ -125,7 +125,7 @@ export function LandingFooter() {
 
             {/* 서비스 */}
             <div>
-              <h3 className="text-sm font-semibold text-zinc-900 dark:text-white">서비스</h3>
+              <h3 className="text-sm font-semibold text-foreground">서비스</h3>
               <ul className="mt-4 space-y-3">
                 {[
                   { label: "LIV (LioView) MY 종목", href: "/stocks" },
@@ -134,7 +134,7 @@ export function LandingFooter() {
                   { label: "테마별 종목 보기", href: "/stocks" },
                 ].map((link) => (
                   <li key={link.label}>
-                    <Link href={link.href} className="text-sm text-zinc-500 transition-colors hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white">
+                    <Link href={link.href} className="text-sm text-muted-foreground transition-colors hover:text-foreground">
                       {link.label}
                     </Link>
                   </li>
@@ -144,7 +144,7 @@ export function LandingFooter() {
 
             {/* 리소스 */}
             <div>
-              <h3 className="text-sm font-semibold text-zinc-900 dark:text-white">리소스</h3>
+              <h3 className="text-sm font-semibold text-foreground">리소스</h3>
               <ul className="mt-4 space-y-3">
                 {[
                   { label: "투자 가이드", href: "/stock-guide" },
@@ -152,7 +152,7 @@ export function LandingFooter() {
                   { label: "자주 묻는 질문", href: "#faq" },
                 ].map((link) => (
                   <li key={link.label}>
-                    <Link href={link.href} className="text-sm text-zinc-500 transition-colors hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white">
+                    <Link href={link.href} className="text-sm text-muted-foreground transition-colors hover:text-foreground">
                       {link.label}
                     </Link>
                   </li>
@@ -162,22 +162,22 @@ export function LandingFooter() {
 
             {/* 문의 */}
             <div>
-              <h3 className="text-sm font-semibold text-zinc-900 dark:text-white">문의</h3>
+              <h3 className="text-sm font-semibold text-foreground">문의</h3>
               <ul className="mt-4 space-y-3">
                 <li>
-                  <span className="text-sm text-zinc-400 dark:text-zinc-500">
+                  <span className="text-sm text-muted-foreground">
                     contact@liv.ai
                   </span>
-                  <span className="ml-2 text-xs text-zinc-400 dark:text-zinc-600">(준비 중)</span>
+                  <span className="ml-2 text-xs text-muted-foreground">(준비 중)</span>
                 </li>
               </ul>
               <div className="mt-6">
-                <h3 className="text-sm font-semibold text-zinc-900 dark:text-white">법적 고지</h3>
+                <h3 className="text-sm font-semibold text-foreground">법적 고지</h3>
                 <ul className="mt-3 space-y-2">
                   <li>
                     <button
                       onClick={() => setModalType("terms")}
-                      className="text-xs text-zinc-400 transition-colors hover:text-zinc-600 dark:text-zinc-500 dark:hover:text-zinc-300"
+                      className="text-xs text-muted-foreground transition-colors hover:text-foreground"
                     >
                       이용약관
                     </button>
@@ -185,7 +185,7 @@ export function LandingFooter() {
                   <li>
                     <button
                       onClick={() => setModalType("privacy")}
-                      className="text-xs text-zinc-400 transition-colors hover:text-zinc-600 dark:text-zinc-500 dark:hover:text-zinc-300"
+                      className="text-xs text-muted-foreground transition-colors hover:text-foreground"
                     >
                       개인정보처리방침
                     </button>
@@ -198,13 +198,13 @@ export function LandingFooter() {
       </div>
 
       {/* 하단 바 - 면책 문구 */}
-      <div className="border-t border-zinc-100 bg-zinc-50/50 dark:border-zinc-800 dark:bg-zinc-900/50">
+      <div className="border-t border-border bg-secondary">
         <div className="mx-auto max-w-6xl px-4 py-3 lg:py-6">
           <div className="flex flex-col items-center justify-between gap-1.5 lg:flex-row lg:gap-4">
-            <p className="text-center text-[10px] leading-relaxed text-zinc-500 dark:text-zinc-500 lg:text-left lg:text-xs">
+            <p className="text-center text-[10px] leading-relaxed text-muted-foreground lg:text-left lg:text-xs">
               본 서비스는 투자 권유가 아닌 정보 제공 목적입니다. 투자 판단과 책임은 사용자 본인에게 있습니다.
             </p>
-            <p className="text-[10px] text-zinc-400 dark:text-zinc-600 lg:text-xs">
+            <p className="text-[10px] text-muted-foreground lg:text-xs">
               © 2025 LIV (LioView). All rights reserved.
             </p>
           </div>

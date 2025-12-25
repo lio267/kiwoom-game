@@ -18,15 +18,15 @@ const categoryConfig: Record<
 > = {
   news: {
     label: "뉴스",
-    className: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800",
+    className: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-200 border-emerald-200 dark:border-emerald-700",
   },
   disclosure: {
     label: "공시",
-    className: "bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-200 dark:border-sky-800",
+    className: "bg-sky-100 text-sky-700 dark:bg-sky-900/50 dark:text-sky-200 border-sky-200 dark:border-sky-700",
   },
   report: {
     label: "리포트",
-    className: "bg-slate-500/15 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700",
+    className: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200 border-slate-200 dark:border-slate-600",
   },
 };
 
@@ -54,11 +54,11 @@ export function NewsCard({
           >
             {config.label}
           </Badge>
-          <span className="text-xs text-zinc-500 dark:text-zinc-400">
+          <span className="text-xs text-zinc-600 dark:text-zinc-300">
             {item.source}
           </span>
         </div>
-        <span className="shrink-0 text-xs text-zinc-400 dark:text-zinc-500">
+        <span className="shrink-0 text-xs text-zinc-500 dark:text-zinc-400">
           {relativeTime}
         </span>
       </div>
@@ -108,11 +108,11 @@ export function NewsCard({
       }}
       className={cn(
         "flex flex-col gap-2 rounded-xl border p-4 transition-all",
-        "bg-white/70 dark:bg-zinc-900/50",
+        "bg-white dark:bg-[#161B22]",
         onClick && "cursor-pointer hover:-translate-y-0.5 hover:shadow-md",
         isSelected
           ? "border-indigo-500 ring-2 ring-indigo-500/20 dark:border-indigo-400"
-          : "border-zinc-200/70 hover:border-zinc-300 dark:border-zinc-800 dark:hover:border-zinc-700"
+          : "border-zinc-200 hover:border-zinc-300 dark:border-zinc-700 dark:hover:border-zinc-600"
       )}
     >
       {cardContent}

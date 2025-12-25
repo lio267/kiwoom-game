@@ -8,11 +8,13 @@ const Card = React.forwardRef<HTMLDivElement, CardProps>(
     <div
       ref={ref}
       className={cn(
+        // 라이트 모드
         "rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-sm",
         "transition-all duration-200",
         "hover:shadow-md hover:border-slate-300",
-        "dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-50",
-        "dark:hover:border-zinc-700",
+        // 다크 모드 - 명확한 카드 배경과 테두리
+        "dark:border-border dark:bg-card dark:text-card-foreground",
+        "dark:hover:border-primary/30",
         className
       )}
       {...props}
@@ -50,7 +52,8 @@ const CardTitle = React.forwardRef<
     ref={ref}
     className={cn(
       "text-xl font-semibold leading-tight tracking-tight text-slate-800",
-      "dark:text-zinc-100",
+      // 다크 모드 - 밝고 선명한 제목
+      "dark:text-foreground",
       className
     )}
     {...props}
@@ -66,7 +69,8 @@ const CardDescription = React.forwardRef<
     ref={ref}
     className={cn(
       "mt-1.5 text-base leading-relaxed text-slate-600",
-      "dark:text-zinc-400",
+      // 다크 모드 - 읽기 편한 보조 텍스트
+      "dark:text-muted-foreground",
       className
     )}
     {...props}

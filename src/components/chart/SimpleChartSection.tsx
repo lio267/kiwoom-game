@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { SimpleSparkline, SparklineSkeleton, type SparklinePoint } from "./SimpleSparkline";
 import { cn } from "@/lib/utils";
+import { useChartSettings } from "@/store/chartSettingsStore";
+import { Info } from "lucide-react";
 
 interface SimpleChartSectionProps {
   code: string;
@@ -35,6 +37,11 @@ export function SimpleChartSection({
   const [data, setData] = useState<SparklinePoint[]>([]);
   const [status, setStatus] = useState<FetchStatus>("idle");
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
+
+  // 차트 설정 스토어에서 스타일 읽기
+  const chartStyle = useChartSettings((state) => state.chartStyle);
+  const hasHydrated = useChartSettings((state) => state._hasHydrated);
+  const isCandleMode = chartStyle === "candle";
 
   // 데이터 fetch
   useEffect(() => {
@@ -126,14 +133,14 @@ export function SimpleChartSection({
   return (
     <section
       className={cn(
-        "rounded-2xl border border-zinc-200/80 bg-white/80 p-6 shadow-sm backdrop-blur-sm dark:border-zinc-800 dark:bg-zinc-900/80",
+        "rounded-2xl border border-border bg-card p-6 shadow-sm dark:bg-[#0d1117]",
         className
       )}
     >
       {/* 헤더 */}
       <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
-          <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">
+          <h2 className="text-lg font-semibold text-foreground">
             추세 차트
           </h2>
           {trendInfo && status === "success" && (
@@ -153,34 +160,44 @@ export function SimpleChartSection({
             </span>
           )}
         </div>
-        <div className="flex items-center gap-2 text-xs text-zinc-400">
-          <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <span className="rounded-full bg-secondary px-2 py-0.5 text-muted-foreground">
             최근 1개월
           </span>
           {updateTimeLabel && (
-            <span>업데이트: 오후 {updateTimeLabel}</span>
+            <span className="text-muted-foreground">업데이트: 오후 {updateTimeLabel}</span>
           )}
         </div>
       </div>
+
+      {/* 캔들 차트 미지원 안내 */}
+      {hasHydrated && isCandleMode && (
+        <div className="mb-4 flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm">
+          <Info className="h-4 w-4 shrink-0 text-amber-500" />
+          <p className="text-foreground">
+            <span className="font-medium">캔들 차트</span>는 현재 준비 중입니다. 라인 차트로 대체 표시됩니다.
+          </p>
+        </div>
+      )}
 
       {/* 차트 영역 */}
       <div className="relative">
         {status === "loading" && <SparklineSkeleton height={200} />}
 
         {status === "error" && (
-          <div className="flex h-[200px] flex-col items-center justify-center gap-2 rounded-lg bg-zinc-50 dark:bg-zinc-800/50">
-            <p className="text-sm text-zinc-500 dark:text-zinc-400">
+          <div className="flex h-[200px] flex-col items-center justify-center gap-2 rounded-lg bg-secondary dark:bg-[#161b22]">
+            <p className="text-sm text-muted-foreground">
               차트를 불러올 수 없습니다
             </p>
-            <p className="text-xs text-zinc-400 dark:text-zinc-500">
+            <p className="text-xs text-muted-foreground">
               간략 보기만 제공됩니다
             </p>
           </div>
         )}
 
         {status === "success" && data.length === 0 && (
-          <div className="flex h-[200px] flex-col items-center justify-center gap-2 rounded-lg bg-zinc-50 dark:bg-zinc-800/50">
-            <p className="text-sm text-zinc-500 dark:text-zinc-400">
+          <div className="flex h-[200px] flex-col items-center justify-center gap-2 rounded-lg bg-secondary dark:bg-[#161b22]">
+            <p className="text-sm text-muted-foreground">
               표시할 데이터가 없습니다
             </p>
           </div>
@@ -192,13 +209,13 @@ export function SimpleChartSection({
 
         {status === "idle" && !enabled && (
           <div className="flex h-[200px] items-center justify-center">
-            <p className="text-sm text-zinc-400">준비 중...</p>
+            <p className="text-sm text-muted-foreground">준비 중...</p>
           </div>
         )}
       </div>
 
       {/* 안내 문구 */}
-      <p className="mt-3 text-center text-xs text-zinc-400 dark:text-zinc-500">
+      <p className="mt-3 text-center text-xs text-muted-foreground">
         간략 추세 차트입니다. 상세 분석은 AI 코멘터리를 참고하세요.
       </p>
     </section>

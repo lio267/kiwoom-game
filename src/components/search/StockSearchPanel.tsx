@@ -10,6 +10,9 @@
  * 2. 레이스 컨디션 방지: requestId + AbortController로 최신 요청만 결과 반영
  * 3. 한글 IME 조합 처리: isComposing 상태로 조합 중 Enter 무시
  * 4. 렌더링 우선순위: useDeferredValue로 입력은 즉시, 리스트는 지연 갱신
+ * 5. ⌘K / Ctrl+K 글로벌 단축키 지원
+ * 6. 키보드 네비게이션 (ArrowUp, ArrowDown)
+ * 7. ARIA 접근성 속성 적용
  */
 
 import {
@@ -50,9 +53,24 @@ export function StockSearchPanel() {
   const [isLoading, setIsLoading] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [isComposing, setIsComposing] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(0);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  // 글로벌 단축키: ⌘K / Ctrl+K로 검색창 포커스
+  useEffect(() => {
+    const handleGlobalKeyDown = (event: globalThis.KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key === "k") {
+        event.preventDefault();
+        inputRef.current?.focus();
+        inputRef.current?.select();
+      }
+    };
+
+    document.addEventListener("keydown", handleGlobalKeyDown);
+    return () => document.removeEventListener("keydown", handleGlobalKeyDown);
+  }, []);
 
   // 레이스 컨디션 방지: 최신 요청 ID 추적
   const requestIdRef = useRef(0);
@@ -233,18 +251,39 @@ export function StockSearchPanel() {
   );
 
   /**
-   * Enter 키 처리 - 스냅샷 기반 즉시 선택
+   * 키보드 네비게이션 및 Enter 처리
    *
-   * 핵심: state(keyword) 대신 e.currentTarget.value를 직접 읽어
-   * React 상태 업데이트 지연으로 인한 오선택 방지
+   * - ArrowUp/ArrowDown: 결과 목록 탐색
+   * - Enter: 선택된 항목 또는 첫 번째 결과 선택
+   * - Escape: 드롭다운 닫기
    */
   const handleKeyDown = useCallback(
     async (event: KeyboardEvent<HTMLInputElement>) => {
+      // 드롭다운이 열려 있을 때 키보드 네비게이션
+      if (dropdownOpen && list.length > 0) {
+        if (event.key === "ArrowDown") {
+          event.preventDefault();
+          setActiveIndex((prev) => (prev + 1) % list.length);
+          return;
+        }
+        if (event.key === "ArrowUp") {
+          event.preventDefault();
+          setActiveIndex((prev) => (prev - 1 + list.length) % list.length);
+          return;
+        }
+      }
+
       if (event.key === "Enter") {
         event.preventDefault();
 
         // 한글 조합 중이면 무시 (조합 완료 후 다시 Enter 필요)
         if (isComposing) {
+          return;
+        }
+
+        // 드롭다운이 열려 있고 활성 항목이 있으면 해당 항목 선택
+        if (dropdownOpen && list.length > 0 && activeIndex < list.length) {
+          handleSelect(list[activeIndex]);
           return;
         }
 
@@ -298,8 +337,13 @@ export function StockSearchPanel() {
         setDropdownOpen(false);
       }
     },
-    [isComposing, fetchSearchResults, handleSelect]
+    [isComposing, dropdownOpen, list, activeIndex, fetchSearchResults, handleSelect]
   );
+
+  // 결과가 바뀌면 activeIndex 초기화
+  useEffect(() => {
+    setActiveIndex(0);
+  }, [results]);
 
   const helperText =
     trimmedKeyword.length === 0
@@ -311,11 +355,23 @@ export function StockSearchPanel() {
   const showDropdown =
     dropdownOpen && trimmedKeyword.length >= MIN_KEYWORD_LENGTH;
 
+  const listboxId = "stocks-search-listbox";
+  const getOptionId = (code: string) => `stocks-option-${code}`;
+
+  // OS 감지 (Mac vs Windows/Linux)
+  const isMac = typeof navigator !== "undefined" && /Mac|iPod|iPhone|iPad/.test(navigator.userAgent);
+  const shortcutKey = isMac ? "⌘K" : "Ctrl+K";
+
   return (
     <Card ref={containerRef} className="relative overflow-visible">
       <CardHeader className="space-y-5">
         <div className="space-y-2">
-          <CardTitle>종목 검색</CardTitle>
+          <div className="flex items-center justify-between">
+            <CardTitle>종목 검색</CardTitle>
+            <kbd className="hidden items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs text-slate-500 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-400 sm:inline-flex">
+              {shortcutKey}
+            </kbd>
+          </div>
           <CardDescription>
             종목명 또는 코드를 입력하면 실시간으로 최적화된 순서의 결과를 확인할
             수 있습니다.
@@ -346,35 +402,61 @@ export function StockSearchPanel() {
             onKeyDown={handleKeyDown}
             onCompositionStart={handleCompositionStart}
             onCompositionEnd={handleCompositionEnd}
+            // Accessibility: Combobox pattern
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded={showDropdown}
+            aria-controls={listboxId}
+            aria-activedescendant={
+              showDropdown && list.length > 0
+                ? getOptionId(list[activeIndex]?.code ?? "")
+                : undefined
+            }
+            aria-haspopup="listbox"
           />
           {showDropdown && (
-            <div className="absolute left-0 right-0 top-full z-20 mt-3 rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-zinc-800 dark:bg-zinc-900">
+            <div
+              id={listboxId}
+              role="listbox"
+              aria-label="종목 검색 결과"
+              className="absolute left-0 right-0 top-full z-20 mt-3 rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-zinc-800 dark:bg-zinc-900"
+            >
               <div className="max-h-[420px] overflow-y-auto p-4">
                 {isLoading && (
-                  <div className="space-y-3 p-2">
+                  <div className="space-y-3 p-2" role="status" aria-live="polite">
                     {Array.from({ length: 4 }).map((_, index) => (
                       <Skeleton key={index} className="h-16 w-full rounded-xl" />
                     ))}
+                    <span className="sr-only">검색 중입니다...</span>
                   </div>
                 )}
                 {!isLoading && list.length === 0 && (
-                  <p className="px-2 py-8 text-center text-base text-slate-500">
+                  <p className="px-2 py-8 text-center text-base text-slate-500" role="status" aria-live="polite">
                     검색 결과가 없습니다.
                   </p>
                 )}
                 {!isLoading && list.length > 0 && (
                   <ul className="space-y-2.5">
-                    {list.map((item) => {
-                      const active = selectedStock?.code === item.code;
+                    {list.map((item, index) => {
+                      const isSelected = selectedStock?.code === item.code;
+                      const isHighlighted = index === activeIndex;
                       return (
-                        <li key={item.code}>
+                        <li
+                          key={item.code}
+                          id={getOptionId(item.code)}
+                          role="option"
+                          aria-selected={isHighlighted}
+                        >
                           <button
                             type="button"
+                            tabIndex={-1}
                             onClick={() => handleSelect(item)}
                             className={`w-full rounded-xl border px-5 py-4 text-left transition-all duration-200 ${
-                              active
+                              isSelected
                                 ? "border-[#3182F6] bg-[#3182F6] text-white shadow-lg shadow-blue-200 dark:shadow-blue-900/30"
-                                : "border-slate-200 bg-white hover:border-slate-400 hover:shadow-md dark:border-zinc-700 dark:bg-zinc-800 dark:hover:border-zinc-600"
+                                : isHighlighted
+                                  ? "border-slate-400 bg-slate-50 shadow-md dark:border-zinc-600 dark:bg-zinc-700"
+                                  : "border-slate-200 bg-white hover:border-slate-400 hover:shadow-md dark:border-zinc-700 dark:bg-zinc-800 dark:hover:border-zinc-600"
                             }`}
                           >
                             <div className="flex flex-col gap-2">
@@ -382,18 +464,18 @@ export function StockSearchPanel() {
                                 <span className="text-base font-semibold">
                                   {item.name}
                                 </span>
-                                <span className={`font-mono text-sm ${active ? "text-blue-100" : "text-slate-500"}`}>
+                                <span className={`font-mono text-sm ${isSelected ? "text-blue-100" : "text-slate-500"}`}>
                                   {item.code}
                                 </span>
                               </div>
                               <div className="flex flex-wrap items-center gap-2.5">
-                                <Badge variant={active ? "default" : "outline"} className={active ? "bg-blue-500 border-blue-400" : ""}>
+                                <Badge variant={isSelected ? "default" : "outline"} className={isSelected ? "bg-blue-500 border-blue-400" : ""}>
                                   {item.marketName || "시장 미정"}
                                 </Badge>
-                                <span className={`text-sm ${active ? "text-blue-100" : "text-slate-500"}`}>
+                                <span className={`text-sm ${isSelected ? "text-blue-100" : "text-slate-500"}`}>
                                   상장일 {formatDateLabel(item.regDay)}
                                 </span>
-                                <span className={`text-sm ${active ? "text-blue-100" : "text-slate-500"}`}>
+                                <span className={`text-sm ${isSelected ? "text-blue-100" : "text-slate-500"}`}>
                                   상장주식수 {formatNumber(item.listCount)}
                                 </span>
                               </div>
@@ -405,6 +487,20 @@ export function StockSearchPanel() {
                   </ul>
                 )}
               </div>
+              {/* 키보드 네비게이션 힌트 */}
+              {!isLoading && list.length > 0 && (
+                <div className="border-t border-slate-200 px-4 py-2 text-xs text-slate-400 dark:border-zinc-700 dark:text-zinc-500">
+                  <span className="inline-flex items-center gap-2">
+                    <kbd className="rounded border border-slate-300 px-1 dark:border-zinc-600">↑</kbd>
+                    <kbd className="rounded border border-slate-300 px-1 dark:border-zinc-600">↓</kbd>
+                    <span>탐색</span>
+                    <kbd className="rounded border border-slate-300 px-1 dark:border-zinc-600">Enter</kbd>
+                    <span>선택</span>
+                    <kbd className="rounded border border-slate-300 px-1 dark:border-zinc-600">Esc</kbd>
+                    <span>닫기</span>
+                  </span>
+                </div>
+              )}
             </div>
           )}
         </div>

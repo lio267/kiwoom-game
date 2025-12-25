@@ -77,7 +77,7 @@ const StockGroupCard = memo(function StockGroupCard({
           <h4 className="text-sm font-bold text-zinc-900 dark:text-zinc-100">
             {group.name}
           </h4>
-          <span className="text-xs text-zinc-400 dark:text-zinc-500">
+          <span className="text-xs text-zinc-400 dark:text-zinc-400">
             {group.code}
           </span>
         </div>
@@ -167,7 +167,7 @@ export const GroupedInsightsPanel = memo(function GroupedInsightsPanel({
             <p className="text-sm font-medium text-zinc-600 dark:text-zinc-400">
               현재 선택된 종목과 기간에서 뚜렷한 패턴을 찾기 어렵습니다.
             </p>
-            <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-500">
+            <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
               기간이나 종목 구성을 바꿔보면 새로운 인사이트가 나올 수 있어요.
             </p>
           </div>
@@ -190,7 +190,7 @@ export const GroupedInsightsPanel = memo(function GroupedInsightsPanel({
             {periodLabel} 기준
           </span>
         </div>
-        <span className="text-xs text-zinc-400 dark:text-zinc-500">
+        <span className="text-xs text-zinc-400 dark:text-zinc-400">
           {stockGroups.length}개 종목 · {insights.length}개 인사이트
         </span>
       </div>
@@ -204,7 +204,7 @@ export const GroupedInsightsPanel = memo(function GroupedInsightsPanel({
 
       {/* 면책 조항 */}
       <div className="mt-4 border-t border-zinc-200/60 pt-3 dark:border-zinc-800">
-        <p className="text-[10px] leading-relaxed text-zinc-400 dark:text-zinc-500">
+        <p className="text-[10px] leading-relaxed text-zinc-400 dark:text-zinc-400">
           * 위 인사이트는 과거 수익률 데이터를 기반으로 자동 생성된 참고 정보입니다.
           투자 권유나 매매 추천이 아니며, 실제 투자 결정은 본인의 판단과 책임 하에 이루어져야 합니다.
         </p>

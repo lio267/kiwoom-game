@@ -73,15 +73,12 @@ export function SectionCard({
   return (
     <section
       className={cn(
-        "group relative border bg-white transition-all duration-200",
-        "dark:border-zinc-800 dark:bg-zinc-900",
+        "group relative border border-border bg-card transition-all duration-200",
         paddingMap[padding],
         radiusMap[radius],
         shadowMap[shadow],
-        hover && "hover:-translate-y-1 hover:shadow-xl hover:border-slate-300 dark:hover:border-zinc-700",
-        featured
-          ? "border-amber-200 bg-gradient-to-br from-amber-50/80 to-white ring-1 ring-amber-100 dark:from-amber-950/20 dark:to-zinc-900 dark:border-amber-800/50 dark:ring-amber-900/30"
-          : "border-slate-200",
+        hover && "hover:-translate-y-1 hover:shadow-xl hover:border-primary/30",
+        featured && "border-amber-500/30 bg-gradient-to-br from-amber-500/5 to-transparent ring-1 ring-amber-500/20",
         className
       )}
     >
@@ -106,14 +103,14 @@ export function SectionCard({
             <div className="space-y-1.5">
               {title && (
                 <h2 className={cn(
-                  "font-semibold tracking-tight text-slate-800 dark:text-white",
+                  "font-semibold tracking-tight text-foreground",
                   featured ? "text-xl md:text-2xl" : "text-lg sm:text-xl"
                 )}>
                   {title}
                 </h2>
               )}
               {description && (
-                <p className="max-w-prose text-base leading-relaxed text-slate-600 dark:text-zinc-400">
+                <p className="max-w-prose text-base leading-relaxed text-muted-foreground">
                   {description}
                 </p>
               )}

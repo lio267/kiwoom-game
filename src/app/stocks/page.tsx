@@ -10,17 +10,14 @@ import { PageHeader } from "@/components/common/PageHeader";
 import { Button } from "@/components/ui/button";
 import { useSelectedStockStore } from "@/hooks/useSelectedStockStore";
 
-// 기존 StockChartPanel 제거 - 8050 에러를 유발하는 /api/chart/[symbol] 호출
-// 대신 SimpleChartSection 사용 - /api/compare/[code] 기반 안정적인 API
-
 export default function StocksPage() {
   const selectedStock = useSelectedStockStore((state) => state.selectedStock);
 
   return (
     <div className="relative min-h-screen">
-      {/* 배경 패턴 */}
-      <div className="absolute inset-0 -z-10 bg-[linear-gradient(to_right,#8080800a_1px,transparent_1px),linear-gradient(to_bottom,#8080800a_1px,transparent_1px)] bg-[size:24px_24px]" />
-      <div className="absolute inset-0 -z-10 bg-gradient-to-b from-white via-transparent to-white dark:from-zinc-950 dark:to-zinc-950" />
+      {/* 배경 패턴 - CSS 변수 사용 */}
+      <div className="page-pattern" />
+      <div className="page-gradient-overlay" />
 
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 py-8 sm:py-10 lg:py-14">
         <PageHeader
@@ -52,22 +49,20 @@ export default function StocksPage() {
         <StockSearchPanel />
         <div className="grid gap-8 lg:grid-cols-[0.9fr,1.1fr]">
           <StockDetailsPanel />
-          {/* 간략 차트 섹션 - 8050 에러 방지를 위해 /api/compare 사용 */}
           {selectedStock?.code ? (
             <SimpleChartSection code={selectedStock.code} enabled />
           ) : (
-            <div className="rounded-2xl border border-zinc-200/80 bg-white/80 p-6 shadow-sm backdrop-blur-sm dark:border-zinc-800 dark:bg-zinc-900/80">
-              <h2 className="mb-4 text-lg font-semibold text-zinc-900 dark:text-zinc-50">
+            <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
+              <h2 className="mb-4 text-lg font-semibold text-foreground">
                 추세 차트
               </h2>
-              <div className="flex h-[200px] items-center justify-center text-sm text-zinc-500">
+              <div className="flex h-[200px] items-center justify-center text-sm text-muted-foreground">
                 종목을 선택하면 차트가 표시됩니다
               </div>
             </div>
           )}
         </div>
         <StockInsightsSection />
-        {/* AI 인사이트 피드 섹션 */}
         <StockPageInsightsSection
           selectedStock={selectedStock ? { code: selectedStock.code, name: selectedStock.name } : null}
         />

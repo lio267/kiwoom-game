@@ -73,7 +73,7 @@ function StockRow({ code }: { code: string }) {
   const colorClass = change > 0 ? "text-red-500" : change < 0 ? "text-blue-500" : "";
 
   return (
-    <TableRow className="hover:bg-zinc-50 dark:hover:bg-zinc-800/50">
+    <TableRow className="hover:bg-zinc-50 dark:hover:bg-[#1C2128]">
       <TableCell className="font-medium">
         <Link href={buildAiInsightsUrl({ code, name })} className="hover:underline">
           {code}

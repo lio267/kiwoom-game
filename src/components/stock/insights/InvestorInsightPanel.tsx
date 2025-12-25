@@ -129,33 +129,33 @@ function generateInsights(
 }
 
 /**
- * 시그널에 따른 배경 색상
+ * 시그널에 따른 배경 색상 (다크모드 대비 강화)
  */
 function getSignalStyle(signal: "positive" | "negative" | "neutral" | "caution") {
   switch (signal) {
     case "positive":
       return {
-        bg: "bg-emerald-50 dark:bg-emerald-950/30",
-        border: "border-emerald-200 dark:border-emerald-800",
+        bg: "bg-emerald-500/10 dark:bg-emerald-500/15",
+        border: "border-emerald-500/30 dark:border-emerald-500/40",
         icon: "text-emerald-600 dark:text-emerald-400",
       };
     case "negative":
       return {
-        bg: "bg-rose-50 dark:bg-rose-950/30",
-        border: "border-rose-200 dark:border-rose-800",
+        bg: "bg-rose-500/10 dark:bg-rose-500/15",
+        border: "border-rose-500/30 dark:border-rose-500/40",
         icon: "text-rose-600 dark:text-rose-400",
       };
     case "caution":
       return {
-        bg: "bg-amber-50 dark:bg-amber-950/30",
-        border: "border-amber-200 dark:border-amber-800",
+        bg: "bg-amber-500/10 dark:bg-amber-500/15",
+        border: "border-amber-500/30 dark:border-amber-500/40",
         icon: "text-amber-600 dark:text-amber-400",
       };
     default:
       return {
-        bg: "bg-slate-50 dark:bg-slate-900/50",
-        border: "border-slate-200 dark:border-slate-700",
-        icon: "text-slate-600 dark:text-slate-400",
+        bg: "bg-muted",
+        border: "border-border",
+        icon: "text-muted-foreground",
       };
   }
 }
@@ -183,24 +183,24 @@ export function InvestorInsightPanel({
     >
       {/* 헤더 */}
       <div className="mb-3 flex items-center gap-2">
-        <div className={`rounded-lg bg-white/80 p-1.5 dark:bg-zinc-800/80 ${style.icon}`}>
+        <div className={`rounded-lg bg-card p-1.5 ${style.icon}`}>
           <Lightbulb className="h-4 w-4" />
         </div>
-        <h4 className="text-sm font-semibold text-zinc-800 dark:text-zinc-100">
+        <h4 className="text-sm font-semibold text-foreground">
           수급 인사이트
         </h4>
         <SignalIcon className={`ml-auto h-4 w-4 ${style.icon}`} />
       </div>
 
       {/* 요약 문장 */}
-      <p className="mb-3 text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">
+      <p className="mb-3 text-sm leading-relaxed text-foreground">
         {insights.summary}
       </p>
 
       {/* 해석 가이드 */}
-      <div className="rounded-lg bg-white/60 p-3 dark:bg-zinc-800/40">
-        <p className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
-          <span className="font-medium text-zinc-700 dark:text-zinc-300">
+      <div className="rounded-lg bg-card/80 p-3">
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          <span className="font-medium text-foreground">
             해석 가이드:
           </span>{" "}
           {insights.interpretation}
@@ -210,34 +210,34 @@ export function InvestorInsightPanel({
       {/* 5일 수급 요약 (숫자) */}
       <div className="mt-3 flex flex-wrap gap-2 text-xs">
         <span
-          className={`whitespace-nowrap rounded-full px-2 py-0.5 ${
+          className={`whitespace-nowrap rounded-full px-2.5 py-1 font-medium ${
             cumulative5Days.individual > 0
-              ? "bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300"
+              ? "bg-rose-500/15 text-rose-600 dark:text-rose-400"
               : cumulative5Days.individual < 0
-                ? "bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300"
-                : "bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400"
+                ? "bg-sky-500/15 text-sky-600 dark:text-sky-400"
+                : "bg-muted text-muted-foreground"
           }`}
         >
           {`개인 ${cumulative5Days.individual > 0 ? "+" : ""}${formatCompactNumber(cumulative5Days.individual, 0)}`}
         </span>
         <span
-          className={`whitespace-nowrap rounded-full px-2 py-0.5 ${
+          className={`whitespace-nowrap rounded-full px-2.5 py-1 font-medium ${
             cumulative5Days.foreign > 0
-              ? "bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300"
+              ? "bg-rose-500/15 text-rose-600 dark:text-rose-400"
               : cumulative5Days.foreign < 0
-                ? "bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300"
-                : "bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400"
+                ? "bg-sky-500/15 text-sky-600 dark:text-sky-400"
+                : "bg-muted text-muted-foreground"
           }`}
         >
           {`외국인 ${cumulative5Days.foreign > 0 ? "+" : ""}${formatCompactNumber(cumulative5Days.foreign, 0)}`}
         </span>
         <span
-          className={`whitespace-nowrap rounded-full px-2 py-0.5 ${
+          className={`whitespace-nowrap rounded-full px-2.5 py-1 font-medium ${
             cumulative5Days.institution > 0
-              ? "bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300"
+              ? "bg-rose-500/15 text-rose-600 dark:text-rose-400"
               : cumulative5Days.institution < 0
-                ? "bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300"
-                : "bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400"
+                ? "bg-sky-500/15 text-sky-600 dark:text-sky-400"
+                : "bg-muted text-muted-foreground"
           }`}
         >
           {`기관 ${cumulative5Days.institution > 0 ? "+" : ""}${formatCompactNumber(cumulative5Days.institution, 0)}`}
@@ -245,9 +245,9 @@ export function InvestorInsightPanel({
       </div>
 
       {/* 주의 문구 */}
-      <p className="mt-4 text-[11px] leading-relaxed text-zinc-500 dark:text-zinc-500">
+      <p className="mt-4 text-[11px] leading-relaxed text-muted-foreground">
         <AlertCircle className="mr-1 inline-block h-3 w-3" />
-        수급은 <strong>타이밍 보조 지표</strong>이며, 단독으로 매수·매도 판단을
+        수급은 <strong className="text-foreground">타이밍 보조 지표</strong>이며, 단독으로 매수·매도 판단을
         내리기 어렵습니다. 가격 흐름, 거래량과 함께 참고하세요.
       </p>
     </div>

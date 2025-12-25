@@ -54,14 +54,14 @@ export function FAQSection() {
   };
 
   return (
-    <section className="bg-white dark:bg-zinc-900">
+    <section className="bg-background">
       <div className="mx-auto max-w-3xl px-4 py-20 sm:py-24">
         {/* 섹션 헤더 */}
         <div className="mb-12 text-center">
-          <span className="inline-flex items-center rounded-full bg-sky-100 px-3 py-1 text-xs font-medium text-sky-700 dark:bg-sky-900/50 dark:text-sky-300">
+          <span className="inline-flex items-center rounded-full bg-sky-100 px-3 py-1 text-xs font-medium text-sky-700 dark:bg-sky-500/20 dark:text-sky-300">
             자주 묻는 질문
           </span>
-          <h2 className="mt-4 text-2xl font-bold text-zinc-900 dark:text-white sm:text-3xl">
+          <h2 className="mt-4 text-2xl font-bold text-foreground sm:text-3xl">
             궁금한 점이 있으신가요?
           </h2>
         </div>
@@ -71,18 +71,18 @@ export function FAQSection() {
           {faqs.map((faq, index) => (
             <div
               key={index}
-              className="overflow-hidden rounded-xl border border-zinc-200/80 bg-white dark:border-zinc-800 dark:bg-zinc-900"
+              className="overflow-hidden rounded-xl border border-border bg-card"
             >
               {/* 질문 */}
               <button
                 onClick={() => toggleFAQ(index)}
-                className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/50 sm:px-6 sm:py-4"
+                className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-secondary sm:px-6 sm:py-4"
               >
-                <span className="min-w-0 text-sm font-medium text-zinc-900 dark:text-white sm:text-base">
+                <span className="min-w-0 text-sm font-medium text-foreground sm:text-base">
                   {faq.question}
                 </span>
                 <svg
-                  className={`h-5 w-5 shrink-0 text-zinc-500 transition-transform ${
+                  className={`h-5 w-5 shrink-0 text-muted-foreground transition-transform ${
                     openIndex === index ? "rotate-180" : ""
                   }`}
                   fill="none"
@@ -104,8 +104,8 @@ export function FAQSection() {
                   openIndex === index ? "max-h-96" : "max-h-0"
                 }`}
               >
-                <div className="border-t border-zinc-100 bg-zinc-50/50 px-4 py-3 dark:border-zinc-800 dark:bg-zinc-800/30 sm:px-6 sm:py-4">
-                  <p className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-400 sm:text-sm">
+                <div className="border-t border-border bg-secondary px-4 py-3 sm:px-6 sm:py-4">
+                  <p className="text-xs leading-relaxed text-muted-foreground sm:text-sm">
                     {faq.answer}
                   </p>
                 </div>
@@ -116,12 +116,12 @@ export function FAQSection() {
 
         {/* 추가 문의 */}
         <div className="mt-10 text-center">
-          <p className="text-sm text-zinc-500 dark:text-zinc-400">
+          <p className="text-sm text-muted-foreground">
             더 궁금한 점이 있으신가요?{" "}
-            <span className="font-medium text-zinc-600 dark:text-zinc-400">
+            <span className="font-medium text-foreground">
               contact@liv.ai
             </span>
-            로 문의해주세요 <span className="text-zinc-400 dark:text-zinc-500">(준비 중)</span>
+            로 문의해주세요 <span className="text-muted-foreground">(준비 중)</span>
           </p>
         </div>
       </div>

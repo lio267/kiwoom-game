@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useEffect, useState } from "react";
 import {
   Area,
   AreaChart,
@@ -13,6 +13,19 @@ import type { TooltipProps } from "recharts";
 import type { NameType, ValueType } from "recharts/types/component/DefaultTooltipContent";
 import { cn } from "@/lib/utils";
 import { chartTheme } from "@/theme/chart";
+
+// 다크모드에서 형광/네온 색상 사용
+const CHART_COLORS = {
+  light: {
+    up: { stroke: "#e11d48", fillStart: "rgba(225, 29, 72, 0.3)", fillEnd: "rgba(225, 29, 72, 0.02)" },
+    down: { stroke: "#2563eb", fillStart: "rgba(37, 99, 235, 0.3)", fillEnd: "rgba(37, 99, 235, 0.02)" },
+  },
+  dark: {
+    // 네온/형광 색상 - 더 밝고 생생함
+    up: { stroke: "#ff4d6d", fillStart: "rgba(255, 77, 109, 0.4)", fillEnd: "rgba(255, 77, 109, 0.05)" },
+    down: { stroke: "#00d4ff", fillStart: "rgba(0, 212, 255, 0.4)", fillEnd: "rgba(0, 212, 255, 0.05)" },
+  },
+};
 
 export interface SparklinePoint {
   date: string;
@@ -54,10 +67,9 @@ function CustomTooltip({
 
   return (
     <div
-      className="rounded-xl border bg-white/95 px-3 py-2 shadow-lg backdrop-blur-sm dark:bg-zinc-900/95"
-      style={{ borderColor: chartTheme.tooltipBorder }}
+      className="rounded-xl border border-border bg-card px-3 py-2 shadow-lg dark:bg-[#161b22]"
     >
-      <p className="mb-1 text-xs font-medium text-zinc-500 dark:text-zinc-400">
+      <p className="mb-1 text-xs font-medium text-muted-foreground">
         {dateFormatter.format(new Date(label as string))}
       </p>
       <div className="flex items-center gap-2 text-sm">
@@ -65,15 +77,15 @@ function CustomTooltip({
           className={cn(
             "font-semibold tabular-nums",
             isPositive
-              ? "text-rose-600 dark:text-rose-400"
-              : "text-blue-600 dark:text-blue-400"
+              ? "text-rose-500 dark:text-[#ff4d6d]"
+              : "text-blue-500 dark:text-[#00d4ff]"
           )}
         >
           {isPositive ? "+" : ""}
           {row.percent.toFixed(2)}%
         </span>
-        <span className="text-zinc-300 dark:text-zinc-600">|</span>
-        <span className="font-medium tabular-nums text-zinc-700 dark:text-zinc-300">
+        <span className="text-border">|</span>
+        <span className="font-medium tabular-nums text-foreground">
           {priceFormatter.format(row.close)}원
         </span>
       </div>
@@ -87,6 +99,23 @@ export function SimpleSparkline({
   showTooltip = true,
   className,
 }: SimpleSparklineProps) {
+  // 다크모드 감지
+  const [isDark, setIsDark] = useState(false);
+
+  useEffect(() => {
+    // 초기 테마 확인
+    const checkDark = () => {
+      setIsDark(document.documentElement.classList.contains("dark"));
+    };
+    checkDark();
+
+    // 테마 변경 감지
+    const observer = new MutationObserver(checkDark);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+
+    return () => observer.disconnect();
+  }, []);
+
   // 상승/하락 판단
   const trend = useMemo(() => {
     if (data.length < 2) return { direction: "neutral" as const, change: 0 };
@@ -97,17 +126,19 @@ export function SimpleSparkline({
     };
   }, [data]);
 
-  // 그라디언트 색상
+  // 그라디언트 색상 - 다크모드에서 네온 색상 사용
   const gradientId = useMemo(() => `sparkline-gradient-${Math.random().toString(36).slice(2, 8)}`, []);
-  const strokeColor = trend.direction === "up" ? "#e11d48" : "#2563eb";
-  const fillColorStart = trend.direction === "up" ? "rgba(225, 29, 72, 0.3)" : "rgba(37, 99, 235, 0.3)";
-  const fillColorEnd = trend.direction === "up" ? "rgba(225, 29, 72, 0.02)" : "rgba(37, 99, 235, 0.02)";
+  const colors = isDark ? CHART_COLORS.dark : CHART_COLORS.light;
+  const colorSet = trend.direction === "up" ? colors.up : colors.down;
+  const strokeColor = colorSet.stroke;
+  const fillColorStart = colorSet.fillStart;
+  const fillColorEnd = colorSet.fillEnd;
 
   if (data.length === 0) {
     return (
       <div
         className={cn(
-          "flex items-center justify-center text-sm text-zinc-400",
+          "flex items-center justify-center text-sm text-muted-foreground",
           className
         )}
         style={{ height }}
@@ -166,7 +197,7 @@ export function SimpleSparkline({
 export function SparklineSkeleton({ height = 200 }: { height?: number }) {
   return (
     <div
-      className="animate-pulse rounded-lg bg-zinc-100 dark:bg-zinc-800"
+      className="animate-pulse rounded-lg bg-secondary dark:bg-[#161b22]"
       style={{ height }}
     />
   );

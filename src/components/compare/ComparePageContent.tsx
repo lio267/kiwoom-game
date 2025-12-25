@@ -51,8 +51,8 @@ export function ComparePageContent() {
   return (
     <div className="relative min-h-screen">
       {/* 배경 패턴 */}
-      <div className="absolute inset-0 -z-10 bg-[linear-gradient(to_right,#8080800a_1px,transparent_1px),linear-gradient(to_bottom,#8080800a_1px,transparent_1px)] bg-[size:24px_24px]" />
-      <div className="absolute inset-0 -z-10 bg-gradient-to-b from-white via-transparent to-white dark:from-zinc-950 dark:to-zinc-950" />
+      <div className="page-pattern" />
+      <div className="page-gradient-overlay" />
 
       <main className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 py-8 sm:py-10 lg:py-14">
         <PageHeader

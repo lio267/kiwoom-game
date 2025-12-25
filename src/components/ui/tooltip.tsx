@@ -8,6 +8,7 @@ interface TooltipProps {
   children: React.ReactNode;
   className?: string;
   side?: "top" | "bottom";
+  align?: "center" | "start" | "end";
 }
 
 /**
@@ -18,7 +19,8 @@ export function Tooltip({
   content,
   children,
   className,
-  side = "top",
+  side = "bottom",
+  align = "center",
 }: TooltipProps) {
   return (
     <span className={cn("group relative inline-flex", className)}>
@@ -26,20 +28,31 @@ export function Tooltip({
       <span
         role="tooltip"
         className={cn(
-          "pointer-events-none absolute z-50 w-max max-w-[200px] scale-95 rounded-lg bg-slate-800 px-3 py-2 text-xs font-medium text-white opacity-0 shadow-lg transition-all duration-200",
+          "pointer-events-none absolute z-50 w-max max-w-[220px] scale-95 rounded-lg px-3 py-2 text-xs font-medium leading-relaxed opacity-0 shadow-lg transition-all duration-200",
+          // 라이트: 다크 배경, 다크: 밝은 배경
+          "bg-slate-800 text-white",
+          "dark:bg-popover dark:text-popover-foreground dark:border dark:border-border",
           "group-hover:scale-100 group-hover:opacity-100",
-          "dark:bg-zinc-700",
-          side === "top" && "bottom-full left-1/2 mb-2 -translate-x-1/2",
-          side === "bottom" && "top-full left-1/2 mt-2 -translate-x-1/2"
+          // 수직 위치
+          side === "top" && "bottom-full mb-2",
+          side === "bottom" && "top-full mt-2",
+          // 수평 정렬
+          align === "center" && "left-1/2 -translate-x-1/2",
+          align === "start" && "left-0",
+          align === "end" && "right-0"
         )}
       >
         {content}
         {/* 화살표 */}
         <span
           className={cn(
-            "absolute left-1/2 h-2 w-2 -translate-x-1/2 rotate-45 bg-slate-800 dark:bg-zinc-700",
+            "absolute h-2 w-2 rotate-45",
+            "bg-slate-800 dark:bg-popover dark:border-l dark:border-t dark:border-border",
             side === "top" && "-bottom-1",
-            side === "bottom" && "-top-1"
+            side === "bottom" && "-top-1",
+            align === "center" && "left-1/2 -translate-x-1/2",
+            align === "start" && "left-3",
+            align === "end" && "right-3"
           )}
         />
       </span>

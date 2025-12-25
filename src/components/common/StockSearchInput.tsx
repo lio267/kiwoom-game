@@ -267,6 +267,10 @@ export function StockSearchInput({
     [activeIndex, results.length]
   );
 
+  const listboxId = "stock-search-listbox";
+  const getOptionId = (code: string) => `stock-option-${code}`;
+  const showDropdown = open && keyword.trim().length >= MIN_KEYWORD_LENGTH;
+
   return (
     <div ref={containerRef} className={cn("relative", className)}>
       <Input
@@ -292,17 +296,35 @@ export function StockSearchInput({
         onCompositionEnd={handleCompositionEnd}
         autoComplete="off"
         spellCheck={false}
+        // Accessibility: Combobox pattern
+        role="combobox"
+        aria-autocomplete="list"
+        aria-expanded={showDropdown}
+        aria-controls={listboxId}
+        aria-activedescendant={
+          showDropdown && results.length > 0
+            ? getOptionId(results[safeActiveIndex]?.code ?? "")
+            : undefined
+        }
+        aria-haspopup="listbox"
         className={cn(
           "h-12 rounded-2xl border border-zinc-200/80 bg-white/95 px-5 text-sm shadow-sm ring-1 ring-black/5",
           "focus:border-zinc-900 focus:ring-2 focus:ring-zinc-400 dark:border-zinc-800 dark:bg-zinc-900/70 dark:text-white"
         )}
       />
-      {open && keyword.trim().length >= MIN_KEYWORD_LENGTH && (
-        <div className="absolute left-0 top-full z-30 mt-3 w-full overflow-hidden rounded-2xl border border-zinc-200/70 bg-white/95 shadow-2xl ring-1 ring-black/5 dark:border-zinc-800 dark:bg-zinc-900/95">
+      {showDropdown && (
+        <div
+          id={listboxId}
+          role="listbox"
+          aria-label="종목 검색 결과"
+          className="absolute left-0 top-full z-30 mt-3 w-full overflow-hidden rounded-2xl border border-zinc-200/70 bg-white/95 shadow-2xl ring-1 ring-black/5 dark:border-zinc-800 dark:bg-zinc-900/95"
+        >
           {isLoading ? (
-            <p className="px-4 py-3 text-sm text-zinc-500">검색 중입니다...</p>
+            <p className="px-4 py-3 text-sm text-zinc-500" role="status" aria-live="polite">
+              검색 중입니다...
+            </p>
           ) : results.length === 0 ? (
-            <p className="px-4 py-3 text-sm text-zinc-500">
+            <p className="px-4 py-3 text-sm text-zinc-500" role="status" aria-live="polite">
               검색 결과가 없습니다.
             </p>
           ) : (
@@ -310,16 +332,22 @@ export function StockSearchInput({
               {results.map((item, index) => {
                 const active = index === safeActiveIndex;
                 return (
-                  <li key={item.code}>
+                  <li
+                    key={item.code}
+                    id={getOptionId(item.code)}
+                    role="option"
+                    aria-selected={active}
+                  >
                     <button
                       type="button"
+                      tabIndex={-1}
                       onMouseDown={(event) => event.preventDefault()}
                       onClick={() => handleSelect(item)}
                       className={cn(
                         "flex w-full items-center justify-between gap-3 px-4 py-2 text-left text-sm transition",
                         active
-                          ? "bg-zinc-900/5 text-zinc-900 dark:bg-white/10 dark:text-white"
-                          : "hover:bg-zinc-50 dark:hover:bg-zinc-800/70"
+                          ? "bg-zinc-100 text-zinc-900 dark:bg-zinc-700 dark:text-white"
+                          : "hover:bg-zinc-50 dark:hover:bg-zinc-800"
                       )}
                     >
                       <div>

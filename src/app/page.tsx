@@ -20,6 +20,7 @@
 import {
   HeroSection,
   FeatureGrid,
+  UsageGuide,
   Testimonials,
   FAQSection,
   LandingFooter,
@@ -34,6 +35,9 @@ export default function HomePage() {
 
         {/* 핵심 기능 6개 */}
         <FeatureGrid />
+
+        {/* 주요 사용 안내 (3단계) */}
+        <UsageGuide />
 
         {/* 고객 후기 6개 */}
         <Testimonials />

@@ -4,15 +4,15 @@ import { cn } from "@/lib/utils";
 
 const buttonVariants = {
   primary:
-    "bg-[#3182F6] text-white shadow-sm hover:bg-[#1B64DA] active:bg-[#1558C4] dark:bg-[#3182F6] dark:hover:bg-[#1B64DA]",
+    "bg-primary text-primary-foreground shadow-sm hover:bg-primary/90 active:bg-primary/80",
   secondary:
-    "bg-slate-800 text-white shadow-sm hover:bg-slate-900 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-100",
+    "bg-slate-800 text-white shadow-sm hover:bg-slate-900 dark:bg-secondary dark:text-secondary-foreground dark:hover:bg-secondary/80",
   outline:
-    "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-400 hover:text-slate-900 dark:border-zinc-700 dark:bg-transparent dark:text-zinc-200 dark:hover:bg-zinc-800 dark:hover:border-zinc-600",
+    "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-400 hover:text-slate-900 dark:border-border dark:bg-transparent dark:text-foreground dark:hover:bg-secondary dark:hover:border-primary/30",
   ghost:
-    "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white",
+    "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-muted-foreground dark:hover:bg-secondary dark:hover:text-foreground",
   accent:
-    "bg-[#3182F6] text-white shadow-sm hover:bg-[#1B64DA] active:bg-[#1558C4]",
+    "bg-primary text-primary-foreground shadow-sm hover:bg-primary/90 active:bg-primary/80",
 } as const;
 
 const buttonSizes = {

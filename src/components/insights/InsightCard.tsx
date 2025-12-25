@@ -28,15 +28,15 @@ const TYPE_ICONS: Record<InsightType, string> = {
   guide: "📚",
 };
 
-/** 인사이트 타입별 배경색 (토스 스타일 - 미묘한 색상) */
+/** 인사이트 타입별 배경색 (다크모드: 어두운 톤 + 명확한 테두리) */
 const TYPE_COLORS: Record<InsightType, string> = {
-  "my-summary": "bg-amber-50/80 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800",
-  "theme-news": "bg-blue-50/80 dark:bg-blue-950/30 border-blue-200 dark:border-blue-800",
-  "top-mover": "bg-slate-50 dark:bg-zinc-900 border-slate-200 dark:border-zinc-700",
-  guide: "bg-emerald-50/80 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800",
+  "my-summary": "bg-amber-50 dark:bg-[#1C1A14] border-amber-200 dark:border-amber-700/50",
+  "theme-news": "bg-blue-50 dark:bg-[#0D1926] border-blue-200 dark:border-blue-700/50",
+  "top-mover": "bg-slate-50 dark:bg-[#161B22] border-slate-200 dark:border-zinc-700",
+  guide: "bg-emerald-50 dark:bg-[#0D1F12] border-emerald-200 dark:border-emerald-700/50",
 };
 
-/** 아이콘 배지 스타일 (토스 스타일 - 단순한 배경) */
+/** 아이콘 배지 스타일 (다크모드: 불투명 배경) */
 const TYPE_ICON_BADGE: Record<InsightType, string> = {
   "my-summary": "bg-amber-100 dark:bg-amber-900/60",
   "theme-news": "bg-blue-100 dark:bg-blue-900/60",
@@ -46,9 +46,9 @@ const TYPE_ICON_BADGE: Record<InsightType, string> = {
 
 /** 중요도별 강조 스타일 (토스 스타일 - 미묘한 강조) */
 const IMPORTANCE_STYLES: Record<string, string> = {
-  high: "ring-1 ring-slate-300 shadow-md dark:ring-zinc-600",
+  high: "ring-1 ring-slate-300 shadow-md dark:ring-border",
   normal: "",
-  low: "opacity-95",
+  low: "",
 };
 
 export const InsightCard = memo(function InsightCard({
@@ -130,10 +130,10 @@ export const InsightCard = memo(function InsightCard({
             {TYPE_ICONS[insight.type]}
           </span>
           <div className="min-w-0 flex-1">
-            <h4 className="truncate text-base font-semibold text-slate-800 dark:text-zinc-100">
+            <h4 className="truncate text-base font-semibold text-foreground">
               {insight.title}
             </h4>
-            <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-slate-600 dark:text-zinc-400">
+            <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
               {insight.body}
             </p>
           </div>
@@ -178,7 +178,7 @@ export const InsightCard = memo(function InsightCard({
             {TYPE_ICONS[insight.type]}
           </span>
           <div>
-            <h3 className="text-lg font-semibold text-slate-800 dark:text-zinc-50 md:text-xl leading-snug">
+            <h3 className="text-lg font-semibold text-foreground md:text-xl leading-snug">
               {insight.title}
             </h3>
             {/* 태그 */}
@@ -206,7 +206,7 @@ export const InsightCard = memo(function InsightCard({
       </div>
 
       {/* 본문 */}
-      <p className="mt-4 whitespace-pre-line text-base leading-relaxed text-slate-700 dark:text-zinc-300 max-w-prose">
+      <p className="mt-4 whitespace-pre-line text-base leading-relaxed text-card-foreground max-w-prose">
         {insight.body}
       </p>
 
@@ -214,7 +214,7 @@ export const InsightCard = memo(function InsightCard({
       <RelatedStocksSection codes={insight.relatedStockCodes} />
 
       {/* 하단 액션 영역 */}
-      <div className="mt-5 flex items-center justify-between border-t border-slate-200/60 pt-4 dark:border-zinc-700/50">
+      <div className="mt-5 flex items-center justify-between border-t border-border pt-4">
         {/* 좋아요 / 저장 버튼 */}
         <div className="flex items-center gap-3">
           <button
@@ -222,8 +222,8 @@ export const InsightCard = memo(function InsightCard({
             className={cn(
               "flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-all",
               liked
-                ? "bg-rose-100 text-rose-600 dark:bg-rose-900/40 dark:text-rose-400"
-                : "text-slate-500 hover:bg-slate-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
+                ? "bg-rose-100 text-rose-600 dark:bg-rose-500/20 dark:text-rose-400"
+                : "text-muted-foreground hover:bg-secondary hover:text-foreground"
             )}
           >
             <span>{liked ? "❤️" : "🤍"}</span>
@@ -234,8 +234,8 @@ export const InsightCard = memo(function InsightCard({
             className={cn(
               "flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-all",
               saved
-                ? "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-400"
-                : "text-slate-500 hover:bg-slate-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
+                ? "bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-400"
+                : "text-muted-foreground hover:bg-secondary hover:text-foreground"
             )}
           >
             <span>{saved ? "📌" : "🔖"}</span>
@@ -256,7 +256,7 @@ export const InsightCard = memo(function InsightCard({
                   asChild
                   size="sm"
                   variant="ghost"
-                  className="text-sm text-slate-600 hover:text-slate-900 hover:bg-slate-100 dark:text-zinc-400 dark:hover:text-white dark:hover:bg-zinc-800"
+                  className="text-sm text-muted-foreground hover:text-foreground hover:bg-secondary"
                 >
                   <Link
                     href={buildAiInsightsUrl({ code: firstCode, name: firstName })}
@@ -286,7 +286,7 @@ export const InsightCard = memo(function InsightCard({
       </div>
 
       {/* 생성 시간 */}
-      <p className="mt-3 text-right text-sm text-slate-400 dark:text-zinc-500">
+      <p className="mt-3 text-right text-sm text-muted-foreground">
         🕒 {formatRelativeTime(insight.createdAt)}
       </p>
     </article>
@@ -352,24 +352,24 @@ function RelatedStocksSection({ codes }: { codes?: string[] }) {
 
   return (
     <div className="mt-4 flex items-center gap-2">
-      <span className="text-sm text-slate-500 dark:text-zinc-400">관련 종목</span>
+      <span className="text-sm text-muted-foreground">관련 종목</span>
       <div className="flex items-center gap-1">
         {displayStocks.map((stock, index) => (
           <span key={stock.code} className="flex items-center">
             <Link
               href={buildAiInsightsUrl({ code: stock.code, name: stock.name })}
               onClick={(e) => e.stopPropagation()}
-              className="text-sm font-medium text-slate-700 hover:text-slate-900 dark:text-zinc-300 dark:hover:text-white"
+              className="text-sm font-medium text-card-foreground hover:text-foreground"
             >
               {stock.name}
             </Link>
             {index < displayStocks.length - 1 && (
-              <span className="mx-1 text-slate-300 dark:text-zinc-600">·</span>
+              <span className="mx-1 text-muted-foreground">·</span>
             )}
           </span>
         ))}
         {remainingCount > 0 && (
-          <span className="ml-1 text-sm text-slate-400 dark:text-zinc-500">
+          <span className="ml-1 text-sm text-muted-foreground">
             +{remainingCount}
           </span>
         )}

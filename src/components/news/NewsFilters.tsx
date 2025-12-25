@@ -90,7 +90,7 @@ function SimpleSelect<T extends string>({
                 "flex w-full items-center px-3 py-2 text-left text-xs transition",
                 option.value === value
                   ? "bg-zinc-100 font-medium dark:bg-zinc-700"
-                  : "hover:bg-zinc-50 dark:hover:bg-zinc-700/50"
+                  : "hover:bg-zinc-50 dark:hover:bg-zinc-700"
               )}
             >
               {option.label}

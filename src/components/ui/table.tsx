@@ -58,7 +58,12 @@ const TableRow = React.forwardRef<
   <tr
     ref={ref}
     className={cn(
-      "border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted",
+      // 기본 + 라이트 hover
+      "border-b transition-colors hover:bg-muted/50",
+      // 다크 hover: 명시적 어두운 톤 (절대 밝아지지 않음)
+      "dark:hover:bg-[#1C2128]",
+      // 선택 상태
+      "data-[state=selected]:bg-muted dark:data-[state=selected]:bg-[#252B33]",
       className
     )}
     {...props}

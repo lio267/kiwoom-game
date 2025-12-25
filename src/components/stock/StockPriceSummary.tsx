@@ -4,7 +4,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 const priceClass = (change?: number | null) => {
   if (!change) {
-    return "text-zinc-900 dark:text-zinc-50";
+    return "text-foreground";
   }
   if (change > 0) {
     return "text-red-500";
@@ -12,7 +12,7 @@ const priceClass = (change?: number | null) => {
   if (change < 0) {
     return "text-sky-500";
   }
-  return "text-zinc-900 dark:text-zinc-50";
+  return "text-foreground";
 };
 
 const formatPriceValue = (value?: number | null) => {
@@ -23,9 +23,9 @@ const formatPriceValue = (value?: number | null) => {
 };
 
 const statusClassMap = {
-  muted: "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200",
-  warning: "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-200",
-  danger: "bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-200",
+  muted: "bg-secondary text-secondary-foreground",
+  warning: "bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300",
+  danger: "bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300",
 };
 
 type StockPriceSummaryProps = {
@@ -83,7 +83,7 @@ export function StockPriceSummary({ snapshotQuery, className }: StockPriceSummar
   if (showSkeleton) {
     return (
       <div className={className}>
-        <p className="text-sm text-zinc-500 dark:text-zinc-400">현재가</p>
+        <p className="text-sm text-muted-foreground">현재가</p>
         <Skeleton className="mt-2 h-10 w-2/3" />
         <Skeleton className="mt-3 h-4 w-3/4" />
       </div>
@@ -94,7 +94,7 @@ export function StockPriceSummary({ snapshotQuery, className }: StockPriceSummar
     <div className={cn("space-y-2", className)}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-sm text-zinc-500 dark:text-zinc-400">현재가</p>
+          <p className="text-sm text-muted-foreground">현재가</p>
           <p className={`text-3xl font-semibold ${priceClass(snapshot?.change)}`}>
             {formatPriceValue(snapshot?.currentPrice)}
           </p>
@@ -115,12 +115,12 @@ export function StockPriceSummary({ snapshotQuery, className }: StockPriceSummar
           </div>
         )}
       </div>
-      <p className="text-sm text-zinc-500 dark:text-zinc-400">
+      <p className="text-sm text-muted-foreground">
         전일 {formatPriceValue(snapshot?.previousClose)} · 변동 {changeText} ({changeRateText})
       </p>
       <div className="flex flex-wrap items-center gap-3 text-xs">
         {snapshot && snapshotQuery.dataUpdatedAt && (
-          <span className="text-zinc-500 dark:text-zinc-400">
+          <span className="text-muted-foreground">
             업데이트: {new Date(snapshotQuery.dataUpdatedAt).toLocaleTimeString("ko-KR")}
           </span>
         )}
@@ -131,7 +131,7 @@ export function StockPriceSummary({ snapshotQuery, className }: StockPriceSummar
         )}
       </div>
       {hasError && !snapshot && (
-        <p className="text-xs text-rose-500 dark:text-rose-300">
+        <p className="text-xs text-rose-500 dark:text-rose-400">
           실시간 시세를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.
         </p>
       )}

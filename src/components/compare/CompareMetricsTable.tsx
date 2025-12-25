@@ -28,16 +28,16 @@ const isValuationMetric = (key: SortKey): boolean => {
 /** 값에 따른 색상 클래스 반환 */
 const getValueColorClass = (key: SortKey, value: number | null | undefined): string => {
   if (isValueMissing(value)) {
-    return "text-slate-400 dark:text-zinc-500";
+    return "text-slate-400 dark:text-zinc-400";
   }
   if (key === "changeRate") {
-    if (value! > 0) return "text-emerald-600 font-semibold";
-    if (value! < 0) return "text-rose-600 font-semibold";
+    if (value! > 0) return "text-emerald-600 dark:text-emerald-400 font-semibold";
+    if (value! < 0) return "text-rose-600 dark:text-rose-400 font-semibold";
     return "text-slate-800 dark:text-zinc-100";
   }
   if (isValuationMetric(key)) {
-    if (value! > 0) return "text-emerald-600";
-    if (value! < 0) return "text-rose-600";
+    if (value! > 0) return "text-emerald-600 dark:text-emerald-400";
+    if (value! < 0) return "text-rose-600 dark:text-rose-400";
     return "text-slate-800 dark:text-zinc-100";
   }
   return "text-slate-800 dark:text-zinc-100";
@@ -60,6 +60,45 @@ const formatters: Record<SortKey, (value: number) => string> = {
   pbr: (v) => v.toFixed(2),
   roe: (v) => `${v.toFixed(1)}%`,
   volume: (v) => `${formatNumber(Math.round(v / 1000))}백만`,
+};
+
+/** 지표별 설명 툴팁 */
+const metricDescriptions: Record<SortKey, { title: string; description: string; tip?: string }> = {
+  price: {
+    title: "현재가",
+    description: "현재 거래되고 있는 주식 가격",
+    tip: "실시간 시세 기준",
+  },
+  changeRate: {
+    title: "전일대비",
+    description: "전일 종가 대비 현재가의 변동률",
+    tip: "▲ 상승 / ▼ 하락",
+  },
+  marketCap: {
+    title: "시가총액",
+    description: "발행주식수 × 현재가로 계산한 기업의 시장 가치",
+    tip: "기업 규모를 나타내는 대표 지표",
+  },
+  per: {
+    title: "PER (주가수익비율)",
+    description: "주가 ÷ 주당순이익(EPS). 주가가 이익의 몇 배인지 나타냄",
+    tip: "낮을수록 저평가, 업종 평균과 비교 필요",
+  },
+  pbr: {
+    title: "PBR (주가순자산비율)",
+    description: "주가 ÷ 주당순자산(BPS). 주가가 순자산의 몇 배인지 나타냄",
+    tip: "1 미만이면 자산가치보다 저평가된 상태",
+  },
+  roe: {
+    title: "ROE (자기자본이익률)",
+    description: "순이익 ÷ 자기자본 × 100. 자본 대비 이익 창출 능력",
+    tip: "10% 이상이면 양호, 업종별 차이 있음",
+  },
+  volume: {
+    title: "거래대금",
+    description: "당일 총 거래된 금액 (거래량 × 체결가)",
+    tip: "유동성을 나타내는 지표",
+  },
 };
 
 const columns: Array<{
@@ -94,10 +133,10 @@ const sortIcon = (active: boolean, dir: "asc" | "desc") => {
 function MissingValueCell({ metricKey }: { metricKey: SortKey }) {
   return (
     <Tooltip content={getMissingValueTooltip(metricKey)} side="top">
-      <span className="inline-flex cursor-help items-center gap-1 text-slate-400 dark:text-zinc-500">
+      <span className="inline-flex cursor-help items-center gap-1 text-slate-400 dark:text-zinc-400">
         <span>—</span>
         <svg
-          className="h-3.5 w-3.5 opacity-60"
+          className="h-3.5 w-3.5 opacity-80"
           fill="none"
           viewBox="0 0 24 24"
           stroke="currentColor"
@@ -165,6 +204,41 @@ export function CompareMetricsTable({
       description="표 헤더를 눌러 정렬하고 컬러로 상승/하락을 빠르게 확인하세요."
       titleSpacing="relaxed"
     >
+      {/* 빠른 정렬 프리셋 */}
+      {hasEnoughSelection && stocks.length > 1 && !isLoading && (
+        <div className="mb-6 flex flex-wrap items-center gap-2">
+          <span className="text-xs font-medium text-slate-500 dark:text-zinc-400">
+            빠른 정렬:
+          </span>
+          {[
+            { key: "marketCap" as SortKey, dir: "desc" as const, label: "시총 높은순" },
+            { key: "per" as SortKey, dir: "asc" as const, label: "PER 낮은순" },
+            { key: "pbr" as SortKey, dir: "asc" as const, label: "PBR 낮은순" },
+            { key: "roe" as SortKey, dir: "desc" as const, label: "ROE 높은순" },
+            { key: "changeRate" as SortKey, dir: "desc" as const, label: "수익률순" },
+          ].map((preset) => {
+            const isActive = sortKey === preset.key && sortDir === preset.dir;
+            return (
+              <button
+                key={`${preset.key}-${preset.dir}`}
+                type="button"
+                onClick={() => {
+                  setSortKey(preset.key);
+                  setSortDir(preset.dir);
+                }}
+                className={cn(
+                  "rounded-full border px-3 py-1 text-xs font-medium transition-all",
+                  isActive
+                    ? "border-[#3182F6] bg-[#3182F6] text-white"
+                    : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:border-zinc-600"
+                )}
+              >
+                {preset.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
       {isLoading && (
         <p className="py-8 text-center text-sm text-zinc-500">
           데이터를 불러오는 중입니다...
@@ -183,45 +257,63 @@ export function CompareMetricsTable({
                 <th className="pb-4 text-sm font-semibold text-slate-600 dark:text-zinc-400">
                   종목
                 </th>
-                {columns.map((column) => (
-                  <th
-                    key={column.key}
-                    className={`pb-4 text-sm font-semibold ${
-                      column.align === "right" ? "text-right" : "text-left"
-                    }`}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => handleSort(column.key)}
-                      className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-slate-900 transition-colors dark:text-zinc-400 dark:hover:text-white"
+                {columns.map((column) => {
+                  const desc = metricDescriptions[column.key];
+                  return (
+                    <th
+                      key={column.key}
+                      className={`pb-4 text-sm font-semibold ${
+                        column.align === "right" ? "text-right" : "text-left"
+                      }`}
                     >
-                      {column.label}
-                      <span
-                        className={cn(
-                          "text-xs",
-                          sortKey === column.key
-                            ? "text-[#3182F6] dark:text-blue-400"
-                            : "text-slate-400"
-                        )}
+                      <Tooltip
+                        content={
+                          <div className="max-w-[200px] space-y-1">
+                            <p className="font-semibold">{desc.title}</p>
+                            <p className="text-xs opacity-90">{desc.description}</p>
+                            {desc.tip && (
+                              <p className="text-xs text-blue-200 dark:text-blue-300">
+                                💡 {desc.tip}
+                              </p>
+                            )}
+                          </div>
+                        }
+                        side="top"
                       >
-                        {sortIcon(sortKey === column.key, sortDir)}
-                      </span>
-                    </button>
-                  </th>
-                ))}
+                        <button
+                          type="button"
+                          onClick={() => handleSort(column.key)}
+                          className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-slate-900 transition-colors dark:text-zinc-400 dark:hover:text-white"
+                        >
+                          {column.label}
+                          <span
+                            className={cn(
+                              "text-xs",
+                              sortKey === column.key
+                                ? "text-[#3182F6] dark:text-blue-400"
+                                : "text-slate-400"
+                            )}
+                          >
+                            {sortIcon(sortKey === column.key, sortDir)}
+                          </span>
+                        </button>
+                      </Tooltip>
+                    </th>
+                  );
+                })}
               </tr>
             </thead>
             <tbody>
               {sorted.map((item) => (
                 <tr
                   key={item.code}
-                  className="rounded-2xl border border-slate-200 bg-white shadow-sm transition-all hover:shadow-md hover:border-slate-300 dark:border-zinc-700 dark:bg-zinc-800/80 dark:hover:border-zinc-600"
+                  className="rounded-2xl border border-slate-200 bg-white shadow-sm transition-all hover:shadow-md hover:border-slate-300 dark:border-zinc-700 dark:bg-[#1C2128] dark:hover:border-zinc-600"
                 >
                   <td className="rounded-l-2xl p-5">
-                    <div className="text-base font-semibold text-slate-800 dark:text-zinc-100">
+                    <div className="text-base font-semibold text-slate-800 dark:text-white">
                       {item.name}
                     </div>
-                    <div className="text-sm font-mono text-slate-500 mt-0.5">
+                    <div className="text-sm font-mono text-slate-500 dark:text-zinc-400 mt-0.5">
                       {item.code}
                     </div>
                   </td>
@@ -249,8 +341,8 @@ export function CompareMetricsTable({
         </div>
       )}
       {pendingCodes.length > 0 && (
-        <div className="mt-4 rounded-2xl border border-dashed border-zinc-200/70 bg-white/60 p-4 text-xs text-zinc-500 dark:border-zinc-800/70 dark:bg-zinc-950/40">
-          <p className="font-medium text-zinc-600 dark:text-zinc-300">
+        <div className="mt-4 rounded-2xl border border-dashed border-zinc-200 bg-zinc-50 p-4 text-xs dark:border-zinc-700 dark:bg-[#161B22]">
+          <p className="font-medium text-zinc-700 dark:text-zinc-200">
             아래 종목의 핵심 지표를 불러오는 중입니다.
           </p>
           <div className="mt-2 flex flex-wrap gap-2">

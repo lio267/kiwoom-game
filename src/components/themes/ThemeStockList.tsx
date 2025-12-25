@@ -68,10 +68,10 @@ const ThemeStockRow = memo(function ThemeStockRow({
         "transition-colors",
         isMyTheme && "cursor-pointer",
         isSelected
-          ? "bg-amber-100 hover:bg-amber-100 dark:bg-amber-900/30 dark:hover:bg-amber-900/30"
+          ? "bg-amber-100 hover:bg-amber-100 dark:bg-amber-900/40 dark:hover:bg-amber-900/40"
           : hasSelection
-            ? "hover:bg-indigo-50 dark:hover:bg-indigo-900/20"
-            : "hover:bg-zinc-50 dark:hover:bg-zinc-800/50"
+            ? "hover:bg-indigo-50 dark:hover:bg-indigo-900/30"
+            : "hover:bg-zinc-50 dark:hover:bg-[#1C2128]"
       )}
     >
       {/* MY 테마: 순서 선택 버튼 */}
@@ -184,7 +184,7 @@ const ThemeStockRow = memo(function ThemeStockRow({
         <div className="flex items-center justify-end gap-1">
           {item.price > 0 ? item.price.toLocaleString() : "-"}
           {item.isStale && item.price > 0 && (
-            <span className="text-[10px] text-zinc-400 dark:text-zinc-500">(지연)</span>
+            <span className="text-[10px] text-zinc-400 dark:text-zinc-400">(지연)</span>
           )}
         </div>
       </TableCell>
@@ -385,7 +385,7 @@ const ThemeStockCard = memo(function ThemeStockCard({
             {item.price > 0 ? item.price.toLocaleString() : "-"}
           </p>
           {item.isStale && item.price > 0 && (
-            <span className="text-[10px] text-zinc-400 dark:text-zinc-500">(지연)</span>
+            <span className="text-[10px] text-zinc-400 dark:text-zinc-400">(지연)</span>
           )}
         </div>
         <p className={cn("text-xs font-mono", colorClass)}>

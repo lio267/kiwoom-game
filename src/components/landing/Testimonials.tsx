@@ -51,7 +51,7 @@ const testimonials = [
 
 export function Testimonials() {
   return (
-    <section className="bg-zinc-50/50 dark:bg-zinc-950/50">
+    <section className="bg-zinc-100 dark:bg-zinc-950">
       <div className="mx-auto max-w-6xl px-4 py-20 sm:py-24">
         {/* 섹션 헤더 */}
         <div className="mb-16 text-center">

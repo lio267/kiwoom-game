@@ -106,7 +106,7 @@ export function PortfolioInsightCard({
       {/* 상단 면책 배너 */}
       <div className="flex items-center gap-2 border-b border-slate-100 bg-slate-50 px-4 py-2 dark:border-zinc-800 dark:bg-zinc-800/50">
         <Info className="h-3.5 w-3.5 text-slate-400" />
-        <span className="text-[11px] text-slate-500 dark:text-zinc-500">
+        <span className="text-[11px] text-slate-500 dark:text-zinc-400">
           참고용 분석 · 투자 권유 아님
         </span>
       </div>
@@ -114,7 +114,7 @@ export function PortfolioInsightCard({
       {/* 헤더 (항상 표시) */}
       <button
         onClick={() => setIsExpanded((prev) => !prev)}
-        className="flex w-full items-center justify-between px-5 py-4 text-left transition-colors hover:bg-slate-50/50 dark:hover:bg-zinc-800/30"
+        className="flex w-full items-center justify-between px-5 py-4 text-left transition-colors hover:bg-slate-50 dark:hover:bg-[#1C2128]"
       >
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-purple-600 text-white shadow-lg shadow-violet-500/25">
@@ -145,7 +145,7 @@ export function PortfolioInsightCard({
 
         <div className="flex items-center gap-2">
           {!isExpanded && (
-            <span className="hidden text-xs text-slate-400 sm:inline dark:text-zinc-500">
+            <span className="hidden text-xs text-slate-400 sm:inline dark:text-zinc-400">
               펼쳐서 보기
             </span>
           )}
@@ -154,7 +154,7 @@ export function PortfolioInsightCard({
               "flex h-8 w-8 items-center justify-center rounded-full transition-colors",
               isExpanded
                 ? "bg-violet-100 text-violet-600 dark:bg-violet-900/50 dark:text-violet-400"
-                : "bg-slate-100 text-slate-400 dark:bg-zinc-800 dark:text-zinc-500"
+                : "bg-slate-100 text-slate-400 dark:bg-zinc-800 dark:text-zinc-400"
             )}
           >
             {isExpanded ? (
@@ -205,7 +205,7 @@ export function PortfolioInsightCard({
                           {roleConfig.emoji} {roleConfig.label}
                         </span>
                         {/* 지표 요약 뱃지 */}
-                        <div className="flex gap-1.5 text-[10px] text-slate-400 dark:text-zinc-500">
+                        <div className="flex gap-1.5 text-[10px] text-slate-400 dark:text-zinc-400">
                           {guide.metrics.per && <span>PER {guide.metrics.per}</span>}
                           {guide.metrics.pbr && <span>PBR {guide.metrics.pbr}</span>}
                           {guide.metrics.roe && <span>ROE {guide.metrics.roe}</span>}
@@ -294,7 +294,7 @@ export function PortfolioInsightCard({
                     <span className="font-semibold text-slate-700 dark:text-zinc-300">
                       {item.term}
                     </span>
-                    <span className="text-slate-500 dark:text-zinc-500">
+                    <span className="text-slate-500 dark:text-zinc-400">
                       {" "}
                       — {item.definition}
                     </span>
@@ -368,8 +368,8 @@ export function PortfolioInsightCard({
 
             {/* E. 면책 */}
             <div className="flex items-start gap-2 rounded-lg bg-slate-100 p-3 dark:bg-zinc-800">
-              <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-400 dark:text-zinc-500" />
-              <p className="text-[11px] leading-relaxed text-slate-500 dark:text-zinc-500">
+              <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-400 dark:text-zinc-400" />
+              <p className="text-[11px] leading-relaxed text-slate-500 dark:text-zinc-400">
                 {PORTFOLIO_INSIGHT_DISCLAIMER}
               </p>
             </div>
