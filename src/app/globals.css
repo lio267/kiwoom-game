@@ -93,6 +93,16 @@
 
   /* AI 인사이트 텍스트 (라이트 모드) */
   --ai-insight-text: #334155;
+
+  /* 인사이트 카드 색상 */
+  --insight-title: #1F2937;
+  --insight-body: #374151;
+  --insight-interpretation-bg: #EFF6FF;
+  --insight-interpretation-border: #BFDBFE;
+  --insight-interpretation-text: #1E40AF;
+  --insight-caution-bg: #FFFBEB;
+  --insight-caution-border: #FDE68A;
+  --insight-caution-text: #92400E;
 }
 
 /* ======================================
@@ -183,6 +193,16 @@
 
   /* AI 인사이트 텍스트 (다크 모드) - 형광 그린 */
   --ai-insight-text: #4ADE80;
+
+  /* 인사이트 카드 색상 (다크 모드) */
+  --insight-title: #EAEAF0;
+  --insight-body: #A0A6B1;
+  --insight-interpretation-bg: #0F172A;
+  --insight-interpretation-border: #1E3A5F;
+  --insight-interpretation-text: #60A5FA;
+  --insight-caution-bg: #1A1814;
+  --insight-caution-border: #78350F;
+  --insight-caution-text: #FBBF24;
 }
 
 /* ======================================

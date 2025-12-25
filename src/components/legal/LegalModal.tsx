@@ -237,7 +237,7 @@ function TermsContent() {
       <h2>제10조 (문의)</h2>
       <p>서비스 이용에 관한 문의는 아래로 연락해 주시기 바랍니다.</p>
       <ul className="list-disc pl-4">
-        <li>이메일: contact@liv.ai</li>
+        <li>이메일: gor9090@naver.com</li>
         <li>웹사이트: https://lioview.co.kr</li>
       </ul>
     </div>
@@ -342,11 +342,11 @@ function PrivacyContent() {
         <li>처리 정지 요청</li>
       </ol>
       <p className="text-xs">
-        권리 행사: contact@liv.ai로 문의 (요청일로부터 10일 이내 처리)
+        권리 행사: gor9090@naver.com으로 문의 (요청일로부터 10일 이내 처리)
       </p>
 
       <h2>제8조 (개인정보 보호책임자)</h2>
-      <p>개인정보 처리에 관한 문의: contact@liv.ai</p>
+      <p>개인정보 처리에 관한 문의: gor9090@naver.com</p>
       <p className="text-xs mt-2">
         개인정보 침해 신고: 개인정보침해신고센터 (privacy.kisa.or.kr / 118)
       </p>

@@ -7,10 +7,44 @@ export type InsightType =
   | "my-summary"    // MY 종목 요약 카드
   | "theme-news"    // 테마 이슈/뉴스 요약 카드
   | "top-mover"     // 특징주/변동성 분석 카드
+  | "supply-demand" // 수급 분석 카드
+  | "volume-surge"  // 거래량 급등 카드
   | "guide";        // 가이드/교육형 카드
 
 /** 인사이트 중요도 */
 export type InsightImportance = "low" | "normal" | "high";
+
+/** 시그널 유형 */
+export type SignalType =
+  | "foreign-buy"     // 외국인 순매수
+  | "foreign-sell"    // 외국인 순매도
+  | "institution-buy" // 기관 순매수
+  | "institution-sell"// 기관 순매도
+  | "volume-surge"    // 거래량 급등
+  | "price-up"        // 가격 상승
+  | "price-down"      // 가격 하락
+  | "trend-reversal"  // 추세 전환
+  | "accumulation";   // 매집 징후
+
+/** 인사이트 시그널 */
+export interface InsightSignal {
+  type: SignalType;
+  label: string;
+  value?: string;
+  sentiment: "positive" | "negative" | "neutral";
+}
+
+/** 소스 데이터 스냅샷 (인사이트 생성 근거) */
+export interface SourceDataSnapshot {
+  price?: number;
+  change?: number;
+  changeRate?: number;
+  volume?: number;
+  avgVolume?: number;
+  foreignNet5d?: number;
+  institutionNet5d?: number;
+  individualNet5d?: number;
+}
 
 /** 인사이트 데이터 구조 */
 export interface Insight {
@@ -34,6 +68,18 @@ export interface Insight {
   action?: InsightAction;
   /** 동적 생성 여부 (클라이언트에서 생성된 인사이트) */
   isDynamic?: boolean;
+
+  // === 신규 필드: 구조화된 인사이트 ===
+  /** 해석 (왜 이런 현상이 나타나는지) */
+  interpretation?: string;
+  /** 주의사항 */
+  caution?: string;
+  /** 시그널 목록 */
+  signals?: InsightSignal[];
+  /** 인사이트 생성 근거 데이터 스냅샷 */
+  sourceData?: SourceDataSnapshot;
+  /** 인사이트 생성 시각 (createdAt과 별도로 실제 데이터 기준 시각) */
+  generatedAt?: string;
 }
 
 /** 인사이트 액션 버튼 */
@@ -76,6 +122,8 @@ export const TYPE_LABELS: Record<InsightType | "all", string> = {
   "my-summary": "MY 관련",
   "theme-news": "테마/뉴스",
   "top-mover": "특징주",
+  "supply-demand": "수급 분석",
+  "volume-surge": "거래량 급등",
   guide: "가이드",
 };
 

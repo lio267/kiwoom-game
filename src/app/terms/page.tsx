@@ -108,7 +108,7 @@ export default function TermsPage() {
           <h2>제11조 (문의)</h2>
           <p>서비스 이용에 관한 문의는 아래로 연락해 주시기 바랍니다.</p>
           <ul>
-            <li>이메일: contact@liv.ai</li>
+            <li>이메일: gor9090@naver.com</li>
             <li>웹사이트: https://lioview.co.kr</li>
           </ul>
 

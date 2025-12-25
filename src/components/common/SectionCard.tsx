@@ -78,7 +78,10 @@ export function SectionCard({
         radiusMap[radius],
         shadowMap[shadow],
         hover && "hover:-translate-y-1 hover:shadow-xl hover:border-primary/30",
-        featured && "border-amber-500/30 bg-gradient-to-br from-amber-500/5 to-transparent ring-1 ring-amber-500/20",
+        featured && gradient === "amber" && "border-amber-500/30 bg-gradient-to-br from-amber-500/5 to-transparent ring-1 ring-amber-500/20",
+        featured && gradient === "indigo" && "border-indigo-500/30 bg-gradient-to-br from-indigo-500/5 to-transparent ring-1 ring-indigo-500/20 dark:border-indigo-400/20 dark:from-indigo-500/10",
+        featured && gradient === "violet" && "border-violet-500/30 bg-gradient-to-br from-violet-500/5 to-transparent ring-1 ring-violet-500/20",
+        featured && gradient === "emerald" && "border-emerald-500/30 bg-gradient-to-br from-emerald-500/5 to-transparent ring-1 ring-emerald-500/20",
         className
       )}
     >

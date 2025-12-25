@@ -25,23 +25,29 @@ const TYPE_ICONS: Record<InsightType, string> = {
   "my-summary": "⭐",
   "theme-news": "📰",
   "top-mover": "📊",
+  "supply-demand": "📈",
+  "volume-surge": "🔥",
   guide: "📚",
 };
 
-/** 인사이트 타입별 배경색 (다크모드: 어두운 톤 + 명확한 테두리) */
+/** 인사이트 타입별 배경색 (다크모드: #0F1115~#151922 톤) */
 const TYPE_COLORS: Record<InsightType, string> = {
-  "my-summary": "bg-amber-50 dark:bg-[#1C1A14] border-amber-200 dark:border-amber-700/50",
-  "theme-news": "bg-blue-50 dark:bg-[#0D1926] border-blue-200 dark:border-blue-700/50",
-  "top-mover": "bg-slate-50 dark:bg-[#161B22] border-slate-200 dark:border-zinc-700",
-  guide: "bg-emerald-50 dark:bg-[#0D1F12] border-emerald-200 dark:border-emerald-700/50",
+  "my-summary": "bg-amber-50 dark:bg-[#151310] border-amber-200 dark:border-amber-800/40",
+  "theme-news": "bg-blue-50 dark:bg-[#0F1318] border-blue-200 dark:border-blue-800/40",
+  "top-mover": "bg-slate-50 dark:bg-[#12151A] border-slate-200 dark:border-zinc-800",
+  "supply-demand": "bg-indigo-50 dark:bg-[#10121A] border-indigo-200 dark:border-indigo-800/40",
+  "volume-surge": "bg-orange-50 dark:bg-[#151210] border-orange-200 dark:border-orange-800/40",
+  guide: "bg-emerald-50 dark:bg-[#0F1512] border-emerald-200 dark:border-emerald-800/40",
 };
 
-/** 아이콘 배지 스타일 (다크모드: 불투명 배경) */
+/** 아이콘 배지 스타일 (다크모드: 더 선명한 배경) */
 const TYPE_ICON_BADGE: Record<InsightType, string> = {
-  "my-summary": "bg-amber-100 dark:bg-amber-900/60",
-  "theme-news": "bg-blue-100 dark:bg-blue-900/60",
-  "top-mover": "bg-slate-100 dark:bg-zinc-800",
-  guide: "bg-emerald-100 dark:bg-emerald-900/60",
+  "my-summary": "bg-amber-100 dark:bg-amber-900/50",
+  "theme-news": "bg-blue-100 dark:bg-blue-900/50",
+  "top-mover": "bg-slate-100 dark:bg-zinc-700/60",
+  "supply-demand": "bg-indigo-100 dark:bg-indigo-900/50",
+  "volume-surge": "bg-orange-100 dark:bg-orange-900/50",
+  guide: "bg-emerald-100 dark:bg-emerald-900/50",
 };
 
 /** 중요도별 강조 스타일 (토스 스타일 - 미묘한 강조) */
@@ -178,7 +184,7 @@ export const InsightCard = memo(function InsightCard({
             {TYPE_ICONS[insight.type]}
           </span>
           <div>
-            <h3 className="text-lg font-semibold text-foreground md:text-xl leading-snug">
+            <h3 className="text-lg font-semibold md:text-xl leading-snug" style={{ color: "var(--insight-title)" }}>
               {insight.title}
             </h3>
             {/* 태그 */}
@@ -206,9 +212,71 @@ export const InsightCard = memo(function InsightCard({
       </div>
 
       {/* 본문 */}
-      <p className="mt-4 whitespace-pre-line text-base leading-relaxed text-card-foreground max-w-prose">
+      <p className="mt-4 whitespace-pre-line text-base leading-relaxed max-w-prose" style={{ color: "var(--insight-body)" }}>
         {insight.body}
       </p>
+
+      {/* 시그널 배지 */}
+      {insight.signals && insight.signals.length > 0 && (
+        <div className="mt-4 flex flex-wrap gap-2">
+          {insight.signals.map((signal, idx) => (
+            <span
+              key={idx}
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium",
+                signal.sentiment === "positive" && "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300",
+                signal.sentiment === "negative" && "bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300",
+                signal.sentiment === "neutral" && "bg-slate-100 text-slate-700 dark:bg-zinc-700 dark:text-zinc-300"
+              )}
+            >
+              <span>{signal.label}</span>
+              {signal.value && <span className="font-semibold">{signal.value}</span>}
+            </span>
+          ))}
+        </div>
+      )}
+
+      {/* 해석 섹션 */}
+      {insight.interpretation && (
+        <div
+          className="mt-4 rounded-lg border p-4"
+          style={{
+            backgroundColor: "var(--insight-interpretation-bg)",
+            borderColor: "var(--insight-interpretation-border)",
+          }}
+        >
+          <div className="flex items-start gap-2">
+            <span style={{ color: "var(--insight-interpretation-text)" }}>💡</span>
+            <div>
+              <p className="text-xs font-semibold" style={{ color: "var(--insight-interpretation-text)" }}>해석</p>
+              <p className="mt-1 text-sm leading-relaxed" style={{ color: "var(--insight-interpretation-text)" }}>
+                {insight.interpretation}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 주의사항 섹션 */}
+      {insight.caution && (
+        <div
+          className="mt-3 rounded-lg border p-4"
+          style={{
+            backgroundColor: "var(--insight-caution-bg)",
+            borderColor: "var(--insight-caution-border)",
+          }}
+        >
+          <div className="flex items-start gap-2">
+            <span style={{ color: "var(--insight-caution-text)" }}>⚠️</span>
+            <div>
+              <p className="text-xs font-semibold" style={{ color: "var(--insight-caution-text)" }}>주의</p>
+              <p className="mt-1 text-sm leading-relaxed" style={{ color: "var(--insight-caution-text)" }}>
+                {insight.caution}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* 관련 종목 - 토스 스타일 */}
       <RelatedStocksSection codes={insight.relatedStockCodes} />

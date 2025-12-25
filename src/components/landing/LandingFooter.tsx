@@ -166,9 +166,8 @@ export function LandingFooter() {
               <ul className="mt-4 space-y-3">
                 <li>
                   <span className="text-sm text-muted-foreground">
-                    contact@liv.ai
+                    gor9090@naver.com
                   </span>
-                  <span className="ml-2 text-xs text-muted-foreground">(준비 중)</span>
                 </li>
               </ul>
               <div className="mt-6">

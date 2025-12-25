@@ -155,7 +155,7 @@ export default function PrivacyPage() {
 
           <h3>권리 행사 방법</h3>
           <ul>
-            <li>이메일: contact@liv.ai</li>
+            <li>이메일: gor9090@naver.com</li>
             <li>요청 시 본인 확인 절차를 거친 후 처리합니다.</li>
             <li>요청일로부터 10일 이내에 조치하고 결과를 통지합니다.</li>
           </ul>
@@ -172,7 +172,7 @@ export default function PrivacyPage() {
           <h2>제9조 (개인정보 보호책임자)</h2>
           <p>서비스의 개인정보 처리에 관한 업무를 총괄하는 개인정보 보호책임자는 다음과 같습니다.</p>
           <ul>
-            <li>이메일: contact@liv.ai</li>
+            <li>이메일: gor9090@naver.com</li>
           </ul>
           <p>개인정보 침해에 대한 피해 구제, 상담 등이 필요한 경우 다음 기관에 문의할 수 있습니다.</p>
           <ul>

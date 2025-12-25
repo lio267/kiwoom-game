@@ -119,9 +119,9 @@ export function FAQSection() {
           <p className="text-sm text-muted-foreground">
             더 궁금한 점이 있으신가요?{" "}
             <span className="font-medium text-foreground">
-              contact@liv.ai
+              gor9090@naver.com
             </span>
-            로 문의해주세요 <span className="text-muted-foreground">(준비 중)</span>
+            으로 문의해주세요
           </p>
         </div>
       </div>
