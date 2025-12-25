@@ -6,8 +6,6 @@ import type {
   ChartTimeframe,
   Industry,
   KiwoomChartResponseDTO,
-  KiwoomIndustryListResponseDTO,
-  KiwoomIndustryStocksResponseDTO,
   KiwoomSnapshotDTO,
   KiwoomStockListResponseDTO,
   StockItem,
@@ -22,11 +20,13 @@ import {
   normalizeCandleRows,
 } from "@/lib/mapper/candle.mapper";
 import {
-  mapIndustryList,
-  mapIndustryStocks,
   mapSnapshot,
   mapStockListEntry,
 } from "@/lib/mapper/stock.mapper";
+
+// ❌ Industry API 관련 import 제거됨
+// 사유: /uapi/domestic-stock 경로는 HTS/OpenAPI 전용으로 서버(EC2)에서 8050 에러 발생
+// KiwoomIndustryListResponseDTO, KiwoomIndustryStocksResponseDTO, mapIndustryList, mapIndustryStocks
 
 type ChartResponseKey = keyof Pick<
   KiwoomChartResponseDTO,
@@ -179,55 +179,53 @@ export async function getStockSnapshot(code: string): Promise<StockSnapshot> {
   return mapSnapshot(payload);
 }
 
+// ❌ fetchIndustryList, fetchIndustryStocks 비활성화
+// 사유: /uapi/domestic-stock 경로는 HTS/OpenAPI 전용으로 서버(EC2)에서 8050 에러 발생
+// REST API에서 업종 조회 API는 공식 지원되지 않음
+
+/**
+ * @deprecated 서버(EC2)에서 사용 불가 - 8050 에러 발생
+ * /uapi/domestic-stock 경로는 HTS/OpenAPI 전용입니다.
+ * REST API에서 업종 조회 API가 공식 지원되지 않아 항상 빈 배열을 반환합니다.
+ */
 export async function fetchIndustryList(): Promise<Industry[]> {
-  // 업종(테마) TR은 rate limit 적용 (1초 간격)
-  const data = await kiwoomFetchWithRateLimit<KiwoomIndustryListResponseDTO>(
-    TR.INDUSTRY_LIST,
-    {
-      fid_cond_mrkt_div_code: "J",
-    },
-    "theme"
+  console.warn(
+    "[quote] fetchIndustryList는 서버(EC2)에서 사용 불가합니다. " +
+    "/uapi/domestic-stock 경로는 HTS/OpenAPI 전용이며 8050 에러가 발생합니다. " +
+    "REST API에서 업종 조회 API가 공식 지원되지 않아 빈 배열을 반환합니다."
   );
-  return mapIndustryList(data.output);
+  return [];
 }
 
+/**
+ * @deprecated 서버(EC2)에서 사용 불가 - 8050 에러 발생
+ * /uapi/domestic-stock 경로는 HTS/OpenAPI 전용입니다.
+ * REST API에서 업종 조회 API가 공식 지원되지 않아 항상 빈 배열을 반환합니다.
+ */
 export async function fetchIndustryStocks(
   industryCode: string
 ): Promise<string[]> {
-  // 업종(테마) TR은 rate limit 적용 (1초 간격)
-  const data = await kiwoomFetchWithRateLimit<KiwoomIndustryStocksResponseDTO>(
-    TR.INDUSTRY_STOCKS,
-    {
-      fid_cond_mrkt_div_code: "J",
-      fid_input_upj_code: industryCode,
-    },
-    "theme"
+  console.warn(
+    `[quote] fetchIndustryStocks(${industryCode})는 서버(EC2)에서 사용 불가합니다. ` +
+    "/uapi/domestic-stock 경로는 HTS/OpenAPI 전용이며 8050 에러가 발생합니다. " +
+    "REST API에서 업종 조회 API가 공식 지원되지 않아 빈 배열을 반환합니다."
   );
-  return mapIndustryStocks(data.output);
+  return [];
 }
 
 /**
- * 안전한 Industry 목록 조회 (에러 시 빈 배열 반환)
+ * @deprecated 서버(EC2)에서 사용 불가
  */
 export async function fetchIndustryListSafe(): Promise<Industry[]> {
-  try {
-    return await fetchIndustryList();
-  } catch (error) {
-    console.warn("[quote] fetchIndustryList failed, returning empty:", error);
-    return [];
-  }
+  return [];
 }
 
 /**
- * 안전한 Industry 종목 조회 (에러 시 빈 배열 반환)
+ * @deprecated 서버(EC2)에서 사용 불가
  */
 export async function fetchIndustryStocksSafe(
   industryCode: string
 ): Promise<string[]> {
-  try {
-    return await fetchIndustryStocks(industryCode);
-  } catch (error) {
-    console.warn(`[quote] fetchIndustryStocks(${industryCode}) failed, returning empty:`, error);
-    return [];
-  }
+  void industryCode; // unused parameter warning 방지
+  return [];
 }

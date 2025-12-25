@@ -1,10 +1,9 @@
 import { DEFAULT_STOCK_CODE } from "@/lib/constants/kiwoom";
 import {
-  findMockIndustry,
   findMockStock,
   listMockStocks,
-  MOCK_INDUSTRIES,
 } from "@/lib/kiwoom/mock/mock-data";
+// ❌ findMockIndustry, MOCK_INDUSTRIES 제거됨 (Industry API 비활성화)
 import { KiwoomTR, TR } from "./endpoint-map";
 
 type CandleSample = {
@@ -176,19 +175,8 @@ const buildAccountEval = () => {
   };
 };
 
-const formatIndustryList = () =>
-  MOCK_INDUSTRIES.map((industry) => ({
-    upj_cd: industry.code,
-    upj_nm: industry.name,
-  }));
-
-const formatIndustryStocks = (code?: string) => {
-  const industry = findMockIndustry(code);
-  if (!industry) {
-    return [];
-  }
-  return industry.stocks.map((stk) => ({ stk_cd: stk }));
-};
+// ❌ formatIndustryList, formatIndustryStocks 제거됨 (Industry API 비활성화)
+// 사유: /uapi/domestic-stock 경로는 HTS/OpenAPI 전용으로 서버(EC2)에서 8050 에러 발생
 
 export async function mockKiwoomFetch<T>(
   tr: KiwoomTR,
@@ -329,24 +317,9 @@ export async function mockKiwoomFetch<T>(
     case TR.ACCOUNT_EVAL: {
       return buildAccountEval() as T;
     }
-    case TR.INDUSTRY_LIST: {
-      return {
-        return_code: 0,
-        return_msg: "mock",
-        output: formatIndustryList(),
-      } as T;
-    }
-    case TR.INDUSTRY_STOCKS: {
-      return {
-        return_code: 0,
-        return_msg: "mock",
-        output: formatIndustryStocks(
-          typeof body?.fid_input_upj_code === "string"
-            ? body?.fid_input_upj_code
-            : undefined
-        ),
-      } as T;
-    }
+    // ❌ INDUSTRY_LIST, INDUSTRY_STOCKS mock 제거됨
+    // 사유: /uapi/domestic-stock 경로는 HTS/OpenAPI 전용으로 서버(EC2)에서 8050 에러 발생
+    // REST API에서 업종 조회 API가 공식 지원되지 않아 mock도 불필요
     default: {
       throw new Error(`[mockKiwoomFetch] Unsupported TR: ${tr}`);
     }
