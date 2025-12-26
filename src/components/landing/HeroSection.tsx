@@ -44,6 +44,7 @@ export function HeroSection() {
             <NavLink href="/compare">종목 비교</NavLink>
             <NavLink href="/ai-insights">AI 인사이트</NavLink>
             <NavLink href="/stock-guide">투자 가이드</NavLink>
+            <NavLink href="/practice">투자 게임</NavLink>
           </div>
 
           {/* 우측 영역 */}

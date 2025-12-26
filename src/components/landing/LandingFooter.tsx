@@ -72,6 +72,7 @@ export function LandingFooter() {
                 { label: "종목 비교", href: "/compare" },
                 { label: "AI 인사이트", href: "/ai-insights" },
                 { label: "투자 가이드", href: "/stock-guide" },
+                { label: "투자 게임", href: "/practice" },
                 { label: "FAQ", href: "#faq" },
               ].map((link) => (
                 <Link
@@ -148,6 +149,7 @@ export function LandingFooter() {
               <ul className="mt-4 space-y-3">
                 {[
                   { label: "투자 가이드", href: "/stock-guide" },
+                  { label: "투자 게임", href: "/practice" },
                   { label: "용어 사전", href: "/stock-guide" },
                   { label: "자주 묻는 질문", href: "#faq" },
                 ].map((link) => (

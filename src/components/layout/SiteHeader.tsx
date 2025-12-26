@@ -12,6 +12,7 @@ const navItems = [
   { href: "/ai-insights", label: "AI 코멘터리", icon: "🤖" },
   { href: "/insights", label: "인사이트", icon: "💡" },
   { href: "/stock-guide", label: "투자 가이드", icon: "📚" },
+  { href: "/practice", label: "투자 게임", icon: "🎮" },
 ];
 
 export function SiteHeader() {
