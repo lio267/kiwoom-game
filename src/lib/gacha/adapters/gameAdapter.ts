@@ -6,7 +6,9 @@
 import { useModifierStore } from "../stores/modifierStore";
 import { useHeroStore, type SkillActivation } from "../stores/heroStore";
 import { useItemStore, type ItemUseResult } from "../stores/itemStore";
-import type { Modifier, SkillEffect, ItemEffect } from "../types";
+import { getHeroById } from "../data/heroes";
+import type { Modifier, SkillEffect, ItemEffect, HeroGrade, MaintenanceResult, Deck } from "../types";
+import { MAINTENANCE_CONFIG } from "../types";
 
 // ============================================
 // 게임 스토어 인터페이스 (의존성 주입용)
@@ -89,6 +91,63 @@ export function applyGoldRewardModifier(baseGold: number): number {
 export function applyMaintenanceCostModifier(baseCost: number): number {
   const multiplier = useModifierStore.getState().getModifierValue("maintenance_cost");
   return Math.floor(baseCost * multiplier);
+}
+
+/**
+ * 덱 영웅 기반 유지비 계산
+ * @param deck - 현재 덱 상태
+ * @param towerCount - 배치된 타워 수
+ * @param waveModifier - 웨이브별 유지비 배율
+ * @returns 계산된 유지비 상세
+ */
+export function calculateHeroMaintenance(
+  deck: Deck,
+  towerCount: number,
+  waveModifier: number = 1.0
+): {
+  baseCost: number;
+  gradeBonus: number;
+  flatDelta: number;
+  multiplier: number;
+  finalCost: number;
+} {
+  // 덱 영웅 정보 수집
+  const deckHeroes = deck
+    .filter((slot) => slot.heroId !== null)
+    .map((slot) => getHeroById(slot.heroId!))
+    .filter(Boolean);
+
+  // 기본 유지비: 타워 + 덱 영웅
+  const towerCost = towerCount * MAINTENANCE_CONFIG.towerCostPerUnit;
+  const heroCost = deckHeroes.length * MAINTENANCE_CONFIG.heroCostPerUnit;
+  const baseCost = towerCost + heroCost;
+
+  // 등급별 가중치
+  const gradeBonus = deckHeroes.reduce((sum, hero) => {
+    if (!hero) return sum;
+    return sum + MAINTENANCE_CONFIG.gradeWeights[hero.grade as HeroGrade];
+  }, 0);
+
+  // 아이템/모디파이어 효과 (현재는 기본값)
+  const flatDelta = 0;
+
+  // 최종 배율: 웨이브 배율 × 가챠 모디파이어 배율
+  const gachaMultiplier = useModifierStore.getState().getModifierValue("maintenance_cost");
+  const multiplier = waveModifier * gachaMultiplier;
+
+  // 최종 유지비 계산
+  const finalCost = Math.max(
+    0,
+    Math.floor((baseCost + gradeBonus + flatDelta) * multiplier)
+  );
+
+  return {
+    baseCost,
+    gradeBonus,
+    flatDelta,
+    multiplier,
+    finalCost,
+  };
 }
 
 // ============================================

@@ -13,9 +13,17 @@ import { getHeroById } from "../data/heroes";
 // 스토어 타입 정의
 // ============================================
 
+interface PersistentModifier {
+  id: string;
+  modifier: Modifier;
+  source: string;
+}
+
 interface ModifierStoreState {
   // 임시 모디파이어 (스킬, 아이템 사용 등)
   timedModifiers: TimedModifier[];
+  // 영구 모디파이어 (카드 장착 등)
+  persistentModifiers: PersistentModifier[];
 
   // 액션
   addTimedModifier: (
@@ -25,6 +33,10 @@ interface ModifierStoreState {
   ) => void;
   updateTimedModifiers: (currentTime: number) => void;
   clearAllTimedModifiers: () => void;
+
+  // 영구 모디파이어 액션
+  addModifier: (modifier: Modifier, source: string) => void;
+  clearModifiersBySource: (source: string) => void;
 
   // 계산된 값 조회
   getModifierValue: (target: ModifierTarget) => number;
@@ -64,6 +76,7 @@ let modifierIdCounter = 0;
 
 export const useModifierStore = create<ModifierStoreState>((set, get) => ({
   timedModifiers: [],
+  persistentModifiers: [],
 
   addTimedModifier: (modifier, durationSec, source) => {
     const id = `timed_${++modifierIdCounter}`;
@@ -89,13 +102,32 @@ export const useModifierStore = create<ModifierStoreState>((set, get) => ({
     set({ timedModifiers: [] });
   },
 
+  // 영구 모디파이어 액션
+  addModifier: (modifier, source) => {
+    const id = `persistent_${++modifierIdCounter}`;
+    set((state) => ({
+      persistentModifiers: [
+        ...state.persistentModifiers,
+        { id, modifier, source },
+      ],
+    }));
+  },
+
+  clearModifiersBySource: (source) => {
+    set((state) => ({
+      persistentModifiers: state.persistentModifiers.filter(
+        (pm) => pm.source !== source
+      ),
+    }));
+  },
+
   getModifierValue: (target) => {
     const allModifiers = get().getAllModifiers();
     return calculateModifierValue(allModifiers, target);
   },
 
   getAllModifiers: () => {
-    const { timedModifiers } = get();
+    const { timedModifiers, persistentModifiers } = get();
     const allModifiers: Modifier[] = [];
 
     // 1. 덱 패시브 스킬
@@ -137,6 +169,11 @@ export const useModifierStore = create<ModifierStoreState>((set, get) => ({
     // 3. 임시 모디파이어
     for (const tm of timedModifiers) {
       allModifiers.push(tm.modifier);
+    }
+
+    // 4. 영구 모디파이어 (카드 등)
+    for (const pm of persistentModifiers) {
+      allModifiers.push(pm.modifier);
     }
 
     return allModifiers;

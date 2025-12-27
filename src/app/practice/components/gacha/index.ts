@@ -10,3 +10,7 @@ export { DeckTab } from "./DeckTab";
 export { ShopTab } from "./ShopTab";
 export { SkillBar } from "./SkillBar";
 export { BuffDisplay } from "./BuffDisplay";
+export { DebugPanel } from "./DebugPanel";
+export { MaintenanceCard } from "./MaintenanceCard";
+export { HelpDialog, useHelpDialog } from "./HelpDialog";
+export { HeroDeployPanel, DeployedHeroIndicator } from "./HeroDeployPanel";

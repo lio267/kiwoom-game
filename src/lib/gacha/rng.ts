@@ -24,14 +24,34 @@ export class SeededRNG {
    * min~max 사이의 정수 반환 (포함)
    */
   nextInt(min: number, max: number): number {
+    // 안전성 검사: min이 max보다 크면 swap
+    if (min > max) {
+      [min, max] = [max, min];
+    }
     return Math.floor(this.next() * (max - min + 1)) + min;
   }
 
   /**
    * 배열에서 랜덤 요소 선택
+   * @throws Error if array is empty
    */
   pick<T>(array: T[]): T {
-    return array[this.nextInt(0, array.length - 1)];
+    if (!array || array.length === 0) {
+      throw new Error("[RNG] Cannot pick from empty array");
+    }
+    const index = this.nextInt(0, array.length - 1);
+    return array[index];
+  }
+
+  /**
+   * 배열에서 랜덤 요소 선택 (안전한 버전 - undefined 반환 가능)
+   */
+  pickSafe<T>(array: T[]): T | undefined {
+    if (!array || array.length === 0) {
+      return undefined;
+    }
+    const index = this.nextInt(0, array.length - 1);
+    return array[index];
   }
 
   /**
@@ -40,7 +60,15 @@ export class SeededRNG {
    * @returns 선택된 인덱스
    */
   weightedPick(weights: number[]): number {
+    if (!weights || weights.length === 0) {
+      return 0;
+    }
+
     const total = weights.reduce((a, b) => a + b, 0);
+    if (total <= 0) {
+      return 0;
+    }
+
     let r = this.next() * total;
 
     for (let i = 0; i < weights.length; i++) {

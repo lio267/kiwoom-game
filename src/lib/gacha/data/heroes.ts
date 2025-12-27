@@ -1,9 +1,24 @@
 /**
  * 영웅 데이터 정의
  * 18명의 영웅 (등급별 분배)
+ *
+ * baseStats는 레벨1, 1성 기준 중립값입니다.
+ * 실제 전투에서는 등급/별/레벨 배율이 적용됩니다.
  */
 
-import type { HeroDefinition, HeroGrade } from "../types";
+import type { HeroDefinition, HeroGrade, HeroBaseStats } from "../types";
+
+// ============================================
+// 등급별 기본 스탯 템플릿
+// ============================================
+
+const BASE_STATS_TEMPLATE: Record<HeroGrade, HeroBaseStats> = {
+  C: { damage: 12, attackSpeed: 900, range: 90, critChance: 0.05, critDamage: 1.5 },
+  B: { damage: 15, attackSpeed: 850, range: 95, critChance: 0.06, critDamage: 1.55 },
+  A: { damage: 18, attackSpeed: 800, range: 100, critChance: 0.08, critDamage: 1.6 },
+  S: { damage: 22, attackSpeed: 750, range: 105, critChance: 0.10, critDamage: 1.7 },
+  SS: { damage: 28, attackSpeed: 700, range: 110, critChance: 0.12, critDamage: 1.8 },
+};
 
 export const HEROES: HeroDefinition[] = [
   // ============================================
@@ -15,6 +30,13 @@ export const HEROES: HeroDefinition[] = [
     grade: "SS",
     description: "장기 가치투자의 대가. 인내심과 복리의 마법을 믿는다.",
     icon: "🧙‍♂️",
+    baseStats: {
+      damage: 30,
+      attackSpeed: 750,   // 느리지만 강력함
+      range: 115,
+      critChance: 0.15,
+      critDamage: 2.0,
+    },
     passiveSkill: {
       id: "compound_magic",
       name: "복리의 마법",
@@ -35,6 +57,13 @@ export const HEROES: HeroDefinition[] = [
     grade: "SS",
     description: "10배 수익의 전설. 숨겨진 가치를 발굴한다.",
     icon: "🦅",
+    baseStats: {
+      damage: 35,
+      attackSpeed: 650,   // 빠르고 강력함
+      range: 105,
+      critChance: 0.18,
+      critDamage: 2.2,
+    },
     passiveSkill: {
       id: "ten_bagger",
       name: "텐배거 본능",
@@ -59,6 +88,13 @@ export const HEROES: HeroDefinition[] = [
     grade: "S",
     description: "모든 경제 환경에서 살아남는 포트폴리오의 대가.",
     icon: "🌦️",
+    baseStats: {
+      damage: 20,
+      attackSpeed: 800,
+      range: 120,         // 넓은 사거리
+      critChance: 0.10,
+      critDamage: 1.7,
+    },
     passiveSkill: {
       id: "all_weather",
       name: "올웨더 전략",
@@ -81,6 +117,13 @@ export const HEROES: HeroDefinition[] = [
     grade: "S",
     description: "파괴적 혁신에 투자하는 대담한 비전가.",
     icon: "🚀",
+    baseStats: {
+      damage: 26,
+      attackSpeed: 700,   // 빠른 공격
+      range: 100,
+      critChance: 0.12,
+      critDamage: 1.8,
+    },
     passiveSkill: {
       id: "innovation_bet",
       name: "혁신 베팅",
@@ -101,6 +144,13 @@ export const HEROES: HeroDefinition[] = [
     grade: "S",
     description: "시장의 비효율을 파고드는 투기의 천재.",
     icon: "⚗️",
+    baseStats: {
+      damage: 24,
+      attackSpeed: 650,   // 매우 빠름
+      range: 95,
+      critChance: 0.15,
+      critDamage: 1.9,
+    },
     passiveSkill: {
       id: "reflexivity",
       name: "재귀성 이론",
@@ -127,6 +177,13 @@ export const HEROES: HeroDefinition[] = [
     grade: "A",
     description: "수학적 모델로 시장을 분석하는 데이터 과학자.",
     icon: "📊",
+    baseStats: {
+      damage: 16,
+      attackSpeed: 750,
+      range: 105,
+      critChance: 0.10,
+      critDamage: 1.65,
+    },
     passiveSkill: {
       id: "algorithmic_edge",
       name: "알고리즘 우위",
@@ -149,6 +206,13 @@ export const HEROES: HeroDefinition[] = [
     grade: "A",
     description: "안정적인 배당 수익을 추구하는 인컴 투자자.",
     icon: "💰",
+    baseStats: {
+      damage: 14,
+      attackSpeed: 850,
+      range: 110,
+      critChance: 0.08,
+      critDamage: 1.6,
+    },
     passiveSkill: {
       id: "dividend_income",
       name: "배당 수입",
@@ -169,6 +233,13 @@ export const HEROES: HeroDefinition[] = [
     grade: "A",
     description: "고정수익 자산의 달인. 안정성을 추구한다.",
     icon: "📜",
+    baseStats: {
+      damage: 12,
+      attackSpeed: 900,
+      range: 115,
+      critChance: 0.06,
+      critDamage: 1.55,
+    },
     passiveSkill: {
       id: "fixed_income",
       name: "고정 수입",
@@ -191,6 +262,13 @@ export const HEROES: HeroDefinition[] = [
     grade: "A",
     description: "시장의 추세를 따라 빠르게 움직이는 단타 전문가.",
     icon: "📈",
+    baseStats: {
+      damage: 20,
+      attackSpeed: 700,
+      range: 90,
+      critChance: 0.12,
+      critDamage: 1.7,
+    },
     passiveSkill: {
       id: "trend_following",
       name: "추세 추종",
@@ -215,6 +293,13 @@ export const HEROES: HeroDefinition[] = [
     grade: "B",
     description: "분산투자의 기본을 실천하는 현명한 개인투자자.",
     icon: "📦",
+    baseStats: {
+      damage: 14,
+      attackSpeed: 850,
+      range: 100,
+      critChance: 0.06,
+      critDamage: 1.55,
+    },
     passiveSkill: {
       id: "diversification",
       name: "분산 효과",
@@ -237,6 +322,13 @@ export const HEROES: HeroDefinition[] = [
     grade: "B",
     description: "꾸준한 저축으로 자산을 불리는 성실한 투자자.",
     icon: "🏦",
+    baseStats: {
+      damage: 12,
+      attackSpeed: 900,
+      range: 95,
+      critChance: 0.05,
+      critDamage: 1.5,
+    },
     passiveSkill: {
       id: "compound_savings",
       name: "복리 저축",
@@ -257,6 +349,13 @@ export const HEROES: HeroDefinition[] = [
     grade: "B",
     description: "변동성을 견디며 장기 보유하는 암호화폐 신봉자.",
     icon: "₿",
+    baseStats: {
+      damage: 18,
+      attackSpeed: 800,
+      range: 85,
+      critChance: 0.10,
+      critDamage: 1.7,
+    },
     passiveSkill: {
       id: "diamond_hands",
       name: "다이아몬드 핸즈",
@@ -277,6 +376,13 @@ export const HEROES: HeroDefinition[] = [
     grade: "B",
     description: "실물 자산의 안정성을 믿는 전통적 투자자.",
     icon: "🏠",
+    baseStats: {
+      damage: 13,
+      attackSpeed: 900,
+      range: 105,
+      critChance: 0.05,
+      critDamage: 1.5,
+    },
     passiveSkill: {
       id: "tangible_asset",
       name: "실물 자산",
@@ -297,6 +403,13 @@ export const HEROES: HeroDefinition[] = [
     grade: "B",
     description: "환율 변동에서 기회를 찾는 글로벌 투자자.",
     icon: "💱",
+    baseStats: {
+      damage: 16,
+      attackSpeed: 800,
+      range: 90,
+      critChance: 0.08,
+      critDamage: 1.6,
+    },
     passiveSkill: {
       id: "currency_hedge",
       name: "환헷지",
@@ -323,6 +436,13 @@ export const HEROES: HeroDefinition[] = [
     grade: "C",
     description: "주식 투자를 막 시작한 열정적인 초보자.",
     icon: "🐣",
+    baseStats: {
+      damage: 10,
+      attackSpeed: 950,
+      range: 85,
+      critChance: 0.05,
+      critDamage: 1.5,
+    },
     passiveSkill: {
       id: "beginners_luck",
       name: "초심자의 행운",
@@ -343,6 +463,13 @@ export const HEROES: HeroDefinition[] = [
     grade: "C",
     description: "원금 보장만을 추구하는 극도로 보수적인 투자자.",
     icon: "🐢",
+    baseStats: {
+      damage: 8,
+      attackSpeed: 1000,
+      range: 95,
+      critChance: 0.03,
+      critDamage: 1.4,
+    },
     passiveSkill: {
       id: "principal_protection",
       name: "원금 보호",
@@ -365,6 +492,13 @@ export const HEROES: HeroDefinition[] = [
     grade: "C",
     description: "기술적 분석에 빠진 패턴 추종자.",
     icon: "📉",
+    baseStats: {
+      damage: 11,
+      attackSpeed: 900,
+      range: 90,
+      critChance: 0.06,
+      critDamage: 1.5,
+    },
     passiveSkill: {
       id: "pattern_recognition",
       name: "패턴 인식",
@@ -387,6 +521,13 @@ export const HEROES: HeroDefinition[] = [
     grade: "C",
     description: "SNS 트렌드를 따라 투자하는 소셜 투자자.",
     icon: "🦍",
+    baseStats: {
+      damage: 14,
+      attackSpeed: 850,
+      range: 80,
+      critChance: 0.08,
+      critDamage: 1.6,
+    },
     passiveSkill: {
       id: "viral_power",
       name: "바이럴 파워",
@@ -403,12 +544,56 @@ export const HEROES: HeroDefinition[] = [
   },
 ];
 
-// 등급별 영웅 필터링 헬퍼
+// ============================================
+// 헬퍼 함수
+// ============================================
+
+/** 등급별 영웅 필터링 */
 export function getHeroesByGrade(grade: HeroGrade): HeroDefinition[] {
   return HEROES.filter((h) => h.grade === grade);
 }
 
-// ID로 영웅 찾기
+/** ID로 영웅 찾기 */
 export function getHeroById(id: string): HeroDefinition | undefined {
   return HEROES.find((h) => h.id === id);
+}
+
+/** 등급별 영웅 수 확인 */
+export function getHeroCountByGrade(): Record<HeroGrade, number> {
+  const counts: Record<HeroGrade, number> = { C: 0, B: 0, A: 0, S: 0, SS: 0 };
+  for (const hero of HEROES) {
+    counts[hero.grade]++;
+  }
+  return counts;
+}
+
+/** 불변성 체크: 모든 등급에 영웅이 있는지 */
+export function checkHeroPoolInvariants(): { valid: boolean; errors: string[]; warnings: string[] } {
+  const errors: string[] = [];
+  const warnings: string[] = [];
+  const counts = getHeroCountByGrade();
+
+  for (const [grade, count] of Object.entries(counts)) {
+    if (count === 0) {
+      errors.push(`${grade}급 영웅 풀이 비어있습니다!`);
+    } else if (count < 2) {
+      warnings.push(`${grade}급 영웅이 ${count}명뿐입니다 (다양성 권장)`);
+    }
+  }
+
+  // 모든 영웅에 baseStats가 있는지 확인
+  for (const hero of HEROES) {
+    if (!hero.baseStats) {
+      errors.push(`${hero.id} 영웅에 baseStats가 없습니다!`);
+    } else {
+      if (hero.baseStats.damage <= 0) {
+        errors.push(`${hero.id} 영웅의 damage가 0 이하입니다!`);
+      }
+      if (hero.baseStats.attackSpeed <= 0) {
+        errors.push(`${hero.id} 영웅의 attackSpeed가 0 이하입니다!`);
+      }
+    }
+  }
+
+  return { valid: errors.length === 0, errors, warnings };
 }

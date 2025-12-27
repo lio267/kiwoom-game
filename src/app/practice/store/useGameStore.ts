@@ -11,8 +11,31 @@ import {
   applyEnemySpeedModifier,
   applyGoldRewardModifier,
   applyMaintenanceCostModifier,
+  calculateHeroMaintenance,
   updateGachaSystems,
+  useHeroStore,
+  MAINTENANCE_CONFIG,
+  type MaintenanceResult,
+  type DeployedHero,
+  updateHeroCombat,
+  cleanupHeroesOnGameOver,
+  type HeroProjectile,
 } from "@/lib/gacha";
+import {
+  STABILITY_EFFECT,
+  GROWTH_EFFECT,
+  AGGRESSIVE_EFFECT,
+  HIT_EFFECT_CONFIG,
+  getStabilitySlowPercent,
+  getStabilityDuration,
+  getGrowthMaxStacks,
+  getGrowthDamageMultiplier,
+  getGrowthStacksAfterWave,
+  getAggressiveCritChance,
+  getAggressiveCritDamage,
+  getAggressiveSplashDamage,
+  rollAggressiveAttack,
+} from "@/lib/balance";
 
 // ============================================
 // 타입 정의
@@ -52,6 +75,14 @@ export interface Waypoint {
   y: number;
 }
 
+/** 슬로우 디버프 (STABILITY 타워) */
+export interface SlowDebuff {
+  id: string;
+  slowPercent: number;  // 감속 비율 (0.15 = 15%)
+  expiresAt: number;    // 만료 시간 (performance.now() 기준)
+  sourceId: string;     // 발사체 ID
+}
+
 export interface Enemy {
   id: string;
   type: EnemyType;
@@ -64,6 +95,7 @@ export interface Enemy {
   currentWaypointIndex: number;
   goldReward: number;
   goldSteal: number; // 기회비용 적: 코어 도달시 골드 도둑
+  slowDebuffs: SlowDebuff[]; // STABILITY 슬로우 디버프 목록
 }
 
 export interface Tower {
@@ -77,6 +109,7 @@ export interface Tower {
   fireRate: number;
   lastFired: number;
   weakened: boolean; // 유지비 못 내면 약화
+  growthStacks?: number; // GROWTH 타워 누적 스택
 }
 
 export interface TowerSlot {
@@ -93,7 +126,25 @@ export interface Projectile {
   targetId: string;
   speed: number;
   damage: number;
-  towerType: TowerType;
+  towerType: TowerType | "HERO"; // 영웅 발사체 추가
+  isCrit?: boolean; // 크리티컬 여부 (AGGRESSIVE 또는 영웅)
+  isMiss?: boolean; // 미스 여부 (AGGRESSIVE)
+  towerLevel?: number; // 효과 계산용 타워 레벨
+  towerId?: string; // GROWTH 스택 추적용 타워 ID
+  heroInstanceId?: string; // 영웅 발사체의 경우 영웅 인스턴스 ID
+}
+
+/** 히트 이펙트 (시각적 피드백) */
+export type HitEffectType = "crit" | "splash" | "slow" | "stack" | "miss";
+
+export interface HitEffect {
+  id: string;
+  x: number;
+  y: number;
+  type: HitEffectType;
+  createdAt: number;
+  duration: number;
+  value?: number; // 데미지 또는 스택 표시용
 }
 
 /** 웨이브 정보 */
@@ -212,41 +263,41 @@ export const TOWER_CONFIGS: Record<TowerType, TowerConfig> = {
   },
 };
 
-/** 적 설정 - 초반 완화, 후반 강화 */
+/** 적 설정 - RPG 밸런스: 초반 쉬움, 중반 도전, 후반 극한 */
 export const ENEMY_CONFIGS: Record<EnemyType, EnemyConfig> = {
   VOLATILITY: {
     name: "변동성",
-    hp: 25,           // 40 → 25 (초반 완화)
-    speed: 2.0,       // 1.8 → 2.0
+    hp: 20,           // 25 → 20 (초반 더 쉽게)
+    speed: 1.8,       // 2.0 → 1.8 (약간 느리게)
     radius: 10,
-    goldReward: 6,    // 8 → 6
+    goldReward: 10,   // 6 → 10 (보상 증가!)
     goldSteal: 0,
     description: "빠르고 많이 온다",
   },
   BAD_NEWS: {
     name: "악재",
-    hp: 100,          // 150 → 100 (초반 완화)
-    speed: 0.5,       // 0.55 → 0.5 (초반 완화)
+    hp: 80,           // 100 → 80 (초반 완화)
+    speed: 0.55,      // 0.5 → 0.55
     radius: 18,
-    goldReward: 15,   // 20 → 15
+    goldReward: 25,   // 15 → 25 (보상 증가!)
     goldSteal: 0,
     description: "느리지만 단단하다",
   },
   OPPORTUNITY: {
     name: "기회비용",
-    hp: 70,           // 45 → 70
-    speed: 1.4,       // 1.2 → 1.4
+    hp: 50,           // 70 → 50 (잡기 쉽게)
+    speed: 1.5,       // 1.4 → 1.5 (더 빠르게 - 긴장감)
     radius: 14,
-    goldReward: 12,   // 15 → 12
-    goldSteal: 50,    // 30 → 50 (더 많이 훔침!)
+    goldReward: 20,   // 12 → 20 (보상 증가!)
+    goldSteal: 40,    // 50 → 40 (덜 훔침)
     description: "놓치면 손해가 크다",
   },
   OVERHEAT: {
     name: "과열",
-    hp: 350,          // 200 → 350
-    speed: 0.4,       // 0.35 → 0.4
+    hp: 250,          // 350 → 250 (보스 완화)
+    speed: 0.45,      // 0.4 → 0.45
     radius: 24,
-    goldReward: 40,   // 50 → 40
+    goldReward: 60,   // 40 → 60 (보스 보상 증가!)
     goldSteal: 0,
     description: "강력한 보스급 리스크",
   },
@@ -259,10 +310,11 @@ export const ENEMY_COLORS: Record<EnemyType, string> = {
   OVERHEAT: "#8B5CF6",    // 보라
 };
 
-export const TOWER_COLORS: Record<TowerType, string> = {
+export const TOWER_COLORS: Record<TowerType | "HERO", string> = {
   STABILITY: "#3B82F6",   // 파랑 (안정)
   GROWTH: "#10B981",      // 초록 (성장)
   AGGRESSIVE: "#F97316",  // 주황 (공격)
+  HERO: "#A855F7",        // 보라 (영웅)
 };
 
 /** 시장 국면 설정 */
@@ -274,16 +326,16 @@ export const MARKET_PHASES: Record<MarketPhase, { name: string; color: string }>
   BUBBLE: { name: "과열 국면", color: "#8B5CF6" },
 };
 
-/** 웨이브 시나리오 - 각 웨이브의 시장 상황 (난이도 상향) */
+/** 웨이브 시나리오 - RPG 스타일: 점진적 난이도 상승 */
 const WAVE_SCENARIOS: WaveInfo[] = [
   {
     wave: 1,
     marketPhase: "SIDEWAYS",
-    marketName: "시장 관망기",
-    description: "투자자들이 관망하는 시기입니다.",
+    marketName: "시장 입문",
+    description: "첫 투자의 시작입니다.",
     enemyTypes: ["VOLATILITY"],
-    enemyCount: 5,
-    goldModifier: 1.0,
+    enemyCount: 4,             // 5 → 4 (더 쉽게)
+    goldModifier: 1.2,         // 1.0 → 1.2 (보상 증가)
     maintenanceModifier: 1.0,
     warningText: "기본적인 리스크에 대비하세요.",
     termExplanation: "횡보장: 주가가 큰 방향 없이 일정 범위 내에서 오르내리는 시장 상황",
@@ -292,169 +344,169 @@ const WAVE_SCENARIOS: WaveInfo[] = [
     wave: 2,
     marketPhase: "BULL",
     marketName: "상승장 진입",
-    description: "기회가 많지만 놓치면 손해!",
-    enemyTypes: ["OPPORTUNITY", "VOLATILITY"],
-    enemyCount: 7,
-    goldModifier: 1.3,
+    description: "기회가 많습니다! 골드를 모으세요.",
+    enemyTypes: ["VOLATILITY", "VOLATILITY"],
+    enemyCount: 6,             // 7 → 6
+    goldModifier: 1.5,         // 1.3 → 1.5 (더 많은 보상)
     maintenanceModifier: 1.0,
-    warningText: "기회비용 적은 빨리 처치해야 합니다!",
-    termExplanation: "상승장(Bull Market): 주가가 지속적으로 상승하는 시장. 투자 기회가 많지만, 놓치면 기회비용이 발생",
+    warningText: "변동성을 관리하며 자산을 늘리세요!",
+    termExplanation: "상승장(Bull Market): 주가가 지속적으로 상승하는 시장. 골드 수입이 많은 좋은 시기",
   },
   {
     wave: 3,
-    marketPhase: "BEAR",
-    marketName: "조정 국면",
-    description: "변동성이 급증합니다.",
-    enemyTypes: ["VOLATILITY", "VOLATILITY", "BAD_NEWS"],
-    enemyCount: 10,
-    goldModifier: 0.8,
-    maintenanceModifier: 1.2,
-    warningText: "변동성 폭풍! 안정형 자산이 필요합니다.",
-    termExplanation: "조정(Correction): 상승 후 10~20% 하락하는 현상. 건강한 시장에서도 주기적으로 발생",
+    marketPhase: "BULL",
+    marketName: "강세장",
+    description: "기회비용 적이 등장합니다!",
+    enemyTypes: ["OPPORTUNITY", "VOLATILITY"],
+    enemyCount: 7,             // 10 → 7
+    goldModifier: 1.3,         // 0.8 → 1.3
+    maintenanceModifier: 1.0,
+    warningText: "기회비용 적은 빨리 처치해야 합니다!",
+    termExplanation: "기회비용: 다른 선택을 포기함으로써 발생하는 비용. 황금색 적을 놓치면 골드를 빼앗김",
   },
   {
     wave: 4,
-    marketPhase: "LIQUIDITY",
-    marketName: "유동성 위축",
-    description: "유지비가 급증합니다!",
-    enemyTypes: ["BAD_NEWS", "OPPORTUNITY"],
-    enemyCount: 12,
-    goldModifier: 0.7,
-    maintenanceModifier: 2.0,
-    warningText: "경고: 유지비 2배! 현금이 부족하면 위험합니다.",
-    termExplanation: "유동성 위축: 시장에 돈이 부족해지는 상황. 자산을 팔기 어렵고, 유지 비용 부담이 증가",
+    marketPhase: "BEAR",
+    marketName: "조정 국면",
+    description: "변동성이 증가합니다.",
+    enemyTypes: ["VOLATILITY", "VOLATILITY", "BAD_NEWS"],
+    enemyCount: 9,             // 12 → 9
+    goldModifier: 1.0,         // 0.7 → 1.0
+    maintenanceModifier: 1.0,
+    warningText: "안정형 자산이 변동성에 효과적입니다.",
+    termExplanation: "조정(Correction): 상승 후 10~20% 하락하는 현상. 건강한 시장에서도 발생",
   },
   {
     wave: 5,
     marketPhase: "BUBBLE",
-    marketName: "버블 국면",
-    description: "과열 리스크가 등장합니다!",
-    enemyTypes: ["OVERHEAT", "OPPORTUNITY", "VOLATILITY"],
-    enemyCount: 10,
-    goldModifier: 1.3,
-    maintenanceModifier: 1.5,
-    warningText: "보스 출현! 기회추구형 자산이 효과적입니다.",
-    termExplanation: "버블(Bubble): 자산 가격이 실제 가치보다 과도하게 부풀려진 상태. 언젠가 터질 위험이 있음",
+    marketName: "첫 번째 시련",
+    description: "과열 보스가 등장합니다!",
+    enemyTypes: ["OVERHEAT", "VOLATILITY", "VOLATILITY"],
+    enemyCount: 8,             // 10 → 8
+    goldModifier: 1.4,         // 1.3 → 1.4
+    maintenanceModifier: 1.0,
+    warningText: "⚔️ 보스 출현! 기회추구형 자산이 효과적입니다.",
+    termExplanation: "버블(Bubble): 자산 가격이 과도하게 부풀려진 상태. 보스 처치 시 큰 보상!",
   },
   {
     wave: 6,
     marketPhase: "BEAR",
-    marketName: "급락장",
-    description: "모든 것이 쏟아집니다.",
+    marketName: "하락장 진입",
+    description: "본격적인 도전이 시작됩니다.",
     enemyTypes: ["VOLATILITY", "BAD_NEWS", "OPPORTUNITY"],
-    enemyCount: 22,
-    goldModifier: 0.5,
-    maintenanceModifier: 1.8,
-    warningText: "대폭락! 포트폴리오가 버틸 수 있을까요?",
-    termExplanation: "하락장(Bear Market): 주가가 20% 이상 하락하는 시장. 공포와 패닉 매도가 발생",
+    enemyCount: 12,            // 22 → 12 (대폭 완화!)
+    goldModifier: 0.9,         // 0.5 → 0.9
+    maintenanceModifier: 1.3,  // 1.8 → 1.3
+    warningText: "여러 유형의 리스크가 동시에 옵니다!",
+    termExplanation: "하락장(Bear Market): 주가가 하락하는 시장. 다양한 전략이 필요",
   },
   {
     wave: 7,
     marketPhase: "LIQUIDITY",
-    marketName: "신용 경색",
-    description: "현금이 최고입니다.",
-    enemyTypes: ["BAD_NEWS", "OVERHEAT", "OPPORTUNITY"],
-    enemyCount: 14,
-    goldModifier: 0.4,
-    maintenanceModifier: 2.5,
-    warningText: "극심한 유동성 위기! 타워가 약화될 수 있습니다.",
-    termExplanation: "신용 경색(Credit Crunch): 금융기관들이 대출을 꺼리는 상황. 2008년 금융위기의 주요 원인",
+    marketName: "유지비 시작",
+    description: "유지비가 적용됩니다!",
+    enemyTypes: ["BAD_NEWS", "OPPORTUNITY", "VOLATILITY"],
+    enemyCount: 14,            // 유지
+    goldModifier: 0.8,         // 0.4 → 0.8
+    maintenanceModifier: 1.5,  // 2.5 → 1.5 (완화!)
+    warningText: "💰 유지비 시작! 현금 관리가 중요합니다.",
+    termExplanation: "유지비: 자산을 유지하는 데 드는 비용. 현금 흐름 관리가 핵심",
   },
   {
     wave: 8,
     marketPhase: "BUBBLE",
-    marketName: "버블 붕괴 전야",
-    description: "모든 리스크가 동시에!",
-    enemyTypes: ["OVERHEAT", "VOLATILITY", "OPPORTUNITY", "BAD_NEWS"],
-    enemyCount: 25,
-    goldModifier: 0.8,
-    maintenanceModifier: 2.2,
-    warningText: "폭풍 전야입니다. 준비되셨나요?",
-    termExplanation: "버블 붕괴 전야: 과열된 시장이 곧 무너질 조짐. 현명한 투자자들은 이때 현금을 확보",
+    marketName: "두 번째 시련",
+    description: "보스 2마리가 등장합니다!",
+    enemyTypes: ["OVERHEAT", "OVERHEAT", "VOLATILITY"],
+    enemyCount: 10,           // 12 → 10 (보스전 완화)
+    goldModifier: 1.2,        // 1.0 → 1.2 (보상 증가)
+    maintenanceModifier: 1.5, // 1.6 → 1.5
+    warningText: "⚔️ 보스 2마리! 준비되셨나요?",
+    termExplanation: "버블 국면: 과열된 시장에서 큰 보상을 얻을 수 있지만 위험도 높음",
   },
   {
     wave: 9,
     marketPhase: "BEAR",
-    marketName: "대공황",
-    description: "역사적인 폭락이 시작됩니다.",
-    enemyTypes: ["VOLATILITY", "VOLATILITY", "BAD_NEWS", "BAD_NEWS"],
-    enemyCount: 30,
-    goldModifier: 0.3,
-    maintenanceModifier: 2.5,
-    warningText: "대공황! 모든 자산이 흔들립니다.",
-    termExplanation: "대공황(Great Depression): 1929년 시작된 역사상 최악의 경제 위기. 주가 89% 폭락, 회복에 25년 소요",
+    marketName: "급락장",
+    description: "변동성이 폭증합니다.",
+    enemyTypes: ["VOLATILITY", "VOLATILITY", "BAD_NEWS"],
+    enemyCount: 14,           // 18 → 14 (완화)
+    goldModifier: 0.8,        // 0.7 → 0.8 (보상 완화)
+    maintenanceModifier: 1.6, // 1.8 → 1.6
+    warningText: "급락장! 모든 자산을 점검하세요.",
+    termExplanation: "급락장: 주가가 급격히 하락하는 시장. 안정형 자산이 빛을 발함",
   },
   {
     wave: 10,
     marketPhase: "LIQUIDITY",
-    marketName: "뱅크런",
-    description: "금융 시스템이 마비됩니다.",
-    enemyTypes: ["OPPORTUNITY", "OPPORTUNITY", "OVERHEAT"],
-    enemyCount: 20,
-    goldModifier: 0.2,
-    maintenanceModifier: 3.0,
-    warningText: "뱅크런! 유지비 3배, 생존이 우선입니다.",
-    termExplanation: "뱅크런(Bank Run): 예금자들이 한꺼번에 돈을 찾으려는 현상. 건전한 은행도 파산 가능",
+    marketName: "유동성 위기",
+    description: "유지비가 증가합니다!",
+    enemyTypes: ["BAD_NEWS", "OPPORTUNITY", "OVERHEAT"],
+    enemyCount: 12,           // 15 → 12 (완화)
+    goldModifier: 0.7,        // 0.6 → 0.7 (보상 완화)
+    maintenanceModifier: 1.8, // 2.0 → 1.8
+    warningText: "💰 유지비 적용! 현금 관리 필수.",
+    termExplanation: "유동성 위기: 현금이 부족해지는 상황. 불필요한 자산 정리 고려",
   },
   {
     wave: 11,
     marketPhase: "BUBBLE",
-    marketName: "데드캣 바운스",
-    description: "반등인가, 함정인가?",
-    enemyTypes: ["OVERHEAT", "OVERHEAT", "VOLATILITY", "OPPORTUNITY"],
-    enemyCount: 24,
-    goldModifier: 1.0,
-    maintenanceModifier: 2.0,
-    warningText: "보스 2마리! 속지 마세요.",
-    termExplanation: "데드캣 바운스(Dead Cat Bounce): 급락 후 일시적 반등. '죽은 고양이도 높은 곳에서 떨어지면 튀어오른다'는 의미",
+    marketName: "세 번째 시련",
+    description: "보스 3마리의 도전!",
+    enemyTypes: ["OVERHEAT", "OVERHEAT", "OVERHEAT", "VOLATILITY"],
+    enemyCount: 16,           // 24 → 16
+    goldModifier: 0.9,        // 1.0 → 0.9
+    maintenanceModifier: 2.0, // 유지
+    warningText: "⚔️ 보스 3마리! 최강의 시험입니다.",
+    termExplanation: "하이퍼 버블: 극단적으로 과열된 시장. 보스들의 향연",
   },
   {
     wave: 12,
     marketPhase: "BEAR",
-    marketName: "장기 침체",
-    description: "끝이 보이지 않습니다.",
+    marketName: "장기 하락",
+    description: "끈기가 필요합니다.",
     enemyTypes: ["BAD_NEWS", "BAD_NEWS", "VOLATILITY", "OPPORTUNITY"],
-    enemyCount: 35,
-    goldModifier: 0.4,
-    maintenanceModifier: 2.5,
+    enemyCount: 22,           // 35 → 22
+    goldModifier: 0.6,        // 0.4 → 0.6
+    maintenanceModifier: 2.2, // 2.5 → 2.2
     warningText: "긴 터널입니다. 버틸 수 있나요?",
-    termExplanation: "장기 침체(Secular Stagnation): 경제 성장이 오랜 기간 정체되는 현상. 일본의 '잃어버린 30년'이 대표적",
+    termExplanation: "장기 침체: 경제 성장이 정체되는 현상. 악재가 연속으로 등장",
   },
   {
     wave: 13,
     marketPhase: "LIQUIDITY",
-    marketName: "양적 긴축",
-    description: "유동성이 고갈됩니다.",
+    marketName: "신용 경색",
+    description: "유지비가 급증합니다!",
     enemyTypes: ["OVERHEAT", "BAD_NEWS", "OPPORTUNITY"],
-    enemyCount: 28,
-    goldModifier: 0.3,
-    maintenanceModifier: 3.5,
-    warningText: "유지비 3.5배! 포트폴리오 점검 필수.",
-    termExplanation: "양적 긴축(QT): 중앙은행이 시장의 돈을 회수하는 정책. 양적 완화(QE)의 반대 개념",
+    enemyCount: 18,           // 28 → 18
+    goldModifier: 0.5,        // 0.3 → 0.5
+    maintenanceModifier: 2.5, // 3.5 → 2.5
+    warningText: "💰 유지비 2.5배! 포트폴리오 점검 필수.",
+    termExplanation: "신용 경색: 금융기관들이 대출을 꺼리는 상황",
   },
   {
     wave: 14,
     marketPhase: "BUBBLE",
-    marketName: "하이퍼 버블",
+    marketName: "최후의 버블",
     description: "극단적인 시장 상황입니다.",
-    enemyTypes: ["OVERHEAT", "OVERHEAT", "OVERHEAT", "VOLATILITY"],
-    enemyCount: 22,
-    goldModifier: 0.5,
-    maintenanceModifier: 2.5,
-    warningText: "보스 3마리! 최강의 시험입니다.",
-    termExplanation: "하이퍼 버블: 극단적으로 과열된 시장. 2000년 닷컴버블, 2021년 밈주식 광풍이 예시",
+    enemyTypes: ["OVERHEAT", "OVERHEAT", "OPPORTUNITY", "VOLATILITY"],
+    enemyCount: 20,           // 22 → 20
+    goldModifier: 0.6,        // 0.5 → 0.6
+    maintenanceModifier: 2.5, // 유지
+    warningText: "⚔️ 보스 2마리 + 다양한 리스크!",
+    termExplanation: "닷컴버블, 밈주식 광풍 같은 역사적 버블 순간",
   },
   {
     wave: 15,
     marketPhase: "BEAR",
-    marketName: "최후의 심판",
-    description: "모든 것이 쏟아집니다.",
+    marketName: "🏆 최종 보스",
+    description: "축하합니다! 마지막 도전입니다.",
     enemyTypes: ["OVERHEAT", "OVERHEAT", "BAD_NEWS", "VOLATILITY", "OPPORTUNITY"],
-    enemyCount: 40,
-    goldModifier: 0.2,
-    maintenanceModifier: 3.0,
-    warningText: "최종 보스 웨이브! 여기까지 온 것을 축하합니다.",
-    termExplanation: "블랙 스완(Black Swan): 예측 불가능하고 극단적인 충격을 주는 사건. 발생 확률은 낮지만 영향은 막대함",
+    enemyCount: 25,           // 40 → 25
+    goldModifier: 0.5,        // 0.2 → 0.5
+    maintenanceModifier: 2.5, // 3.0 → 2.5
+    warningText: "🏆 최종 웨이브! 전설이 되어보세요!",
+    termExplanation: "블랙 스완: 예측 불가능한 극단적 사건. 여기까지 온 당신은 진정한 투자자!",
   },
 ];
 
@@ -551,6 +603,7 @@ interface GameState {
   enemies: Enemy[];
   towerSlots: TowerSlot[];
   projectiles: Projectile[];
+  hitEffects: HitEffect[]; // 히트 이펙트 목록
   waypoints: Waypoint[];
 
   enemiesToSpawn: number;
@@ -561,6 +614,9 @@ interface GameState {
   // 준비 페이즈 타이머
   prepTimeLeft: number;
   prepStartTime: number;
+
+  // 유지비 기록 (11웨이브 이후)
+  maintenanceHistory: MaintenanceResult[];
 
   canvasWidth: number;
   canvasHeight: number;
@@ -591,8 +647,9 @@ interface GameState {
   updatePrepTimer: (deltaTime: number) => void;
   spawnEnemy: () => void;
   damageCore: (enemy: Enemy) => void;
-  damageEnemy: (enemyId: string, damage: number, towerType: TowerType) => void;
+  damageEnemy: (enemyId: string, damage: number, towerType: TowerType | "HERO", projectile?: Projectile) => void;
   payMaintenance: () => void;
+  addHitEffect: (effect: Omit<HitEffect, "id" | "createdAt">) => void;
 
   // 캔버스
   setCanvasSize: (width: number, height: number) => void;
@@ -614,9 +671,9 @@ export const useGameStore = create<GameState>((set, get) => {
   return {
   phase: "idle",
   wave: 0,
-  coreHp: 15,      // 더 낮은 HP로 긴장감
-  maxCoreHp: 15,
-  gold: 100,       // 시작 골드 낮춤
+  coreHp: 20,      // 15 → 20 (RPG: 조금 더 여유)
+  maxCoreHp: 20,
+  gold: 150,       // 100 → 150 (RPG: 초반 전략 선택 가능)
 
   selectedSlotId: null,
   selectedTowerId: null,
@@ -624,6 +681,7 @@ export const useGameStore = create<GameState>((set, get) => {
   enemies: [],
   towerSlots: [],
   projectiles: [],
+  hitEffects: [],
   waypoints: [],
 
   enemiesToSpawn: 0,
@@ -633,6 +691,8 @@ export const useGameStore = create<GameState>((set, get) => {
 
   prepTimeLeft: 0,
   prepStartTime: 0,
+
+  maintenanceHistory: [],
 
   canvasWidth: 800,
   canvasHeight: 600,
@@ -655,24 +715,26 @@ export const useGameStore = create<GameState>((set, get) => {
     set({
       phase: "prep",
       wave: 0,
-      coreHp: 15,
-      maxCoreHp: 15,
-      gold: 100,
+      coreHp: 20,
+      maxCoreHp: 20,
+      gold: 150,
       selectedSlotId: null,
       selectedTowerId: null,
       enemies: [],
       towerSlots: createTowerSlots(canvasWidth, canvasHeight),
       projectiles: [],
+      hitEffects: [],
       waypoints,
       enemiesToSpawn: 0,
       nextSpawnTime: 0,
       currentWaveInfo: null,
       nextWaveInfo: getWaveInfo(1),
-      prepTimeLeft: 25,
+      prepTimeLeft: 18,        // 25 → 18 (빠른 페이스)
       prepStartTime: performance.now(),
+      maintenanceHistory: [],
       coreX: lastWp.x,
       coreY: lastWp.y,
-      stats: { ...createInitialStats(), startTime: Date.now(), avgGoldHeld: [100] },
+      stats: { ...createInitialStats(), startTime: Date.now(), avgGoldHeld: [150] },
       investorType: null,
     });
   },
@@ -712,66 +774,113 @@ export const useGameStore = create<GameState>((set, get) => {
   },
 
   payMaintenance: () => {
-    const { towerSlots, gold, currentWaveInfo, stats } = get();
+    const { towerSlots, gold, coreHp, wave, stats, maintenanceHistory } = get();
     const nextWaveInfo = get().nextWaveInfo;
     if (!nextWaveInfo) return;
 
-    let totalMaintenance = 0;
-    const updatedSlots = towerSlots.map(slot => {
-      if (!slot.tower) return slot;
-      const config = TOWER_CONFIGS[slot.tower.type];
-      // 유지비에 웨이브 배율 적용 후 가챠 모디파이어 적용
-      const baseMaintenance = Math.floor(config.maintenance * nextWaveInfo.maintenanceModifier);
-      const maintenance = applyMaintenanceCostModifier(baseMaintenance);
-      totalMaintenance += maintenance;
-      return slot;
-    });
+    const nextWave = wave + 1;
+
+    // 11웨이브 미만이면 유지비 없음
+    if (nextWave < MAINTENANCE_CONFIG.startWave) {
+      return;
+    }
+
+    // 덱 기반 유지비 계산
+    const deck = useHeroStore.getState().deck;
+    const towerCount = towerSlots.filter(s => s.tower !== null).length;
+    const maintenanceCalc = calculateHeroMaintenance(
+      deck,
+      towerCount,
+      nextWaveInfo.maintenanceModifier
+    );
+
+    const finalCost = maintenanceCalc.finalCost;
 
     // 유지비 지불 가능 여부
-    if (gold >= totalMaintenance) {
+    if (gold >= finalCost) {
       // 정상 지불
+      const record: MaintenanceResult = {
+        ...maintenanceCalc,
+        paid: finalCost,
+        unpaid: 0,
+        hpDamage: 0,
+        waveNumber: nextWave,
+        timestamp: Date.now(),
+      };
+
       set({
-        gold: gold - totalMaintenance,
-        towerSlots: updatedSlots.map(slot => ({
+        gold: gold - finalCost,
+        towerSlots: towerSlots.map(slot => ({
           ...slot,
           tower: slot.tower ? { ...slot.tower, weakened: false } : null,
         })),
+        maintenanceHistory: [record, ...maintenanceHistory].slice(0, 10),
         stats: {
           ...stats,
-          maintenancePaid: stats.maintenancePaid + totalMaintenance,
-          goldLostToMaintenance: stats.goldLostToMaintenance + totalMaintenance,
+          maintenancePaid: stats.maintenancePaid + finalCost,
+          goldLostToMaintenance: stats.goldLostToMaintenance + finalCost,
         },
       });
     } else {
-      // 유지비 부족 - 타워 약화!
-      const deficit = totalMaintenance - gold;
+      // 유지비 부족 - 골드 전액 소진 + HP 패널티!
+      const paid = gold;
+      const unpaid = finalCost - gold;
+      const hpDamage = Math.max(1, Math.ceil(unpaid / 10));
+      const newCoreHp = Math.max(0, coreHp - hpDamage);
+
+      const record: MaintenanceResult = {
+        ...maintenanceCalc,
+        paid,
+        unpaid,
+        hpDamage,
+        waveNumber: nextWave,
+        timestamp: Date.now(),
+      };
+
       set({
         gold: 0,
-        towerSlots: updatedSlots.map(slot => ({
+        coreHp: newCoreHp,
+        towerSlots: towerSlots.map(slot => ({
           ...slot,
           tower: slot.tower ? { ...slot.tower, weakened: true } : null,
         })),
+        maintenanceHistory: [record, ...maintenanceHistory].slice(0, 10),
         stats: {
           ...stats,
-          maintenancePaid: stats.maintenancePaid + gold,
-          goldLostToMaintenance: stats.goldLostToMaintenance + gold,
+          maintenancePaid: stats.maintenancePaid + paid,
+          goldLostToMaintenance: stats.goldLostToMaintenance + paid,
           timesWeakened: stats.timesWeakened + 1,
         },
       });
+
+      // HP 0이면 게임오버
+      if (newCoreHp <= 0) {
+        get().endGame();
+      }
     }
   },
 
   getTotalMaintenance: () => {
-    const { towerSlots, nextWaveInfo } = get();
+    const { towerSlots, nextWaveInfo, wave } = get();
     if (!nextWaveInfo) return 0;
 
-    return towerSlots.reduce((total, slot) => {
-      if (!slot.tower) return total;
-      const config = TOWER_CONFIGS[slot.tower.type];
-      // 유지비에 웨이브 배율 적용 후 가챠 모디파이어 적용
-      const baseMaintenance = Math.floor(config.maintenance * nextWaveInfo.maintenanceModifier);
-      return total + applyMaintenanceCostModifier(baseMaintenance);
-    }, 0);
+    const nextWave = wave + 1;
+
+    // 11웨이브 미만이면 유지비 0
+    if (nextWave < MAINTENANCE_CONFIG.startWave) {
+      return 0;
+    }
+
+    // 덱 기반 유지비 계산
+    const deck = useHeroStore.getState().deck;
+    const towerCount = towerSlots.filter(s => s.tower !== null).length;
+    const maintenanceCalc = calculateHeroMaintenance(
+      deck,
+      towerCount,
+      nextWaveInfo.maintenanceModifier
+    );
+
+    return maintenanceCalc.finalCost;
   },
 
   // 가챠 시스템 연동
@@ -788,6 +897,9 @@ export const useGameStore = create<GameState>((set, get) => {
     const state = get();
     const investorType = state.analyzeInvestorType();
 
+    // 배치된 영웅 모두 회수
+    cleanupHeroesOnGameOver();
+
     set({
       phase: "gameover",
       investorType,
@@ -803,18 +915,20 @@ export const useGameStore = create<GameState>((set, get) => {
     set({
       phase: "idle",
       wave: 0,
-      coreHp: 15,
-      gold: 100,
+      coreHp: 20,
+      gold: 150,
       selectedSlotId: null,
       selectedTowerId: null,
       enemies: [],
       towerSlots: [],
       projectiles: [],
+      hitEffects: [],
       waypoints: [],
       enemiesToSpawn: 0,
       currentWaveInfo: null,
       nextWaveInfo: null,
       prepTimeLeft: 0,
+      maintenanceHistory: [],
       stats: createInitialStats(),
       investorType: null,
     });
@@ -857,6 +971,7 @@ export const useGameStore = create<GameState>((set, get) => {
       fireRate: config.fireRate,
       lastFired: 0,
       weakened: false,
+      growthStacks: towerType === "GROWTH" ? 0 : undefined, // GROWTH 타워 스택
     };
 
     const newTowersBuilt = { ...stats.towersBuilt };
@@ -984,7 +1099,7 @@ export const useGameStore = create<GameState>((set, get) => {
       set({ nextSpawnTime: currentTime + 800 + Math.random() * 400 });
     }
 
-    // 2. 적 이동 (속도 모디파이어 적용)
+    // 2. 적 이동 (속도 모디파이어 + 슬로우 디버프 적용)
     const { enemies, waypoints, currentWaveInfo } = get();
     const updatedEnemies: Enemy[] = [];
 
@@ -1000,18 +1115,29 @@ export const useGameStore = create<GameState>((set, get) => {
       const dy = targetWp.y - enemy.y;
       const dist = Math.sqrt(dx * dx + dy * dy);
 
+      // 슬로우 디버프 정리 및 적용
+      const activeDebuffs = enemy.slowDebuffs.filter(d => d.expiresAt > currentTime);
+      let slowMultiplier = 1.0;
+      for (const debuff of activeDebuffs) {
+        slowMultiplier *= (1 - debuff.slowPercent);
+      }
+      // 최소 속도 보장 (10%)
+      slowMultiplier = Math.max(STABILITY_EFFECT.minSpeedMultiplier, slowMultiplier);
+
       if (dist < 8) {
         updatedEnemies.push({
           ...enemy,
           currentWaypointIndex: enemy.currentWaypointIndex + 1,
+          slowDebuffs: activeDebuffs,
         });
       } else {
-        // 적 이동속도에 가챠 모디파이어 적용
-        const modifiedSpeed = applyEnemySpeedModifier(enemy.speed);
+        // 적 이동속도에 가챠 모디파이어 + 슬로우 적용
+        const modifiedSpeed = applyEnemySpeedModifier(enemy.speed) * slowMultiplier;
         const moveX = (dx / dist) * modifiedSpeed * deltaTime * 0.045;
         const moveY = (dy / dist) * modifiedSpeed * deltaTime * 0.045;
         updatedEnemies.push({
           ...enemy,
+          slowDebuffs: activeDebuffs,
           x: enemy.x + moveX,
           y: enemy.y + moveY,
         });
@@ -1056,14 +1182,34 @@ export const useGameStore = create<GameState>((set, get) => {
 
       // 발사 (모디파이어 적용된 공격속도 사용)
       if (bestTarget && currentTime - tower.lastFired >= modifiedFireRate) {
+        // AGGRESSIVE 타워: 크리/미스 결정
+        let isCrit = false;
+        let isMiss = false;
+        let finalDamage = modifiedDamage;
+
+        if (tower.type === "AGGRESSIVE") {
+          const roll = rollAggressiveAttack(tower.level);
+          if (roll === "miss") {
+            isMiss = true;
+            finalDamage = 0;
+          } else if (roll === "crit") {
+            isCrit = true;
+            finalDamage = getAggressiveCritDamage(modifiedDamage);
+          }
+        }
+
         newProjectiles.push({
           id: `proj-${currentTime}-${Math.random()}`,
           x: tower.x,
           y: tower.y,
           targetId: bestTarget.id,
           speed: 10,
-          damage: modifiedDamage,
+          damage: finalDamage,
           towerType: tower.type,
+          isCrit,
+          isMiss,
+          towerLevel: tower.level,
+          towerId: tower.id,
         });
 
         set({
@@ -1073,6 +1219,51 @@ export const useGameStore = create<GameState>((set, get) => {
               : s
           ),
         });
+      }
+    }
+
+    // 3-2. 영웅 공격 처리
+    const heroStore = useHeroStore.getState();
+    const deployedHeroes = heroStore.deployedHeroes;
+
+    if (deployedHeroes.length > 0) {
+      const heroAttacks = updateHeroCombat(
+        deployedHeroes,
+        currentEnemies.map(e => ({
+          id: e.id,
+          x: e.x,
+          y: e.y,
+          hp: e.hp,
+          currentWaypointIndex: e.currentWaypointIndex,
+        })),
+        currentTime
+      );
+
+      // 영웅 발사체를 게임 발사체로 변환
+      for (const attack of heroAttacks) {
+        newProjectiles.push({
+          id: attack.projectile.id,
+          x: attack.projectile.x,
+          y: attack.projectile.y,
+          targetId: attack.projectile.targetId,
+          speed: attack.projectile.speed,
+          damage: attack.projectile.damage,
+          towerType: "HERO",
+          isCrit: attack.isCrit,
+          heroInstanceId: attack.heroInstanceId,
+        });
+
+        // 영웅의 lastAttackTime 업데이트
+        const updatedDeployedHeroes = heroStore.deployedHeroes.map(hero =>
+          hero.instanceId === attack.heroInstanceId
+            ? { ...hero, lastAttackTime: currentTime, targetId: attack.targetId }
+            : hero
+        );
+
+        // heroStore 상태 직접 업데이트는 불가하므로
+        // Zustand의 setState를 사용해야 하지만, 외부에서는 접근 어려움
+        // 대신 useHeroStore.setState 사용
+        useHeroStore.setState({ deployedHeroes: updatedDeployedHeroes });
       }
     }
 
@@ -1097,7 +1288,7 @@ export const useGameStore = create<GameState>((set, get) => {
       const dist = Math.sqrt(dx * dx + dy * dy);
 
       if (dist <= target.radius + 5) {
-        get().damageEnemy(target.id, proj.damage, proj.towerType);
+        get().damageEnemy(target.id, proj.damage, proj.towerType, proj);
         continue;
       }
 
@@ -1120,14 +1311,37 @@ export const useGameStore = create<GameState>((set, get) => {
       finalState.enemies.length === 0 &&
       finalState.phase === "combat"
     ) {
-      // 웨이브 클리어 보너스
-      const waveBonus = Math.floor(15 * (currentWaveInfo?.goldModifier || 1));
+      // 웨이브 클리어 보너스 - RPG 스타일: 웨이브 진행에 따라 증가
+      const baseBonus = 25;  // 15 → 25 (기본 보상 증가)
+      const waveScaleBonus = finalState.wave * 5;  // 웨이브당 +5 골드
+      const waveBonus = Math.floor((baseBonus + waveScaleBonus) * (currentWaveInfo?.goldModifier || 1));
+
+      // HP 회복 - 5웨이브마다 1 HP 회복 (보스전 후 보너스)
+      const isBossWave = currentWaveInfo?.marketPhase === "BUBBLE";
+      const hpRecovery = isBossWave ? 2 : (finalState.wave % 5 === 0 ? 1 : 0);
+      const newHp = Math.min(finalState.maxCoreHp, finalState.coreHp + hpRecovery);
+
+      // GROWTH 타워 스택 감소 (30% 유지)
+      const updatedTowerSlots = finalState.towerSlots.map(slot => {
+        if (slot.tower?.type === "GROWTH" && slot.tower.growthStacks) {
+          return {
+            ...slot,
+            tower: {
+              ...slot.tower,
+              growthStacks: getGrowthStacksAfterWave(slot.tower.growthStacks),
+            },
+          };
+        }
+        return slot;
+      });
 
       set({
         phase: "prep",
         gold: finalState.gold + waveBonus,
-        prepTimeLeft: 20, // 준비 시간 20초
+        coreHp: newHp,
+        prepTimeLeft: 15, // 20 → 15초 (빠른 페이스)
         prepStartTime: performance.now(),
+        towerSlots: updatedTowerSlots,
         stats: {
           ...finalState.stats,
           goldEarned: finalState.stats.goldEarned + waveBonus,
@@ -1147,11 +1361,11 @@ export const useGameStore = create<GameState>((set, get) => {
     const config = ENEMY_CONFIGS[type];
     const startWp = waypoints[0];
 
-    // 난이도 스케일링 - 초반 완화, 후반 강화
-    // HP: 웨이브 1-3은 완만, 이후 급격히 증가
-    // 웨이브 1: 1.0x, 웨이브 3: 1.1x, 웨이브 5: 1.5x, 웨이브 10: 2.5x, 웨이브 15: 4.0x
-    const baseScale = wave <= 3 ? (wave - 1) * 0.05 : 0.1 + (wave - 3) * 0.2;
-    const expScale = Math.pow(Math.max(0, wave - 3) / 10, 1.5) * 0.5;
+    // 난이도 스케일링 - RPG 밸런스: 점진적 상승
+    // HP: 웨이브 1-5는 완만, 이후 점진적 증가
+    // 웨이브 1: 1.0x, 웨이브 5: 1.15x, 웨이브 10: 1.6x, 웨이브 15: 2.2x
+    const baseScale = wave <= 5 ? (wave - 1) * 0.04 : 0.16 + (wave - 5) * 0.09;
+    const expScale = Math.pow(Math.max(0, wave - 5) / 15, 1.3) * 0.3;
     const hpMultiplier = 1 + baseScale + expScale;
     // 속도: 웨이브가 높을수록 조금씩 빨라짐 (최대 1.4배)
     const speedMultiplier = Math.min(1.4, 1 + (wave - 1) * 0.025);
@@ -1170,6 +1384,7 @@ export const useGameStore = create<GameState>((set, get) => {
       currentWaypointIndex: 1,
       goldReward: Math.floor(config.goldReward * (currentWaveInfo.goldModifier || 1)),
       goldSteal: Math.floor(config.goldSteal * stealMultiplier),
+      slowDebuffs: [], // STABILITY 슬로우 디버프
     };
 
     set(state => ({
@@ -1200,47 +1415,180 @@ export const useGameStore = create<GameState>((set, get) => {
     }
   },
 
-  damageEnemy: (enemyId, damage, towerType) => {
-    const { enemies, stats, gold, currentWaveInfo } = get();
+  damageEnemy: (enemyId, damage, towerType, projectile) => {
+    const { enemies, stats, gold, towerSlots } = get();
     const enemy = enemies.find(e => e.id === enemyId);
     if (!enemy) return;
 
-    // 상성 계산
-    const towerConfig = TOWER_CONFIGS[towerType];
-    let finalDamage = damage;
-
-    if (towerConfig.strongAgainst.includes(enemy.type)) {
-      finalDamage = Math.floor(damage * 1.5); // 50% 추가 데미지
-    } else if (towerConfig.weakAgainst.includes(enemy.type)) {
-      finalDamage = Math.floor(damage * 0.6); // 40% 감소
+    // 1. MISS 체크 (AGGRESSIVE 타워)
+    if (projectile?.isMiss) {
+      // 미스 이펙트 표시
+      get().addHitEffect({
+        x: enemy.x,
+        y: enemy.y,
+        type: "miss",
+        duration: HIT_EFFECT_CONFIG.critDuration,
+      });
+      return;
     }
 
-    const newHp = enemy.hp - finalDamage;
+    // 2. 상성 계산 (영웅은 상성 없음, 균일 데미지)
+    let finalDamage = damage;
+
+    if (towerType !== "HERO") {
+      const towerConfig = TOWER_CONFIGS[towerType];
+      if (towerConfig.strongAgainst.includes(enemy.type)) {
+        finalDamage = Math.floor(damage * 1.5); // 50% 추가 데미지
+      } else if (towerConfig.weakAgainst.includes(enemy.type)) {
+        finalDamage = Math.floor(damage * 0.6); // 40% 감소
+      }
+    }
+
+    // 3. GROWTH: 스택 보너스 적용 + 스택 추가
+    if (towerType === "GROWTH" && projectile?.towerId) {
+      const slot = towerSlots.find(s => s.tower?.id === projectile.towerId);
+      if (slot?.tower) {
+        const currentStacks = slot.tower.growthStacks || 0;
+        const maxStacks = getGrowthMaxStacks(slot.tower.level);
+
+        // 스택 보너스 적용
+        if (currentStacks > 0) {
+          finalDamage = Math.floor(finalDamage * getGrowthDamageMultiplier(currentStacks));
+        }
+
+        // 스택 추가 (별도 set으로 처리)
+        if (currentStacks < maxStacks) {
+          const newStacks = Math.min(currentStacks + GROWTH_EFFECT.stacksPerHit, maxStacks);
+          set({
+            towerSlots: towerSlots.map(s =>
+              s.tower?.id === projectile.towerId
+                ? { ...s, tower: { ...s.tower!, growthStacks: newStacks } }
+                : s
+            ),
+          });
+
+          // 스택 이펙트
+          get().addHitEffect({
+            x: enemy.x,
+            y: enemy.y - 10,
+            type: "stack",
+            duration: HIT_EFFECT_CONFIG.stackDuration,
+            value: newStacks,
+          });
+        }
+      }
+    }
+
+    // 4. STABILITY: 슬로우 디버프 적용
+    let updatedEnemy = enemy;
+    if (towerType === "STABILITY" && projectile) {
+      const towerLevel = projectile.towerLevel || 1;
+      const slowPercent = getStabilitySlowPercent(towerLevel);
+      const duration = getStabilityDuration(towerLevel);
+
+      const newDebuff: SlowDebuff = {
+        id: `slow-${Date.now()}-${Math.random()}`,
+        slowPercent,
+        expiresAt: performance.now() + duration,
+        sourceId: projectile.id,
+      };
+
+      updatedEnemy = {
+        ...enemy,
+        slowDebuffs: [...enemy.slowDebuffs, newDebuff],
+      };
+
+      // 슬로우 이펙트
+      get().addHitEffect({
+        x: enemy.x,
+        y: enemy.y,
+        type: "slow",
+        duration: HIT_EFFECT_CONFIG.slowDuration,
+      });
+    }
+
+    // 5. AGGRESSIVE CRIT: 크리 이펙트 + 스플래시 처리
+    if (towerType === "AGGRESSIVE" && projectile?.isCrit) {
+      // 크리 이펙트
+      get().addHitEffect({
+        x: enemy.x,
+        y: enemy.y,
+        type: "crit",
+        duration: HIT_EFFECT_CONFIG.critDuration,
+        value: finalDamage,
+      });
+
+      // 스플래시 데미지 (주변 적에게)
+      const splashDamage = getAggressiveSplashDamage(finalDamage);
+      const currentEnemies = get().enemies;
+
+      for (const other of currentEnemies) {
+        if (other.id === enemyId) continue;
+        const dx = other.x - enemy.x;
+        const dy = other.y - enemy.y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+
+        if (dist <= AGGRESSIVE_EFFECT.splashRadius) {
+          // 재귀 방지: HERO 타입으로 스플래시 데미지 적용
+          get().damageEnemy(other.id, splashDamage, "HERO");
+        }
+      }
+
+      // 스플래시 이펙트
+      get().addHitEffect({
+        x: enemy.x,
+        y: enemy.y,
+        type: "splash",
+        duration: HIT_EFFECT_CONFIG.splashDuration,
+      });
+    }
+
+    // 6. 데미지 적용
+    const newHp = updatedEnemy.hp - finalDamage;
 
     if (newHp <= 0) {
       // 골드 보상에 가챠 모디파이어 적용
       const reward = applyGoldRewardModifier(enemy.goldReward);
       set({
-        enemies: enemies.filter(e => e.id !== enemyId),
-        gold: gold + reward,
+        enemies: get().enemies.filter(e => e.id !== enemyId),
+        gold: get().gold + reward,
         stats: {
-          ...stats,
-          totalDamageDealt: stats.totalDamageDealt + finalDamage,
-          enemiesKilled: stats.enemiesKilled + 1,
-          goldEarned: stats.goldEarned + reward,
+          ...get().stats,
+          totalDamageDealt: get().stats.totalDamageDealt + finalDamage,
+          enemiesKilled: get().stats.enemiesKilled + 1,
+          goldEarned: get().stats.goldEarned + reward,
         },
       });
     } else {
       set({
-        enemies: enemies.map(e =>
-          e.id === enemyId ? { ...e, hp: newHp } : e
+        enemies: get().enemies.map(e =>
+          e.id === enemyId ? { ...updatedEnemy, hp: newHp } : e
         ),
         stats: {
-          ...stats,
-          totalDamageDealt: stats.totalDamageDealt + finalDamage,
+          ...get().stats,
+          totalDamageDealt: get().stats.totalDamageDealt + finalDamage,
         },
       });
     }
+  },
+
+  addHitEffect: (effect) => {
+    const now = performance.now();
+    const { hitEffects } = get();
+
+    // 오래된 이펙트 정리 + 새 이펙트 추가
+    const activeEffects = hitEffects.filter(e => now - e.createdAt < e.duration);
+
+    set({
+      hitEffects: [
+        ...activeEffects,
+        {
+          ...effect,
+          id: `effect-${now}-${Math.random().toString(36).substr(2, 9)}`,
+          createdAt: now,
+        },
+      ],
+    });
   },
 
   setCanvasSize: (width, height) => {

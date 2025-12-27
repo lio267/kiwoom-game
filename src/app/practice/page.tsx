@@ -21,8 +21,19 @@ import {
 } from "./store/useGameStore";
 import { Report } from "./Report";
 import { Button } from "@/components/ui/button";
-import { GachaPanel, SkillBar, BuffDisplay } from "./components/gacha";
-import type { GameStoreInterface } from "@/lib/gacha";
+import {
+  SkillBar,
+  BuffDisplay,
+  DebugPanel,
+  MaintenanceCard,
+  HelpDialog,
+  useHelpDialog,
+} from "./components/gacha";
+import { CardPanel } from "./components/cards/CardPanel";
+import { StickmanPanel } from "./components/stickman/StickmanPanel";
+import type { GameStoreInterface, MaintenanceResult } from "@/lib/gacha";
+import { useCheatEasterEgg, CheatPanel } from "@/lib/cheats";
+import { TOWER_EFFECT_DESCRIPTIONS } from "@/lib/balance";
 
 // SSR 비활성화
 const GameCanvas = dynamic(
@@ -42,6 +53,8 @@ export default function PracticePage() {
   const nextWaveInfo = useGameStore((s) => s.nextWaveInfo);
   const currentWaveInfo = useGameStore((s) => s.currentWaveInfo);
   const prepTimeLeft = useGameStore((s) => s.prepTimeLeft);
+  const maintenanceHistory = useGameStore((s) => s.maintenanceHistory);
+  const waypoints = useGameStore((s) => s.waypoints);
 
   const initGame = useGameStore((s) => s.initGame);
   const startWave = useGameStore((s) => s.startWave);
@@ -96,6 +109,18 @@ export default function PracticePage() {
   // 현재 표시할 웨이브 정보
   const displayWaveInfo = isPrep ? nextWaveInfo : currentWaveInfo;
 
+  // 도움말 다이얼로그 훅
+  const helpDialog = useHelpDialog();
+
+  // 치트 이스터에그 훅 (Tab + 7979)
+  useCheatEasterEgg();
+
+  // 유지비 배율 (다음 웨이브 기준)
+  const waveMaintenanceModifier = nextWaveInfo?.maintenanceModifier ?? 1.0;
+
+  // 배치된 타워 수
+  const towerCount = towerSlots.filter((s) => s.tower !== null).length;
+
   return (
     <div className="min-h-screen bg-background">
       {/* 헤더 */}
@@ -114,6 +139,13 @@ export default function PracticePage() {
             <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-medium text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">
               투자 체험
             </span>
+            <button
+              onClick={helpDialog.open}
+              className="ml-2 w-6 h-6 rounded-full bg-secondary hover:bg-secondary/80 flex items-center justify-center text-sm text-muted-foreground hover:text-foreground transition-colors"
+              title="도움말 (? 또는 H)"
+            >
+              ?
+            </button>
           </div>
 
           {/* 상태 표시 */}
@@ -407,6 +439,16 @@ export default function PracticePage() {
                     </div>
                   </div>
 
+                  {/* 고유 효과 상태 */}
+                  <div className="p-2 rounded-lg bg-indigo-950/30 border border-indigo-600/30">
+                    <p className="text-xs text-indigo-300 font-medium">
+                      {TOWER_EFFECT_DESCRIPTIONS[selectedTower.type].detail(
+                        selectedTower.level,
+                        selectedTower.growthStacks
+                      )}
+                    </p>
+                  </div>
+
                   {/* 업그레이드 레벨 표시 */}
                   <div className="space-y-2">
                     {/* 레벨 진행 바 */}
@@ -459,13 +501,38 @@ export default function PracticePage() {
                 </div>
               )}
 
-              {/* 가챠 패널 (준비 중에만 표시) */}
-              {(isIdle || isPrep) && (
-                <GachaPanel
+              {/* 스틱맨 패널 (전투 중) */}
+              {(isPrep || isCombat) && (
+                <StickmanPanel
                   gold={gold}
                   onSpendGold={handleSpendGold}
-                  onAddGold={handleAddGold}
+                  waypoints={waypoints}
+                  phase={phase}
                 />
+              )}
+
+              {/* 전략 카드 패널 (준비/전투 중 표시) */}
+              {(isIdle || isPrep || isCombat) && (
+                <CardPanel
+                  gold={gold}
+                  onSpendGold={handleSpendGold}
+                />
+              )}
+
+              {/* 유지비 카드 (게임 진행 중) */}
+              {(isPrep || isCombat) && (
+                <MaintenanceCard
+                  wave={wave}
+                  towerCount={towerCount}
+                  waveMaintenanceModifier={waveMaintenanceModifier}
+                  gold={gold}
+                  maintenanceHistory={maintenanceHistory}
+                />
+              )}
+
+              {/* 디버그 패널 (개발 모드) */}
+              {process.env.NODE_ENV === "development" && (isIdle || isPrep || isCombat) && (
+                <DebugPanel gold={gold} />
               )}
 
               {/* 리스크 가이드 */}
@@ -513,6 +580,12 @@ export default function PracticePage() {
           </div>
         )}
       </main>
+
+      {/* 도움말 다이얼로그 */}
+      <HelpDialog isOpen={helpDialog.isOpen} onClose={helpDialog.close} />
+
+      {/* 치트 패널 (Tab + 7979로 열기) */}
+      <CheatPanel />
     </div>
   );
 }
@@ -573,6 +646,9 @@ function TowerBuildButton({
               약점: {config.weakness.split(' ')[0]}
             </span>
           </div>
+          <p className="text-xs text-indigo-400 mt-1">
+            {TOWER_EFFECT_DESCRIPTIONS[type].short}
+          </p>
         </div>
       </div>
     </button>
