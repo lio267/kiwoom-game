@@ -33,7 +33,7 @@ export type SkillEffectType =
   | { type: "execute"; damage: number; bonusThreshold: number }
   | { type: "multishot"; count: number; damage: number }
   | { type: "piercing"; length: number; damage: number }
-  | { type: "trap"; duration: number; slowPercent: number }
+  | { type: "trap"; duration: number; damage: number; explosionRadius: number }
   | { type: "fireball"; radius: number; damage: number }
   | { type: "frostzone"; radius: number; duration: number; slowPercent: number }
   | { type: "meteor"; radius: number; damage: number; delay: number };
@@ -241,6 +241,13 @@ export interface PlayerHeroState {
   hp: number;
   maxHp: number;
 
+  // ============================================
+  // 레벨 시스템
+  // ============================================
+  level: number;           // 현재 레벨 (1-255)
+  exp: number;             // 현재 경험치
+  totalExp: number;        // 누적 총 경험치
+
   // 스킬 쿨다운 (남은 시간, 초)
   skillCooldowns: {
     Q: number;
@@ -285,6 +292,131 @@ export interface PlayerHeroState {
   /** 현재 회전 각도 (회전 스킬용, degrees) */
   rotation: number;
 }
+
+// ============================================
+// 레벨 시스템
+// ============================================
+
+/** 최대 레벨 */
+export const MAX_LEVEL = 255;
+
+/** 마일스톤 레벨 간격 (10레벨마다 보너스) */
+export const MILESTONE_INTERVAL = 10;
+
+/** 레벨 상태 */
+export interface HeroLevelState {
+  level: number;          // 현재 레벨 (1-255)
+  exp: number;            // 현재 경험치
+  totalExp: number;       // 누적 총 경험치
+}
+
+/** 레벨에서 파생되는 보너스 스탯 */
+export interface LevelBonusStats {
+  bonusAtk: number;           // 추가 공격력
+  bonusHp: number;            // 추가 체력
+  skillDmgBonus: number;      // 스킬 데미지 보너스 (%)
+  atkSpeedBonus: number;      // 공격속도 보너스 (ms 감소)
+  critChance: number;         // 치명타 확률 (%)
+  critDamage: number;         // 치명타 데미지 (%)
+  cooldownReduction: number;  // 쿨타임 감소 (%)
+}
+
+/** 레벨업 결과 (모달 표시용) */
+export interface LevelUpResult {
+  previousLevel: number;
+  newLevel: number;
+  statChanges: {
+    atk: number;
+    hp: number;
+    skillDmg: number;
+    atkSpeed?: number;
+    critChance?: number;
+    critDamage?: number;
+    cooldown?: number;
+  };
+  isMilestone: boolean;  // 10레벨 단위 보너스 여부
+}
+
+/** 직업별 성장 설정 */
+export interface ClassGrowthConfig {
+  // 레벨당 증가량
+  hpPerLevel: number;
+  atkPerLevel: number;
+  skillDmgPerLevel: number;      // % 단위
+  atkSpeedPerLevel: number;      // ms 감소
+  critChancePerLevel: number;    // % 단위
+  cooldownPerLevel: number;      // % 단위
+
+  // 마일스톤 보너스 (10레벨마다)
+  milestoneAtk: number;
+  milestoneHp: number;
+  milestoneSkillDmg: number;     // % 단위
+  milestoneCritDamage: number;   // % 단위
+  milestoneAtkSpeed: number;     // ms 감소
+  milestoneCooldown: number;     // % 단위
+}
+
+/** 직업별 성장 설정 테이블 */
+export const CLASS_GROWTH_CONFIGS: Record<HeroClass, ClassGrowthConfig> = {
+  // ⚔️ 전사: 안정적, 평타 중심 성장
+  warrior: {
+    hpPerLevel: 8,
+    atkPerLevel: 1.2,
+    skillDmgPerLevel: 0.3,
+    atkSpeedPerLevel: 0,
+    critChancePerLevel: 0,
+    cooldownPerLevel: 0,
+
+    milestoneAtk: 5,
+    milestoneHp: 20,
+    milestoneSkillDmg: 2,
+    milestoneCritDamage: 0,
+    milestoneAtkSpeed: 0,
+    milestoneCooldown: 0,
+  },
+
+  // 🏹 궁수: 공격 속도 & DPS 체감
+  archer: {
+    hpPerLevel: 4,
+    atkPerLevel: 0.8,
+    skillDmgPerLevel: 0.5,
+    atkSpeedPerLevel: 2,        // 매 레벨 공격 간격 -2ms
+    critChancePerLevel: 0.1,
+    cooldownPerLevel: 0,
+
+    milestoneAtk: 3,
+    milestoneHp: 10,
+    milestoneSkillDmg: 3,
+    milestoneCritDamage: 5,     // +5% 치명타 데미지
+    milestoneAtkSpeed: 10,      // +10ms 공격속도 감소
+    milestoneCooldown: 0,
+  },
+
+  // 🔮 마법사: 스킬 데미지 폭발적 성장
+  mage: {
+    hpPerLevel: 3,
+    atkPerLevel: 0.4,
+    skillDmgPerLevel: 1.2,      // 매 레벨 스킬 데미지 +1.2% (최고)
+    atkSpeedPerLevel: 0,
+    critChancePerLevel: 0,
+    cooldownPerLevel: 0.1,      // 매 레벨 쿨감 +0.1%
+
+    milestoneAtk: 2,
+    milestoneHp: 8,
+    milestoneSkillDmg: 8,       // +8% 스킬 데미지
+    milestoneCritDamage: 0,
+    milestoneAtkSpeed: 0,
+    milestoneCooldown: 1,       // +1% 쿨타임 감소
+  },
+};
+
+/** 몬스터 타입별 EXP 보상 */
+export const ENEMY_EXP_TABLE: Record<string, { base: number; perWave: number }> = {
+  VOLATILITY: { base: 8, perWave: 2 },    // 변동성: 약하지만 다수
+  BAD_NEWS: { base: 15, perWave: 3 },     // 악재: 단단함
+  OPPORTUNITY: { base: 12, perWave: 2 },  // 기회비용: 빠름
+  OVERHEAT: { base: 50, perWave: 10 },    // 과열: 보스급
+};
 
 // ============================================
 // 스킬 이펙트 (렌더링용)
@@ -336,4 +468,10 @@ export interface PendingSkillDamage {
   bonusThreshold?: number; // execute용
   slowPercent?: number; // 슬로우 효과
   slowDuration?: number; // 슬로우 지속시간
+  // 덫 전용 필드
+  trapTriggered?: boolean; // 덫이 터졌는지 여부
+  trapDuration?: number; // 덫 지속시간 (ms)
+  // 관통 전용 필드
+  direction?: number; // 관통화살 방향 (radians)
+  hitEnemies?: string[]; // 이미 맞은 적 ID 목록
 }

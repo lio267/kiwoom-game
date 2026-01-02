@@ -7,7 +7,7 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useCallback, useState } from "react";
+import { useCallback, useState, useEffect } from "react";
 import {
   useGameStore,
   TOWER_CONFIGS,
@@ -33,8 +33,11 @@ import {
 import { GearShopModal, HeroChangeShopModal, SkillShopModal } from "./components/shops";
 import { HeroSelectModal } from "./components/player/HeroSelectModal";
 import { SkillHUD } from "./components/player/SkillHUD";
+import { LevelUpToast } from "./components/player/LevelUpToast";
+import { StatsPanel } from "./components/player/StatsPanel";
+import { MiniExpBar } from "./components/player/ExpBar";
 import { DebugOverlay } from "./components/debug/DebugOverlay";
-import { usePlayerHeroStore, type HeroClass } from "@/lib/playerHero";
+import { usePlayerHeroStore, type HeroClass, type LevelUpResult } from "@/lib/playerHero";
 
 // SSR 비활성화
 const GameCanvas = dynamic(
@@ -71,7 +74,13 @@ export default function PracticePage() {
   // 플레이어 영웅 시스템
   const heroClass = usePlayerHeroStore((s) => s.heroClass);
   const selectHero = usePlayerHeroStore((s) => s.selectHero);
+  const pendingLevelUps = usePlayerHeroStore((s) => s.pendingLevelUps);
+  const dismissLevelUp = usePlayerHeroStore((s) => s.dismissLevelUp);
   const [showHeroSelect, setShowHeroSelect] = useState(false);
+  const [showStatsPanel, setShowStatsPanel] = useState(false);
+
+  // 현재 표시할 레벨업 데이터
+  const currentLevelUp: LevelUpResult | null = pendingLevelUps.length > 0 ? pendingLevelUps[0] : null;
 
   // 선택된 타워 정보
   const selectedTower = selectedTowerId
@@ -82,6 +91,25 @@ export default function PracticePage() {
   const isPrep = phase === "prep";
   const isCombat = phase === "combat";
   const isGameOver = phase === "gameover";
+
+  // Space 키로 스탯 패널 열기
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // 입력 필드에서는 무시
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
+        return;
+      }
+
+      // Space 키로 스탯 패널 토글 (게임 중일 때만)
+      if (e.code === "Space" && (isPrep || isCombat) && heroClass) {
+        e.preventDefault();
+        setShowStatsPanel((prev) => !prev);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isPrep, isCombat, heroClass]);
 
   // 가챠 시스템 연동
   const setGold = useGameStore((s) => s.setGold);
@@ -149,6 +177,9 @@ export default function PracticePage() {
           {/* 상태 표시 */}
           {(isPrep || isCombat) && (
             <div className="flex items-center gap-6 text-sm">
+              {/* 영웅 레벨 & EXP 바 */}
+              {heroClass && <MiniExpBar />}
+
               <div className="flex items-center gap-2">
                 <span className="text-yellow-500 font-bold">💰 {gold}</span>
               </div>
@@ -578,6 +609,19 @@ export default function PracticePage() {
 
       {/* 디버그 오버레이 (F1로 토글) */}
       <DebugOverlay />
+
+      {/* 레벨업 토스트 알림 */}
+      <LevelUpToast
+        levelUpData={currentLevelUp}
+        heroClass={heroClass}
+        onDismiss={dismissLevelUp}
+      />
+
+      {/* 스탯 패널 (Space로 열기) */}
+      <StatsPanel
+        open={showStatsPanel}
+        onClose={() => setShowStatsPanel(false)}
+      />
     </div>
   );
 }

@@ -275,7 +275,7 @@ export function GameCanvas() {
       const action = normalizeActionFromKeyboardEvent(e);
 
       // ============================================
-      // 일시정지: P 또는 Space (반복 입력 방지)
+      // 일시정지: P키만 (Space는 스탯 패널용)
       // ============================================
       if (action === 'PAUSE' && !e.repeat) {
         if (currentPhase === 'prep' || currentPhase === 'combat') {
@@ -1270,41 +1270,58 @@ export function GameCanvas() {
           }
 
           case "piercing_arrow": {
-            // 관통화살 (길게 뻗는 레이저 형태)
-            const length = effect.radius || 300;
-            const beamWidth = 8 * (1 - progress * 0.5);
+            // 관통화살 (강력한 황금 레이저)
+            const length = effect.radius || 350;
+            const beamWidth = 12 * (1 - progress * 0.3); // 더 굵은 빔
+            const angle = (effect.angle || -90) * (Math.PI / 180); // degrees to radians
 
-            // 위쪽으로 발사
             ctx.save();
             ctx.translate(effect.x, effect.y);
+            ctx.rotate(angle + Math.PI / 2); // 회전 적용
 
-            // 빔 본체
+            // 외곽 글로우
+            ctx.shadowColor = "#FFD700";
+            ctx.shadowBlur = 20;
+
+            // 빔 본체 (그라데이션)
             const beamGradient = ctx.createLinearGradient(0, 0, 0, -length);
-            beamGradient.addColorStop(0, effect.color);
-            beamGradient.addColorStop(0.3, effect.color + "CC");
+            beamGradient.addColorStop(0, "#FFD700");
+            beamGradient.addColorStop(0.2, "#FFFF00");
+            beamGradient.addColorStop(0.5, "#FFD700CC");
             beamGradient.addColorStop(1, "transparent");
             ctx.fillStyle = beamGradient;
             ctx.fillRect(-beamWidth / 2, -length, beamWidth, length);
 
+            // 화살촉 (삼각형)
+            ctx.fillStyle = "#FFFFFF";
+            ctx.beginPath();
+            ctx.moveTo(0, -length - 15);
+            ctx.lineTo(-8, -length + 5);
+            ctx.lineTo(8, -length + 5);
+            ctx.closePath();
+            ctx.fill();
+
             // 중앙 밝은 라인
             ctx.strokeStyle = "#FFFFFF";
-            ctx.lineWidth = 2;
-            ctx.globalAlpha = fadeOut * 0.8;
+            ctx.lineWidth = 3;
+            ctx.globalAlpha = fadeOut;
             ctx.beginPath();
             ctx.moveTo(0, 0);
-            ctx.lineTo(0, -length * 0.8);
+            ctx.lineTo(0, -length * 0.9);
             ctx.stroke();
 
-            // 파티클 효과
-            ctx.fillStyle = "#FFFFFF";
-            for (let i = 0; i < 5; i++) {
-              const py = -length * (0.2 + i * 0.15) * (0.5 + progress * 0.5);
-              const px = Math.sin(now / 100 + i) * 5;
+            // 파티클 효과 (양쪽으로 퍼지는)
+            ctx.fillStyle = "#FFD700";
+            for (let i = 0; i < 8; i++) {
+              const py = -length * (0.1 + i * 0.1) * (0.3 + progress * 0.7);
+              const px = Math.sin(now / 80 + i * 1.5) * (8 + progress * 10);
+              ctx.globalAlpha = fadeOut * 0.6;
               ctx.beginPath();
-              ctx.arc(px, py, 2, 0, Math.PI * 2);
+              ctx.arc(px, py, 3, 0, Math.PI * 2);
               ctx.fill();
             }
 
+            ctx.shadowBlur = 0;
             ctx.restore();
             break;
           }
@@ -1364,6 +1381,61 @@ export function GameCanvas() {
               ctx.fillStyle = "#FF0000";
               ctx.beginPath();
               ctx.arc(effect.x, effect.y, 4, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            break;
+          }
+
+          case "trap_explosion": {
+            // 덫 폭발 이펙트
+            const explosionRadius = effect.radius || 60;
+            const expandProgress = Math.min(1, progress * 2); // 빠르게 확장
+            const currentRadius = explosionRadius * expandProgress;
+
+            // 외곽 충격파
+            ctx.strokeStyle = `rgba(255, 69, 0, ${fadeOut})`;
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.arc(effect.x, effect.y, currentRadius, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // 내부 폭발 (그라데이션)
+            const explosionGradient = ctx.createRadialGradient(
+              effect.x, effect.y, 0,
+              effect.x, effect.y, currentRadius
+            );
+            explosionGradient.addColorStop(0, `rgba(255, 255, 200, ${fadeOut * 0.8})`);
+            explosionGradient.addColorStop(0.3, `rgba(255, 165, 0, ${fadeOut * 0.6})`);
+            explosionGradient.addColorStop(0.6, `rgba(255, 69, 0, ${fadeOut * 0.4})`);
+            explosionGradient.addColorStop(1, "transparent");
+            ctx.fillStyle = explosionGradient;
+            ctx.beginPath();
+            ctx.arc(effect.x, effect.y, currentRadius, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 파편 효과
+            ctx.fillStyle = "#8B4513";
+            for (let i = 0; i < 12; i++) {
+              const fragAngle = (i / 12) * Math.PI * 2;
+              const fragDist = currentRadius * (0.3 + Math.random() * 0.7);
+              const fx = effect.x + Math.cos(fragAngle) * fragDist;
+              const fy = effect.y + Math.sin(fragAngle) * fragDist;
+              ctx.globalAlpha = fadeOut * 0.8;
+              ctx.beginPath();
+              ctx.arc(fx, fy, 3 + Math.random() * 2, 0, Math.PI * 2);
+              ctx.fill();
+            }
+
+            // 불꽃 파티클
+            ctx.fillStyle = "#FF4500";
+            for (let i = 0; i < 8; i++) {
+              const fireAngle = (i / 8) * Math.PI * 2 + progress * 3;
+              const fireDist = currentRadius * (0.5 + progress * 0.5);
+              const fx = effect.x + Math.cos(fireAngle) * fireDist;
+              const fy = effect.y + Math.sin(fireAngle) * fireDist - progress * 20;
+              ctx.globalAlpha = fadeOut * 0.6;
+              ctx.beginPath();
+              ctx.arc(fx, fy, 4 - progress * 3, 0, Math.PI * 2);
               ctx.fill();
             }
             break;
@@ -1852,7 +1924,7 @@ export function GameCanvas() {
 
         ctx.font = "12px sans-serif";
         ctx.fillStyle = "#9ca3af";
-        ctx.fillText("P 또는 Space로 재개", canvasWidth / 2, canvasHeight / 2 + 20);
+        ctx.fillText("P로 재개 | Space로 스탯 확인", canvasWidth / 2, canvasHeight / 2 + 20);
       }
     },
     [canvasWidth, canvasHeight]
@@ -2153,6 +2225,84 @@ export function GameCanvas() {
             // 이미 처리된 스킬 스킵
             if (skillDmg.processed) continue;
 
+            // ============================================
+            // 덫 특수 처리: 몬스터가 밟을 때까지 대기
+            // ============================================
+            if (skillDmg.type === "trap" && skillDmg.trapTriggered === false) {
+              const trapElapsed = currentTime - skillDmg.createdAt;
+              const trapDuration = skillDmg.trapDuration || 30000;
+
+              // 30초 경과 시 덫 제거
+              if (trapElapsed >= trapDuration) {
+                usePlayerHeroStore.setState((state) => ({
+                  pendingSkillDamages: state.pendingSkillDamages.map((d) =>
+                    d.id === skillDmg.id ? { ...d, processed: true } : d
+                  ),
+                }));
+                // 덫 이펙트 제거
+                usePlayerHeroStore.setState((state) => ({
+                  visualEffects: state.visualEffects.filter(e =>
+                    !(e.type === "trap" && Math.abs(e.x - skillDmg.x) < 5 && Math.abs(e.y - skillDmg.y) < 5)
+                  ),
+                }));
+                console.log(`[Trap] Expired after ${trapDuration / 1000}s`);
+                continue;
+              }
+
+              // 몬스터가 덫 위를 지나가는지 체크
+              const trapRadius = skillDmg.radius || 60;
+              for (const enemy of gameEnemies) {
+                const dx = enemy.x - skillDmg.x;
+                const dy = enemy.y - skillDmg.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+
+                if (dist <= trapRadius) {
+                  // 덫 폭발!
+                  console.log(`[Trap] TRIGGERED by enemy ${enemy.id}! Dealing ${skillDmg.damage} damage`);
+
+                  // 범위 내 모든 적에게 데미지
+                  for (const targetEnemy of gameEnemies) {
+                    const tdx = targetEnemy.x - skillDmg.x;
+                    const tdy = targetEnemy.y - skillDmg.y;
+                    const tdist = Math.sqrt(tdx * tdx + tdy * tdy);
+
+                    if (tdist <= trapRadius) {
+                      gameDamageEnemy(targetEnemy.id, skillDmg.damage, "HERO");
+                      addHitEffect({
+                        x: targetEnemy.x,
+                        y: targetEnemy.y,
+                        type: "crit",
+                        duration: 400,
+                        value: skillDmg.damage,
+                      });
+                    }
+                  }
+
+                  // 폭발 이펙트 추가
+                  usePlayerHeroStore.getState().addVisualEffect({
+                    type: "trap_explosion",
+                    x: skillDmg.x,
+                    y: skillDmg.y,
+                    radius: trapRadius,
+                    duration: 500,
+                    color: "#FF4500",
+                  });
+
+                  // 덫 제거 (trapTriggered = true로 표시)
+                  usePlayerHeroStore.setState((state) => ({
+                    pendingSkillDamages: state.pendingSkillDamages.map((d) =>
+                      d.id === skillDmg.id ? { ...d, trapTriggered: true, processed: true } : d
+                    ),
+                    visualEffects: state.visualEffects.filter(e =>
+                      !(e.type === "trap" && Math.abs(e.x - skillDmg.x) < 5 && Math.abs(e.y - skillDmg.y) < 5)
+                    ),
+                  }));
+                  break; // 한 번만 터짐
+                }
+              }
+              continue; // 덫은 여기서 처리 완료, 다음 스킬로
+            }
+
             // 스킬 타입별 데미지 처리
             const { type, x, y, damage, radius, bonusThreshold } = skillDmg;
 
@@ -2182,26 +2332,56 @@ export function GameCanvas() {
               }
             }
             else if (type === "piercing") {
-              // 관통화살: 위쪽 방향으로 일직선상의 모든 적 타격
-              const pierceLength = radius || 300;
-              const pierceWidth = 40; // 좌우 40px 범위
+              // 관통화살: 방향 기반 직선상 모든 적 관통
+              const pierceLength = radius || 350;
+              const pierceWidth = 50; // 좌우 50px 범위 (더 넓게)
+              const direction = skillDmg.direction ?? -Math.PI / 2; // 기본값: 위쪽
+              const hitEnemies = skillDmg.hitEnemies || [];
 
               for (const enemy of gameEnemies) {
-                const dx = Math.abs(enemy.x - x);
-                const dy = y - enemy.y; // 위쪽이 양수
+                // 이미 맞은 적은 스킵
+                if (hitEnemies.includes(enemy.id)) continue;
 
-                // 위쪽 방향 + 좌우 범위 내
-                if (dy > 0 && dy <= pierceLength && dx <= pierceWidth) {
-                  gameDamageEnemy(enemy.id, damage, "HERO");
-                  addHitEffect({
-                    x: enemy.x,
-                    y: enemy.y,
-                    type: "crit",
-                    duration: 200,
-                    value: damage,
-                  });
-                }
+                // 발사 위치에서 적까지의 벡터
+                const dx = enemy.x - x;
+                const dy = enemy.y - y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+
+                // 사거리 체크
+                if (dist > pierceLength) continue;
+                if (dist < 10) continue; // 너무 가까운 경우 스킵
+
+                // 발사 방향의 단위 벡터
+                const dirX = Math.cos(direction);
+                const dirY = Math.sin(direction);
+
+                // 적이 발사 방향 쪽에 있는지 체크 (내적 > 0)
+                const dotProduct = dx * dirX + dy * dirY;
+                if (dotProduct <= 0) continue; // 반대 방향이면 스킵
+
+                // 발사선에서 적까지의 수직 거리
+                const crossProduct = Math.abs(dx * dirY - dy * dirX);
+                if (crossProduct > pierceWidth) continue;
+
+                // 관통 피해!
+                gameDamageEnemy(enemy.id, damage, "HERO");
+                addHitEffect({
+                  x: enemy.x,
+                  y: enemy.y,
+                  type: "crit",
+                  duration: 300,
+                  value: damage,
+                });
+                hitEnemies.push(enemy.id);
+                console.log(`[Piercing] Hit enemy ${enemy.id}, total hits: ${hitEnemies.length}`);
               }
+
+              // hitEnemies 업데이트
+              usePlayerHeroStore.setState((state) => ({
+                pendingSkillDamages: state.pendingSkillDamages.map((d) =>
+                  d.id === skillDmg.id ? { ...d, hitEnemies } : d
+                ),
+              }));
             }
             // 범위 내 적 찾기 및 데미지 적용 (일반 스킬)
             else if (damage > 0) {

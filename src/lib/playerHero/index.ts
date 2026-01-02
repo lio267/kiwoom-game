@@ -20,6 +20,18 @@ export type {
   BufferedAction,
   ActiveAction,
   ActionConfig,
+  // 레벨 시스템
+  LevelBonusStats,
+  LevelUpResult,
+  HeroLevelState,
+} from "./types";
+
+// 상수
+export {
+  MAX_LEVEL,
+  MILESTONE_INTERVAL,
+  CLASS_GROWTH_CONFIGS,
+  ENEMY_EXP_TABLE,
 } from "./types";
 
 // 액션 설정
@@ -43,3 +55,15 @@ export {
   getSkillDamageMultiplier,
   getNextLevelInfo,
 } from "./playerHeroStore";
+
+// 레벨 시스템 유틸
+export {
+  getRequiredExp,
+  getTotalExpForLevel,
+  calculateLevelBonusStats,
+  calculateStatChanges,
+  processExpGain,
+  getEnemyExp,
+  debugLevelInfo,
+  previewLevelStats,
+} from "./levelSystem";

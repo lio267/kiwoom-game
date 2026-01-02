@@ -16,9 +16,17 @@ import type {
   ActionType,
   BufferedAction,
   ActiveAction,
+  LevelUpResult,
+  LevelBonusStats,
 } from "./types";
 import { WARRIOR_ACTION_CONFIGS, ARCHER_ACTION_CONFIGS, MAGE_ACTION_CONFIGS } from "./types";
 import { getHeroByClass } from "./data";
+import {
+  getRequiredExp,
+  processExpGain,
+  calculateLevelBonusStats,
+  getEnemyExp,
+} from "./levelSystem";
 
 // ============================================
 // 스킬 레벨 시스템 상수 및 유틸리티
@@ -119,6 +127,9 @@ interface PlayerHeroStore extends PlayerHeroState {
   // 자동공격 시스템
   autoAttack: boolean;
 
+  // 레벨업 시스템
+  pendingLevelUps: LevelUpResult[];  // 대기 중인 레벨업 모달
+
   // 디버그 상태
   debugLastAction: string;
   debugLastActionAt: number;
@@ -196,6 +207,31 @@ interface PlayerHeroStore extends PlayerHeroState {
   /** 방향 업데이트 (이동 기반) */
   updateFacingDirection: () => void;
 
+  // ============================================
+  // 레벨 시스템
+  // ============================================
+
+  /** 경험치 획득 */
+  gainExp: (amount: number) => LevelUpResult[];
+
+  /** 몬스터 처치로 경험치 획득 */
+  gainExpFromEnemy: (enemyType: string, wave: number) => LevelUpResult[];
+
+  /** 레벨업 모달 닫기 (하나씩) */
+  dismissLevelUp: () => void;
+
+  /** 모든 레벨업 모달 닫기 */
+  dismissAllLevelUps: () => void;
+
+  /** 레벨 보너스 스탯 조회 */
+  getLevelBonusStats: () => LevelBonusStats;
+
+  /** 필요 경험치 조회 */
+  getRequiredExp: () => number;
+
+  /** 경험치 진행률 조회 (0-1) */
+  getExpProgress: () => number;
+
   // 리셋
   reset: () => void;
 }
@@ -210,6 +246,10 @@ const initialState: PlayerHeroState = {
   y: 300,
   hp: 100,
   maxHp: 100,
+  // 레벨 시스템
+  level: 1,
+  exp: 0,
+  totalExp: 0,
   skillCooldowns: { Q: 0, W: 0, E: 0 },
   skillLevels: { ...INITIAL_SKILL_LEVELS },
   isAlive: true,
@@ -238,6 +278,7 @@ export const usePlayerHeroStore = create<PlayerHeroStore>((set, get) => ({
   projectiles: [],
   pendingSkillDamages: [],
   autoAttack: false,
+  pendingLevelUps: [],
   debugLastAction: "",
   debugLastActionAt: 0,
 
@@ -320,14 +361,23 @@ export const usePlayerHeroStore = create<PlayerHeroStore>((set, get) => ({
     const heroDef = getHeroByClass(state.heroClass);
     if (!heroDef) return null;
 
+    // 레벨 보너스 스탯 가져오기
+    const levelBonus = get().getLevelBonusStats();
+
+    // 공격 속도에 레벨 보너스 적용 (궁수는 공격 속도 보너스)
+    const effectiveAttackSpeed = Math.max(200, heroDef.attackSpeed - levelBonus.atkSpeedBonus);
+
     // 쿨다운 체크
-    if (currentTime - state.lastAttackTime < heroDef.attackSpeed) return null;
+    if (currentTime - state.lastAttackTime < effectiveAttackSpeed) return null;
 
     set({ lastAttackTime: currentTime });
     get().logAction(`basicAttack -> ${state.targetId.slice(0, 8)}`);
 
+    // 레벨 보너스 공격력 적용
+    const totalDamage = heroDef.baseDamage + levelBonus.bonusAtk;
+
     return {
-      damage: heroDef.baseDamage,
+      damage: totalDamage,
       targetId: state.targetId,
     };
   },
@@ -519,7 +569,11 @@ export const usePlayerHeroStore = create<PlayerHeroStore>((set, get) => ({
     const baseDamage = skill.damage || 0;
     const skillLevel = state.skillLevels[key].level;
     const damageMultiplier = getSkillDamageMultiplier(skillLevel);
-    const scaledDamage = Math.round(baseDamage * damageMultiplier);
+
+    // 레벨 보너스 스킬 데미지 적용
+    const levelBonus = get().getLevelBonusStats();
+    const levelSkillMultiplier = 1 + levelBonus.skillDmgBonus / 100;
+    const scaledDamage = Math.round(baseDamage * damageMultiplier * levelSkillMultiplier);
 
     const pendingDamage: PendingSkillDamage = {
       id: `skill_${++skillDamageIdCounter}`,
@@ -771,7 +825,11 @@ export const usePlayerHeroStore = create<PlayerHeroStore>((set, get) => ({
     const skillLevel = state.skillLevels[key].level;
     const multiplier = getSkillDamageMultiplier(skillLevel);
 
-    return Math.round(baseDamage * multiplier);
+    // 레벨 보너스 스킬 데미지 적용
+    const levelBonus = get().getLevelBonusStats();
+    const levelSkillMultiplier = 1 + levelBonus.skillDmgBonus / 100;
+
+    return Math.round(baseDamage * multiplier * levelSkillMultiplier);
   },
 
   // ============================================
@@ -1172,7 +1230,10 @@ export const usePlayerHeroStore = create<PlayerHeroStore>((set, get) => ({
           const baseDamage = skill.damage || 0;
           const skillLevel = state.skillLevels[key].level;
           const damageMultiplier = getSkillDamageMultiplier(skillLevel);
-          const scaledDamage = Math.round(baseDamage * damageMultiplier);
+          // 레벨 보너스 스킬 데미지 적용
+          const levelBonus = get().getLevelBonusStats();
+          const levelSkillMultiplier = 1 + levelBonus.skillDmgBonus / 100;
+          const scaledDamage = Math.round(baseDamage * damageMultiplier * levelSkillMultiplier);
 
           const effect = skill.effect;
           const pendingDamage: PendingSkillDamage = {
@@ -1220,7 +1281,10 @@ export const usePlayerHeroStore = create<PlayerHeroStore>((set, get) => ({
         const baseDamage = skill.damage || 0;
         const skillLevel = state.skillLevels.Q.level;
         const damageMultiplier = getSkillDamageMultiplier(skillLevel);
-        const scaledDamage = Math.round(baseDamage * damageMultiplier);
+        // 레벨 보너스 스킬 데미지 적용
+        const levelBonus = get().getLevelBonusStats();
+        const levelSkillMultiplier = 1 + levelBonus.skillDmgBonus / 100;
+        const scaledDamage = Math.round(baseDamage * damageMultiplier * levelSkillMultiplier);
 
         // 각 발사 시점 체크 (간단한 방식: progress 기반)
         for (let i = 0; i < shotFrames.length; i++) {
@@ -1266,26 +1330,31 @@ export const usePlayerHeroStore = create<PlayerHeroStore>((set, get) => ({
         }
       }
 
-      // 관통화살 (W)
+      // 관통화살 (W) - 강력한 관통 화살, 직선 방향 모든 적 관통
       if (activeAction.type === "skill_W" && config && !activeAction.damageApplied && progress >= config.damageFrame) {
         const skill = heroDef.skills[1];
         const baseDamage = skill.damage || 0;
         const skillLevel = state.skillLevels.W.level;
         const damageMultiplier = getSkillDamageMultiplier(skillLevel);
-        const scaledDamage = Math.round(baseDamage * damageMultiplier);
+        // 레벨 보너스 스킬 데미지 적용
+        const levelBonus = get().getLevelBonusStats();
+        const levelSkillMultiplier = 1 + levelBonus.skillDmgBonus / 100;
+        const scaledDamage = Math.round(baseDamage * damageMultiplier * levelSkillMultiplier);
         const angle = activeAction.direction || state.facingDirection;
-        const piercingLength = 300;
+        const piercingLength = 350; // 더 긴 사거리
 
+        // 강력한 관통화살 이펙트
         state.addVisualEffect({
           type: "piercing_arrow",
           x: effectX,
           y: effectY,
           radius: piercingLength,
-          duration: 800,
-          color: heroDef.color,
+          angle: angle * (180 / Math.PI), // degrees
+          duration: 600, // 빠르게 지나감
+          color: "#FFD700", // 황금색 화살
         });
 
-        // 관통 데미지 - 직선 경로
+        // 관통 데미지 - 방향 정보 포함
         const pendingDamage: PendingSkillDamage = {
           id: `skill_${++skillDamageIdCounter}`,
           type: "piercing",
@@ -1296,47 +1365,62 @@ export const usePlayerHeroStore = create<PlayerHeroStore>((set, get) => ({
           delay: 0,
           createdAt: currentTime,
           processed: false,
+          direction: angle, // 관통 방향
+          hitEnemies: [], // 이미 맞은 적 추적
         };
 
         set((s) => ({
           activeAction: { ...s.activeAction!, damageApplied: true },
           pendingSkillDamages: [...s.pendingSkillDamages, pendingDamage],
         }));
+
+        console.log(`[Archer] Piercing arrow fired! angle: ${(angle * 180 / Math.PI).toFixed(1)}°, damage: ${scaledDamage}`);
       }
 
-      // 덫 (E)
+      // 덫 (E) - 30초 지속, 몬스터 밟으면 폭발
       if (activeAction.type === "skill_E" && config && !activeAction.damageApplied && progress >= config.damageFrame) {
         const skill = heroDef.skills[2];
-        const effect = skill.effect as { type: "trap"; duration: number; slowPercent: number };
+        const baseDamage = skill.damage || 80;
+        const skillLevel = state.skillLevels.E.level;
+        const damageMultiplier = getSkillDamageMultiplier(skillLevel);
+        // 레벨 보너스 스킬 데미지 적용
+        const levelBonus = get().getLevelBonusStats();
+        const levelSkillMultiplier = 1 + levelBonus.skillDmgBonus / 100;
+        const scaledDamage = Math.round(baseDamage * damageMultiplier * levelSkillMultiplier);
+        const effect = skill.effect as { type: "trap"; duration: number; damage: number; explosionRadius: number };
+        const trapRadius = effect.explosionRadius || 60;
 
+        // 덫 비주얼 (30초 지속)
         state.addVisualEffect({
           type: "trap",
           x: effectX,
           y: state.y, // 발 위치에 설치
-          radius: 50,
-          duration: effect.duration * 1000,
+          radius: trapRadius,
+          duration: effect.duration * 1000, // 30초
           color: "#8B4513",
         });
 
-        // 덫 데미지 (슬로우)
+        // 덫 데미지 - triggered=false로 설정, 몬스터가 밟으면 triggered됨
         const pendingDamage: PendingSkillDamage = {
           id: `skill_${++skillDamageIdCounter}`,
           type: "trap",
           x: effectX,
           y: state.y,
-          damage: 0,
-          radius: 50,
+          damage: scaledDamage,
+          radius: trapRadius,
           delay: 0,
           createdAt: currentTime,
           processed: false,
-          slowPercent: effect.slowPercent,
-          slowDuration: effect.duration * 1000,
+          trapTriggered: false, // 아직 터지지 않음
+          trapDuration: effect.duration * 1000, // 30초 지속
         };
 
         set((s) => ({
           activeAction: { ...s.activeAction!, damageApplied: true },
           pendingSkillDamages: [...s.pendingSkillDamages, pendingDamage],
         }));
+
+        console.log(`[Archer] Trap placed at (${effectX}, ${state.y}) - damage: ${scaledDamage}, radius: ${trapRadius}, duration: ${effect.duration}s`);
       }
     }
 
@@ -1350,7 +1434,10 @@ export const usePlayerHeroStore = create<PlayerHeroStore>((set, get) => ({
         const baseDamage = skill.damage || 0;
         const skillLevel = state.skillLevels.Q.level;
         const damageMultiplier = getSkillDamageMultiplier(skillLevel);
-        const scaledDamage = Math.round(baseDamage * damageMultiplier);
+        // 레벨 보너스 스킬 데미지 적용
+        const levelBonus = get().getLevelBonusStats();
+        const levelSkillMultiplier = 1 + levelBonus.skillDmgBonus / 100;
+        const scaledDamage = Math.round(baseDamage * damageMultiplier * levelSkillMultiplier);
         const angle = activeAction.direction || state.facingDirection;
         const fireballDistance = 80; // 전방 폭발 위치
 
@@ -1432,7 +1519,10 @@ export const usePlayerHeroStore = create<PlayerHeroStore>((set, get) => ({
         const baseDamage = effect.damage;
         const skillLevel = state.skillLevels.E.level;
         const damageMultiplier = getSkillDamageMultiplier(skillLevel);
-        const scaledDamage = Math.round(baseDamage * damageMultiplier);
+        // 레벨 보너스 스킬 데미지 적용
+        const levelBonus = get().getLevelBonusStats();
+        const levelSkillMultiplier = 1 + levelBonus.skillDmgBonus / 100;
+        const scaledDamage = Math.round(baseDamage * damageMultiplier * levelSkillMultiplier);
         const angle = activeAction.direction || state.facingDirection;
         const meteorDistance = 100; // 전방 메테오 위치
 
@@ -1508,6 +1598,95 @@ export const usePlayerHeroStore = create<PlayerHeroStore>((set, get) => ({
   },
 
   // ============================================
+  // 레벨 시스템
+  // ============================================
+
+  gainExp: (amount: number): LevelUpResult[] => {
+    const state = get();
+    if (!state.heroClass || !state.isAlive) return [];
+
+    const result = processExpGain(
+      state.heroClass,
+      state.level,
+      state.exp,
+      state.totalExp,
+      amount
+    );
+
+    // 레벨업 발생 시 HP 증가 적용
+    let newMaxHp = state.maxHp;
+    let newHp = state.hp;
+    if (result.levelUps.length > 0) {
+      const newBonusStats = calculateLevelBonusStats(state.heroClass, result.newLevel);
+      const heroDef = getHeroByClass(state.heroClass);
+      if (heroDef) {
+        newMaxHp = heroDef.baseHp + newBonusStats.bonusHp;
+        // 레벨업 시 HP도 증가분만큼 회복
+        const hpIncrease = newMaxHp - state.maxHp;
+        newHp = Math.min(newMaxHp, state.hp + hpIncrease);
+      }
+    }
+
+    set({
+      level: result.newLevel,
+      exp: result.newExp,
+      totalExp: result.newTotalExp,
+      maxHp: newMaxHp,
+      hp: newHp,
+      pendingLevelUps: [...state.pendingLevelUps, ...result.levelUps],
+    });
+
+    if (result.levelUps.length > 0) {
+      console.log(`[HeroStore] Gained ${amount} EXP, Level ${state.level} -> ${result.newLevel}`);
+    }
+
+    return result.levelUps;
+  },
+
+  gainExpFromEnemy: (enemyType: string, wave: number): LevelUpResult[] => {
+    const expAmount = getEnemyExp(enemyType, wave);
+    console.log(`[HeroStore] Enemy killed: ${enemyType} (Wave ${wave}) -> +${expAmount} EXP`);
+    return get().gainExp(expAmount);
+  },
+
+  dismissLevelUp: () => {
+    set((state) => ({
+      pendingLevelUps: state.pendingLevelUps.slice(1),
+    }));
+  },
+
+  dismissAllLevelUps: () => {
+    set({ pendingLevelUps: [] });
+  },
+
+  getLevelBonusStats: (): LevelBonusStats => {
+    const state = get();
+    if (!state.heroClass) {
+      return {
+        bonusAtk: 0,
+        bonusHp: 0,
+        skillDmgBonus: 0,
+        atkSpeedBonus: 0,
+        critChance: 0,
+        critDamage: 0,
+        cooldownReduction: 0,
+      };
+    }
+    return calculateLevelBonusStats(state.heroClass, state.level);
+  },
+
+  getRequiredExp: (): number => {
+    return getRequiredExp(get().level);
+  },
+
+  getExpProgress: (): number => {
+    const state = get();
+    const required = getRequiredExp(state.level);
+    if (required === Infinity) return 1;
+    return state.exp / required;
+  },
+
+  // ============================================
   // 리셋
   // ============================================
 
@@ -1518,6 +1697,7 @@ export const usePlayerHeroStore = create<PlayerHeroStore>((set, get) => ({
       visualEffects: [],
       projectiles: [],
       pendingSkillDamages: [],
+      pendingLevelUps: [],
       autoAttack: false,
       debugLastAction: "",
       debugLastActionAt: 0,

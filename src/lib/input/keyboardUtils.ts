@@ -35,9 +35,9 @@ const CODE_TO_ACTION: Record<string, KeyboardAction> = {
   // 자동공격 토글
   KeyT: "TOGGLE_AUTO",
 
-  // 일시정지
+  // 일시정지 (P키만)
   KeyP: "PAUSE",
-  Space: "PAUSE",
+  // Space는 스탯 패널용으로 page.tsx에서 처리
 
   // 이동 (방향키만)
   ArrowUp: "MOVE_UP",
@@ -183,7 +183,7 @@ export const KEY_MAPPING_RULES = {
   },
   pause: {
     P: { code: "KeyP", keys: ["p", "ㅔ"] },
-    Space: { code: "Space", keys: [" "] },
+    // Space는 스탯 패널용으로 사용
   },
   movement: {
     up: { code: "ArrowUp" },

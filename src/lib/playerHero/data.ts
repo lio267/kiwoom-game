@@ -103,10 +103,11 @@ export const ARCHER: HeroDefinition = {
     {
       id: "archer_e",
       name: "덫",
-      description: "바닥에 덫 설치. 밟은 적 3초간 50% 감속",
+      description: "바닥에 덫 설치. 30초간 지속되며 적이 밟으면 폭발하여 큰 피해",
       key: "E",
       cooldown: 15,
-      effect: { type: "trap", duration: 3, slowPercent: 0.5 },
+      damage: 80,
+      effect: { type: "trap", duration: 30, damage: 80, explosionRadius: 60 },
     },
   ],
 };

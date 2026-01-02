@@ -55,6 +55,7 @@ import {
   SPIKE_WAVES,
   getDifficultySettings,
 } from "@/lib/balance";
+import { usePlayerHeroStore } from "@/lib/playerHero";
 
 // ============================================
 // 타입 정의
@@ -1673,6 +1674,12 @@ export const useGameStore = create<GameState>((set, get) => {
           goldEarned: get().stats.goldEarned + reward,
         },
       });
+
+      // 플레이어 영웅에게 EXP 부여
+      const playerHeroState = usePlayerHeroStore.getState();
+      if (playerHeroState.heroClass) {
+        playerHeroState.gainExpFromEnemy(enemy.type, get().wave);
+      }
     } else {
       set({
         enemies: get().enemies.map(e =>
