@@ -1,13 +1,13 @@
 /**
  * 통합 모디파이어 관리 스토어
- * 덱 패시브, 장비, 임시 버프 등 모든 모디파이어를 통합 관리
+ * 장비, 임시 버프 등 모든 모디파이어를 통합 관리
+ *
+ * 영웅 카드/유물 시스템 제거됨
  */
 
 import { create } from "zustand";
 import type { Modifier, TimedModifier, ModifierTarget } from "../types";
-import { useHeroStore } from "./heroStore";
 import { useItemStore } from "./itemStore";
-import { getHeroById } from "../data/heroes";
 
 // ============================================
 // 스토어 타입 정의
@@ -130,48 +130,16 @@ export const useModifierStore = create<ModifierStoreState>((set, get) => ({
     const { timedModifiers, persistentModifiers } = get();
     const allModifiers: Modifier[] = [];
 
-    // 1. 덱 패시브 스킬
-    const deck = useHeroStore.getState().deck;
-    const ownedHeroes = useHeroStore.getState().ownedHeroes;
-
-    for (const slot of deck) {
-      if (!slot.heroId) continue;
-
-      const heroDef = getHeroById(slot.heroId);
-      if (!heroDef) continue;
-
-      // 별 수에 따른 패시브 강화 (1성 100%, 5성 150%)
-      const owned = ownedHeroes.find((h) => h.heroId === slot.heroId);
-      const starMultiplier = owned ? 1 + (owned.stars - 1) * 0.125 : 1;
-
-      for (const mod of heroDef.passiveSkill.modifiers) {
-        // multiply 타입인 경우 보너스 부분만 증폭
-        if (mod.operation === "multiply") {
-          const bonus = mod.value - 1;
-          const enhancedBonus = bonus * starMultiplier;
-          allModifiers.push({
-            ...mod,
-            value: 1 + enhancedBonus,
-          });
-        } else {
-          allModifiers.push({
-            ...mod,
-            value: mod.value * starMultiplier,
-          });
-        }
-      }
-    }
-
-    // 2. 장비 모디파이어
+    // 1. 장비 모디파이어
     const equipModifiers = useItemStore.getState().getEquipmentModifiers();
     allModifiers.push(...equipModifiers);
 
-    // 3. 임시 모디파이어
+    // 2. 임시 모디파이어
     for (const tm of timedModifiers) {
       allModifiers.push(tm.modifier);
     }
 
-    // 4. 영구 모디파이어 (카드 등)
+    // 3. 영구 모디파이어 (카드 등)
     for (const pm of persistentModifiers) {
       allModifiers.push(pm.modifier);
     }
@@ -202,8 +170,4 @@ export function useEnemySpeedMultiplier(): number {
 
 export function useGoldRewardMultiplier(): number {
   return useModifierStore((s) => s.getModifierValue("gold_reward"));
-}
-
-export function useMaintenanceCostMultiplier(): number {
-  return useModifierStore((s) => s.getModifierValue("maintenance_cost"));
 }

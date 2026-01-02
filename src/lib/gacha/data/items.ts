@@ -131,12 +131,12 @@ export const ITEMS: ItemDefinition[] = [
     name: "효율의 보석",
     type: "equipment",
     rarity: "uncommon",
-    description: "유지비 10% 감소",
+    description: "코어 HP 재생 10% 증가",
     icon: "💎",
     effect: {
       type: "modifier",
       modifiers: [
-        { target: "maintenance_cost", operation: "multiply", value: 0.9 },
+        { target: "core_hp_regen", operation: "multiply", value: 1.1 },
       ],
     },
     price: 250,

@@ -5,6 +5,7 @@
  */
 
 import * as React from "react";
+import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils";
 
 // ============================================
@@ -92,6 +93,12 @@ interface DialogContentProps {
 
 export function DialogContent({ className, children }: DialogContentProps) {
   const { open, onOpenChange } = useDialogContext();
+  const [mounted, setMounted] = React.useState(false);
+
+  // 클라이언트 마운트 확인 (SSR 호환)
+  React.useEffect(() => {
+    setMounted(true);
+  }, []);
 
   // ESC 키로 닫기
   React.useEffect(() => {
@@ -119,9 +126,9 @@ export function DialogContent({ className, children }: DialogContentProps) {
     };
   }, [open]);
 
-  if (!open) return null;
+  if (!open || !mounted) return null;
 
-  return (
+  const content = (
     <div className="fixed inset-0 z-50">
       {/* Overlay */}
       <div
@@ -142,6 +149,9 @@ export function DialogContent({ className, children }: DialogContentProps) {
       </div>
     </div>
   );
+
+  // Portal을 사용하여 document.body에 렌더링
+  return createPortal(content, document.body);
 }
 
 // ============================================

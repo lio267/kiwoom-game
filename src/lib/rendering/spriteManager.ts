@@ -244,3 +244,161 @@ export function getSpriteCacheDebug(): {
     entries,
   };
 }
+
+// ============================================================
+// Sprite Sheet Support (for animation system)
+// ============================================================
+
+export interface SpriteSheetFrame {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface DrawSpriteSheetOptions extends DrawSpriteOptions {
+  frame: SpriteSheetFrame;
+  destWidth?: number;
+  destHeight?: number;
+}
+
+/**
+ * 스프라이트 시트에서 특정 프레임 그리기
+ * @returns 그리기 성공 여부
+ */
+export function drawSpriteSheetFrame(
+  ctx: CanvasRenderingContext2D,
+  id: string,
+  x: number,
+  y: number,
+  options: DrawSpriteSheetOptions
+): boolean {
+  const sprite = getSprite(id);
+  if (!sprite) return false;
+
+  const {
+    frame,
+    angle = 0,
+    scale = 1,
+    anchorX = 0.5,
+    anchorY = 0.5,
+    opacity = 1,
+    flipX = false,
+    destWidth,
+    destHeight,
+  } = options;
+
+  const width = (destWidth ?? frame.width) * scale;
+  const height = (destHeight ?? frame.height) * scale;
+  const offsetX = width * anchorX;
+  const offsetY = height * anchorY;
+
+  ctx.save();
+
+  if (opacity !== 1) {
+    ctx.globalAlpha = opacity;
+  }
+
+  ctx.translate(x, y);
+
+  if (angle !== 0) {
+    ctx.rotate(angle);
+  }
+
+  if (flipX) {
+    ctx.scale(-1, 1);
+  }
+
+  ctx.drawImage(
+    sprite,
+    frame.x,
+    frame.y,
+    frame.width,
+    frame.height,
+    -offsetX,
+    -offsetY,
+    width,
+    height
+  );
+
+  ctx.restore();
+
+  return true;
+}
+
+/**
+ * 스프라이트 시트에서 이미지 직접 그리기 (이미지 객체 전달)
+ */
+export function drawSpriteFrameDirect(
+  ctx: CanvasRenderingContext2D,
+  image: HTMLImageElement,
+  x: number,
+  y: number,
+  frame: SpriteSheetFrame,
+  options: DrawSpriteOptions & { destWidth?: number; destHeight?: number } = {}
+): void {
+  const {
+    angle = 0,
+    scale = 1,
+    anchorX = 0.5,
+    anchorY = 0.5,
+    opacity = 1,
+    flipX = false,
+    destWidth,
+    destHeight,
+  } = options;
+
+  const width = (destWidth ?? frame.width) * scale;
+  const height = (destHeight ?? frame.height) * scale;
+  const offsetX = width * anchorX;
+  const offsetY = height * anchorY;
+
+  ctx.save();
+
+  if (opacity !== 1) {
+    ctx.globalAlpha = opacity;
+  }
+
+  ctx.translate(x, y);
+
+  if (angle !== 0) {
+    ctx.rotate(angle);
+  }
+
+  if (flipX) {
+    ctx.scale(-1, 1);
+  }
+
+  ctx.drawImage(
+    image,
+    frame.x,
+    frame.y,
+    frame.width,
+    frame.height,
+    -offsetX,
+    -offsetY,
+    width,
+    height
+  );
+
+  ctx.restore();
+}
+
+/**
+ * Hero sprite sheet manifest
+ */
+export const HERO_SPRITE_MANIFEST: SpriteManifest[] = [
+  { id: "hero_warrior", path: "/sprites/heroes/warrior.png" },
+  { id: "hero_archer", path: "/sprites/heroes/archer.png" },
+  { id: "hero_mage", path: "/sprites/heroes/mage.png" },
+];
+
+/**
+ * Enemy sprite sheet manifest
+ */
+export const ENEMY_SPRITE_MANIFEST: SpriteManifest[] = [
+  { id: "enemy_volatility", path: "/sprites/enemies/volatility.png" },
+  { id: "enemy_bad_news", path: "/sprites/enemies/bad_news.png" },
+  { id: "enemy_opportunity", path: "/sprites/enemies/opportunity.png" },
+  { id: "enemy_overheat", path: "/sprites/enemies/overheat.png" },
+];

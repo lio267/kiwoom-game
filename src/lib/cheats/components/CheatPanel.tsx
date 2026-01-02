@@ -25,7 +25,6 @@ import { getCheatConfig } from "../types";
 // 탭 컴포넌트들
 import { ResourcesTab } from "./tabs/ResourcesTab";
 import { CardsTab } from "./tabs/CardsTab";
-import { StickmanTab } from "./tabs/StickmanTab";
 import { ModifiersTab } from "./tabs/ModifiersTab";
 import { DebugTab } from "./tabs/DebugTab";
 
@@ -63,10 +62,9 @@ export function CheatPanel() {
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="grid w-full grid-cols-5">
+          <TabsList className="grid w-full grid-cols-4">
             <TabsTrigger value="resources">💰 자원</TabsTrigger>
             <TabsTrigger value="cards">🃏 카드</TabsTrigger>
-            <TabsTrigger value="stickman">⚔️ 스틱맨</TabsTrigger>
             <TabsTrigger value="modifiers">🔧 모디파이어</TabsTrigger>
             <TabsTrigger value="debug">🐛 디버그</TabsTrigger>
           </TabsList>
@@ -77,10 +75,6 @@ export function CheatPanel() {
 
           <TabsContent value="cards" className="space-y-4">
             <CardsTab />
-          </TabsContent>
-
-          <TabsContent value="stickman" className="space-y-4">
-            <StickmanTab />
           </TabsContent>
 
           <TabsContent value="modifiers" className="space-y-4">

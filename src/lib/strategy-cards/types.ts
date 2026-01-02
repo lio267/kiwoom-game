@@ -18,10 +18,9 @@ export type ModifierTarget =
   | "tower_range" // 타워 사거리
   | "gold_reward" // 골드 보상
   | "enemy_speed" // 적 이동속도 (낮을수록 유리)
-  | "maintenance_cost" // 유지비 (낮을수록 유리)
-  | "stickman_damage" // 스틱맨 공격력
-  | "stickman_hp" // 스틱맨 체력
-  | "stickman_cooldown" // 스틱맨 소환 쿨다운 (낮을수록 유리)
+  | "player_damage" // 플레이어 영웅 공격력
+  | "player_hp" // 플레이어 영웅 체력
+  | "player_cooldown" // 플레이어 스킬 쿨다운 (낮을수록 유리)
   | "core_max_hp" // 코어 최대 체력
   | "wave_gold_bonus"; // 웨이브 클리어 골드
 
@@ -214,10 +213,9 @@ export interface ComputedModifiers {
   towerRangePct: number;
   goldRewardPct: number;
   enemySpeedPct: number;
-  maintenanceCostPct: number;
-  stickmanDamagePct: number;
-  stickmanHpPct: number;
-  stickmanCooldownPct: number;
+  playerDamagePct: number;
+  playerHpPct: number;
+  playerCooldownPct: number;
   coreMaxHpFlat: number;
   waveGoldBonusFlat: number;
 }
@@ -229,10 +227,9 @@ export const DEFAULT_MODIFIERS: ComputedModifiers = {
   towerRangePct: 1.0,
   goldRewardPct: 1.0,
   enemySpeedPct: 1.0,
-  maintenanceCostPct: 1.0,
-  stickmanDamagePct: 1.0,
-  stickmanHpPct: 1.0,
-  stickmanCooldownPct: 1.0,
+  playerDamagePct: 1.0,
+  playerHpPct: 1.0,
+  playerCooldownPct: 1.0,
   coreMaxHpFlat: 0,
   waveGoldBonusFlat: 0,
 };

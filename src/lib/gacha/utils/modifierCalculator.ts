@@ -55,7 +55,6 @@ export function describeModifier(modifier: Modifier): string {
     tower_range: "타워 사거리",
     enemy_speed: "적 이동속도",
     gold_reward: "골드 획득",
-    maintenance_cost: "유지비",
     core_hp_regen: "코어 HP 회복",
   };
 
@@ -88,7 +87,6 @@ export function compareModifiers(a: Modifier, b: Modifier): number {
     "tower_attack_speed",
     "tower_range",
     "gold_reward",
-    "maintenance_cost",
     "enemy_speed",
     "core_hp_regen",
   ];

@@ -5,13 +5,19 @@
  */
 
 import { Button } from "@/components/ui/button";
-import { getGameDebugState, getMaintenanceHistory } from "../../adapters/gameAdapter";
+import { getGameDebugState } from "../../adapters/gameAdapter";
 import { getCardDebugState } from "../../adapters/cardAdapter";
-import { getStickmanDebugState } from "../../adapters/stickmanAdapter";
 import { useCheatStore } from "../../stores/cheatStore";
 import { useGameStore } from "@/app/practice/store/useGameStore";
-import { useCardStore } from "@/lib/strategy-cards/stores/cardStore";
-import { useStickmanStore } from "@/lib/stickman/stores/stickmanStore";
+import { usePlayerHeroStore } from "@/lib/playerHero";
+
+// 텔레포트 대상 위치들
+const TELEPORT_LOCATIONS = {
+  heroShop: { name: "영웅 교체 상점", x: 64, y: 330 },
+  gearShop: { name: "장비 상점", x: 416, y: 108 },
+  center: { name: "맵 중앙", x: 400, y: 300 },
+  start: { name: "시작 위치", x: 100, y: 150 },
+};
 
 export function DebugTab() {
   // 상태 구독 (실시간 업데이트)
@@ -19,15 +25,31 @@ export function DebugTab() {
   const wave = useGameStore((s) => s.wave);
   const enemyCount = useGameStore((s) => s.enemies.length);
 
+  // 플레이어 영웅 상태
+  const heroClass = usePlayerHeroStore((s) => s.heroClass);
+  const heroHp = usePlayerHeroStore((s) => s.hp);
+  const heroMaxHp = usePlayerHeroStore((s) => s.maxHp);
+  const heroIsAlive = usePlayerHeroStore((s) => s.isAlive);
+
   const gameDebug = getGameDebugState();
   const cardDebug = getCardDebugState();
-  const stickmanDebug = getStickmanDebugState();
   const cheatModifiers = useCheatStore((s) => s.modifiers);
-  const maintenanceHistory = getMaintenanceHistory();
 
   const copyToClipboard = (data: object) => {
     navigator.clipboard.writeText(JSON.stringify(data, null, 2));
     console.debug("[Cheat] Debug data copied to clipboard");
+  };
+
+  const heroDebug = {
+    heroClass,
+    hp: heroHp,
+    maxHp: heroMaxHp,
+    isAlive: heroIsAlive,
+    position: {
+      x: usePlayerHeroStore.getState().x,
+      y: usePlayerHeroStore.getState().y,
+    },
+    cooldowns: usePlayerHeroStore.getState().skillCooldowns,
   };
 
   return (
@@ -86,6 +108,36 @@ export function DebugTab() {
         </div>
       </div>
 
+      {/* 플레이어 영웅 상태 */}
+      <div className="p-4 rounded-lg border border-border bg-secondary/30">
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="font-semibold text-foreground">플레이어 영웅</h3>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => copyToClipboard(heroDebug)}
+          >
+            복사
+          </Button>
+        </div>
+        <div className="grid grid-cols-3 gap-2 text-xs">
+          <div>
+            <span className="text-muted-foreground">Class:</span>{" "}
+            <span className="font-mono">{heroClass || "-"}</span>
+          </div>
+          <div>
+            <span className="text-muted-foreground">Alive:</span>{" "}
+            <span className="font-mono">{heroIsAlive ? "Yes" : "No"}</span>
+          </div>
+          <div>
+            <span className="text-muted-foreground">HP:</span>{" "}
+            <span className="font-mono">
+              {heroHp}/{heroMaxHp}
+            </span>
+          </div>
+        </div>
+      </div>
+
       {/* 카드 상태 */}
       <div className="p-4 rounded-lg border border-border bg-secondary/30">
         <div className="flex items-center justify-between mb-3">
@@ -122,50 +174,6 @@ export function DebugTab() {
         </div>
       </div>
 
-      {/* 스틱맨 상태 */}
-      <div className="p-4 rounded-lg border border-border bg-secondary/30">
-        <div className="flex items-center justify-between mb-3">
-          <h3 className="font-semibold text-foreground">스틱맨 상태</h3>
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => copyToClipboard(stickmanDebug)}
-          >
-            복사
-          </Button>
-        </div>
-        <div className="grid grid-cols-3 gap-2 text-xs">
-          <div>
-            <span className="text-muted-foreground">Active:</span>{" "}
-            <span className="font-mono">{stickmanDebug.hasActive ? "Yes" : "No"}</span>
-          </div>
-          <div>
-            <span className="text-muted-foreground">State:</span>{" "}
-            <span className="font-mono">{stickmanDebug.state || "-"}</span>
-          </div>
-          <div>
-            <span className="text-muted-foreground">Level:</span>{" "}
-            <span className="font-mono">{stickmanDebug.upgradeLevel}</span>
-          </div>
-          <div>
-            <span className="text-muted-foreground">HP:</span>{" "}
-            <span className="font-mono">
-              {stickmanDebug.hp ?? "-"}/{stickmanDebug.maxHp ?? "-"}
-            </span>
-          </div>
-          <div>
-            <span className="text-muted-foreground">Damage:</span>{" "}
-            <span className="font-mono">{stickmanDebug.damage ?? "-"}</span>
-          </div>
-          <div>
-            <span className="text-muted-foreground">Cooldown:</span>{" "}
-            <span className="font-mono">
-              {Math.ceil(stickmanDebug.cooldownRemaining / 1000)}s
-            </span>
-          </div>
-        </div>
-      </div>
-
       {/* 치트 모디파이어 */}
       <div className="p-4 rounded-lg border border-border bg-secondary/30">
         <div className="flex items-center justify-between mb-3">
@@ -185,27 +193,6 @@ export function DebugTab() {
         </div>
       </div>
 
-      {/* 유지비 기록 */}
-      {maintenanceHistory.length > 0 && (
-        <div className="p-4 rounded-lg border border-border bg-secondary/30">
-          <div className="flex items-center justify-between mb-3">
-            <h3 className="font-semibold text-foreground">유지비 기록</h3>
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => copyToClipboard(maintenanceHistory)}
-            >
-              복사
-            </Button>
-          </div>
-          <div className="max-h-40 overflow-auto">
-            <pre className="text-xs text-muted-foreground font-mono whitespace-pre-wrap">
-              {JSON.stringify(maintenanceHistory, null, 2)}
-            </pre>
-          </div>
-        </div>
-      )}
-
       {/* 전체 상태 복사 */}
       <Button
         variant="outline"
@@ -213,16 +200,41 @@ export function DebugTab() {
         onClick={() =>
           copyToClipboard({
             game: gameDebug,
+            hero: heroDebug,
             cards: cardDebug,
-            stickman: stickmanDebug,
             cheatModifiers,
-            maintenanceHistory,
             timestamp: new Date().toISOString(),
           })
         }
       >
         전체 디버그 정보 복사
       </Button>
+
+      {/* 영웅 텔레포트 */}
+      <div className="p-4 rounded-lg border border-border bg-secondary/30">
+        <h3 className="font-semibold text-foreground mb-3">영웅 텔레포트</h3>
+        <div className="grid grid-cols-2 gap-2">
+          {Object.entries(TELEPORT_LOCATIONS).map(([key, loc]) => (
+            <Button
+              key={key}
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                usePlayerHeroStore.setState({
+                  x: loc.x,
+                  y: loc.y,
+                });
+                console.debug(`[Cheat] Teleported to ${loc.name} (${loc.x}, ${loc.y})`);
+              }}
+            >
+              {loc.name}
+            </Button>
+          ))}
+        </div>
+        <p className="text-xs text-muted-foreground mt-2">
+          * 상점 근처로 이동 후 Enter 키로 상호작용
+        </p>
+      </div>
 
       {/* 개발자 힌트 */}
       <div className="p-3 rounded-lg bg-gray-900/50 border border-gray-600/50">

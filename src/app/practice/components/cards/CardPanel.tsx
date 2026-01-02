@@ -57,7 +57,7 @@ export function CardPanel({ gold, onSpendGold }: CardPanelProps) {
                 {ownedCards.length}
               </span>
             )}
-            {tab.key === "equip" && equippedCount > 0 && (
+            {tab.key === "equip" && (
               <span className="ml-1 text-xs bg-amber-500/20 text-amber-400 px-1.5 py-0.5 rounded-full">
                 {equippedCount}/5
               </span>

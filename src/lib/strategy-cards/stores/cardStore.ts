@@ -416,15 +416,50 @@ export const useCardStore = create<CardStoreState & CardStoreActions>()(
     }),
     {
       name: "liv-defense:cards",
-      version: 1,
+      version: 2, // 버전 업: 장비 슬롯 5개 보장
       partialize: (state) => ({
         ownedCards: state.ownedCards,
         equippedCards: state.equippedCards,
         gachaState: state.gachaState,
       }),
+      // rehydration 시 equippedCards 길이 검증
+      merge: (persistedState, currentState) => {
+        const persisted = persistedState as Partial<CardStoreState>;
+
+        // equippedCards 배열 길이 검증 및 수정
+        let equippedCards: EquippedCards = Array(MAX_EQUIP_SLOTS).fill(null);
+        if (persisted.equippedCards && Array.isArray(persisted.equippedCards)) {
+          for (let i = 0; i < Math.min(persisted.equippedCards.length, MAX_EQUIP_SLOTS); i++) {
+            equippedCards[i] = persisted.equippedCards[i];
+          }
+        }
+
+        return {
+          ...currentState,
+          ...persisted,
+          equippedCards, // 검증된 배열로 덮어쓰기
+        };
+      },
       migrate: (persistedState, version) => {
-        // 향후 마이그레이션 로직
-        return persistedState as CardStoreState;
+        const state = persistedState as CardStoreState;
+
+        // equippedCards 배열이 5개 미만이면 null로 채우기
+        if (!state.equippedCards || state.equippedCards.length < MAX_EQUIP_SLOTS) {
+          const newEquipped: EquippedCards = Array(MAX_EQUIP_SLOTS).fill(null);
+          if (state.equippedCards) {
+            for (let i = 0; i < Math.min(state.equippedCards.length, MAX_EQUIP_SLOTS); i++) {
+              newEquipped[i] = state.equippedCards[i];
+            }
+          }
+          state.equippedCards = newEquipped;
+        }
+
+        // equippedCards 배열이 5개 초과면 자르기
+        if (state.equippedCards.length > MAX_EQUIP_SLOTS) {
+          state.equippedCards = state.equippedCards.slice(0, MAX_EQUIP_SLOTS);
+        }
+
+        return state;
       },
     }
   )

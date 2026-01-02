@@ -104,21 +104,17 @@ export function computeActiveModifiers(
     (1 + (additive.enemy_speed ?? 0)) *
     (multiplicative.enemy_speed ?? 1);
 
-  modifiers.maintenanceCostPct =
-    (1 + (additive.maintenance_cost ?? 0)) *
-    (multiplicative.maintenance_cost ?? 1);
+  modifiers.playerDamagePct =
+    (1 + (additive.player_damage ?? 0)) *
+    (multiplicative.player_damage ?? 1);
 
-  modifiers.stickmanDamagePct =
-    (1 + (additive.stickman_damage ?? 0)) *
-    (multiplicative.stickman_damage ?? 1);
+  modifiers.playerHpPct =
+    (1 + (additive.player_hp ?? 0)) *
+    (multiplicative.player_hp ?? 1);
 
-  modifiers.stickmanHpPct =
-    (1 + (additive.stickman_hp ?? 0)) *
-    (multiplicative.stickman_hp ?? 1);
-
-  modifiers.stickmanCooldownPct =
-    (1 + (additive.stickman_cooldown ?? 0)) *
-    (multiplicative.stickman_cooldown ?? 1);
+  modifiers.playerCooldownPct =
+    (1 + (additive.player_cooldown ?? 0)) *
+    (multiplicative.player_cooldown ?? 1);
 
   // 합연산 전용 (절대값)
   modifiers.coreMaxHpFlat = additive.core_max_hp ?? 0;
@@ -183,43 +179,33 @@ export function computeGoldReward(
 }
 
 /**
- * 유지비 계산
+ * 플레이어 영웅 데미지 계산
  */
-export function computeMaintenanceCost(
-  baseCost: number,
-  modifiers: ComputedModifiers
-): number {
-  return Math.max(0, Math.floor(baseCost * modifiers.maintenanceCostPct));
-}
-
-/**
- * 스틱맨 데미지 계산
- */
-export function computeStickmanDamage(
+export function computePlayerDamage(
   baseDamage: number,
   modifiers: ComputedModifiers
 ): number {
-  return Math.floor(baseDamage * modifiers.stickmanDamagePct);
+  return Math.floor(baseDamage * modifiers.playerDamagePct);
 }
 
 /**
- * 스틱맨 체력 계산
+ * 플레이어 영웅 체력 계산
  */
-export function computeStickmanHp(
+export function computePlayerHp(
   baseHp: number,
   modifiers: ComputedModifiers
 ): number {
-  return Math.floor(baseHp * modifiers.stickmanHpPct);
+  return Math.floor(baseHp * modifiers.playerHpPct);
 }
 
 /**
- * 스틱맨 쿨다운 계산 (ms)
+ * 플레이어 스킬 쿨다운 계산 (ms)
  */
-export function computeStickmanCooldown(
+export function computePlayerCooldown(
   baseCooldown: number,
   modifiers: ComputedModifiers
 ): number {
-  return Math.max(5000, Math.floor(baseCooldown * modifiers.stickmanCooldownPct));
+  return Math.max(1000, Math.floor(baseCooldown * modifiers.playerCooldownPct));
 }
 
 /**
@@ -277,24 +263,19 @@ export function getModifierSummary(modifiers: ComputedModifiers): string[] {
     summary.push(`적 이동속도 ${+pct > 0 ? "+" : ""}${pct}%`);
   }
 
-  if (modifiers.maintenanceCostPct !== 1) {
-    const pct = ((modifiers.maintenanceCostPct - 1) * 100).toFixed(0);
-    summary.push(`유지비 ${+pct > 0 ? "+" : ""}${pct}%`);
+  if (modifiers.playerDamagePct !== 1) {
+    const pct = ((modifiers.playerDamagePct - 1) * 100).toFixed(0);
+    summary.push(`영웅 공격력 ${+pct > 0 ? "+" : ""}${pct}%`);
   }
 
-  if (modifiers.stickmanDamagePct !== 1) {
-    const pct = ((modifiers.stickmanDamagePct - 1) * 100).toFixed(0);
-    summary.push(`스틱맨 공격력 ${+pct > 0 ? "+" : ""}${pct}%`);
+  if (modifiers.playerHpPct !== 1) {
+    const pct = ((modifiers.playerHpPct - 1) * 100).toFixed(0);
+    summary.push(`영웅 체력 ${+pct > 0 ? "+" : ""}${pct}%`);
   }
 
-  if (modifiers.stickmanHpPct !== 1) {
-    const pct = ((modifiers.stickmanHpPct - 1) * 100).toFixed(0);
-    summary.push(`스틱맨 체력 ${+pct > 0 ? "+" : ""}${pct}%`);
-  }
-
-  if (modifiers.stickmanCooldownPct !== 1) {
-    const pct = ((modifiers.stickmanCooldownPct - 1) * 100).toFixed(0);
-    summary.push(`스틱맨 쿨다운 ${+pct > 0 ? "+" : ""}${pct}%`);
+  if (modifiers.playerCooldownPct !== 1) {
+    const pct = ((modifiers.playerCooldownPct - 1) * 100).toFixed(0);
+    summary.push(`스킬 쿨다운 ${+pct > 0 ? "+" : ""}${pct}%`);
   }
 
   if (modifiers.coreMaxHpFlat !== 0) {

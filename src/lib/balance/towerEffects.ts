@@ -155,3 +155,114 @@ export const TOWER_EFFECT_DESCRIPTIONS = {
       `${Math.round(getAggressiveCritChance(level) * 100)}% 크리 (${AGGRESSIVE_EFFECT.critMultiplier}배) | ${Math.round(AGGRESSIVE_EFFECT.missChance * 100)}% 미스`,
   },
 } as const;
+
+// ============================================
+// 타입 정의
+// ============================================
+
+/** 슬로우 디버프 인터페이스 */
+export interface SlowDebuff {
+  id: string;
+  slowPercent: number;
+  expiresAt: number;
+  sourceId: string;
+}
+
+/** 히트 이펙트 타입 */
+export type HitEffectType = "crit" | "splash" | "slow" | "stack" | "miss";
+
+/** 히트 이펙트 인터페이스 */
+export interface HitEffect {
+  id: string;
+  x: number;
+  y: number;
+  type: HitEffectType;
+  createdAt: number;
+  duration: number;
+  value?: number;
+}
+
+// ============================================
+// 슬로우 디버프 유틸리티
+// ============================================
+
+/**
+ * 슬로우 디버프 생성
+ */
+export function createSlowDebuff(
+  slowPercent: number,
+  duration: number,
+  sourceId: string
+): SlowDebuff {
+  return {
+    id: `slow-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+    slowPercent,
+    expiresAt: performance.now() + duration,
+    sourceId,
+  };
+}
+
+/**
+ * 활성 슬로우 디버프 필터링
+ */
+export function getActiveSlowDebuffs(
+  debuffs: SlowDebuff[],
+  currentTime: number
+): SlowDebuff[] {
+  return debuffs.filter((d) => d.expiresAt > currentTime);
+}
+
+/**
+ * 슬로우 디버프 적용된 속도 계산
+ * 여러 슬로우가 있으면 곱연산 (최소 10%)
+ */
+export function applySlowDebuffs(
+  baseSpeed: number,
+  debuffs: SlowDebuff[],
+  currentTime: number
+): number {
+  const activeDebuffs = getActiveSlowDebuffs(debuffs, currentTime);
+  if (activeDebuffs.length === 0) return baseSpeed;
+
+  let multiplier = 1;
+  for (const debuff of activeDebuffs) {
+    multiplier *= 1 - debuff.slowPercent;
+  }
+
+  return Math.max(
+    baseSpeed * STABILITY_EFFECT.minSpeedMultiplier,
+    baseSpeed * multiplier
+  );
+}
+
+// ============================================
+// 히트 이펙트 유틸리티
+// ============================================
+
+/**
+ * 히트 이펙트 생성
+ */
+export function createHitEffect(
+  x: number,
+  y: number,
+  type: HitEffectType,
+  value?: number
+): HitEffect {
+  const durations: Record<HitEffectType, number> = {
+    crit: HIT_EFFECT_CONFIG.critDuration,
+    splash: HIT_EFFECT_CONFIG.splashDuration,
+    slow: HIT_EFFECT_CONFIG.slowDuration,
+    stack: HIT_EFFECT_CONFIG.stackDuration,
+    miss: 400,
+  };
+
+  return {
+    id: `effect-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+    x,
+    y,
+    type,
+    createdAt: performance.now(),
+    duration: durations[type],
+    value,
+  };
+}

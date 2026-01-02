@@ -59,12 +59,7 @@ export function syncCardModifiersToGame(): void {
     );
   }
 
-  if (cardMods.maintenanceCostPct !== 1) {
-    modStore.addModifier(
-      { target: "maintenance_cost", operation: "multiply", value: cardMods.maintenanceCostPct },
-      "strategy_card"
-    );
-  }
+  // Player modifiers handled separately in player hero system
 }
 
 /**
@@ -85,9 +80,8 @@ export function hasActiveCardEffects(): boolean {
     mods.towerRangePct !== 1 ||
     mods.goldRewardPct !== 1 ||
     mods.enemySpeedPct !== 1 ||
-    mods.maintenanceCostPct !== 1 ||
-    mods.stickmanDamagePct !== 1 ||
-    mods.stickmanHpPct !== 1
+    mods.playerDamagePct !== 1 ||
+    mods.playerHpPct !== 1
   );
 }
 
@@ -122,8 +116,7 @@ export function debugLogModifiers(): void {
     towerRangePct: cardMods.towerRangePct,
     goldRewardPct: cardMods.goldRewardPct,
     enemySpeedPct: cardMods.enemySpeedPct,
-    maintenanceCostPct: cardMods.maintenanceCostPct,
-    stickmanDamagePct: cardMods.stickmanDamagePct,
-    stickmanHpPct: cardMods.stickmanHpPct,
+    playerDamagePct: cardMods.playerDamagePct,
+    playerHpPct: cardMods.playerHpPct,
   });
 }

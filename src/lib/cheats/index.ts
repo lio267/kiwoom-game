@@ -23,4 +23,3 @@ export { CheatPanel } from "./components/CheatPanel";
 // 어댑터
 export * as cheatGameAdapter from "./adapters/gameAdapter";
 export * as cheatCardAdapter from "./adapters/cardAdapter";
-export * as cheatStickmanAdapter from "./adapters/stickmanAdapter";

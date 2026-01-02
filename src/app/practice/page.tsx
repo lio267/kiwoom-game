@@ -7,7 +7,7 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useCallback, useMemo } from "react";
+import { useCallback, useState } from "react";
 import {
   useGameStore,
   TOWER_CONFIGS,
@@ -21,19 +21,20 @@ import {
 } from "./store/useGameStore";
 import { Report } from "./Report";
 import { Button } from "@/components/ui/button";
-import {
-  SkillBar,
-  BuffDisplay,
-  DebugPanel,
-  MaintenanceCard,
-  HelpDialog,
-  useHelpDialog,
-} from "./components/gacha";
+import { HelpDialog, useHelpDialog } from "./components/gacha";
 import { CardPanel } from "./components/cards/CardPanel";
-import { StickmanPanel } from "./components/stickman/StickmanPanel";
-import type { GameStoreInterface, MaintenanceResult } from "@/lib/gacha";
 import { useCheatEasterEgg, CheatPanel } from "@/lib/cheats";
-import { TOWER_EFFECT_DESCRIPTIONS } from "@/lib/balance";
+import {
+  TOWER_EFFECT_DESCRIPTIONS,
+  getTowerBuildCostForUI,
+  getUpgradeCostForUI,
+  getUpgradePreview,
+} from "@/lib/balance";
+import { GearShopModal, HeroChangeShopModal, SkillShopModal } from "./components/shops";
+import { HeroSelectModal } from "./components/player/HeroSelectModal";
+import { SkillHUD } from "./components/player/SkillHUD";
+import { DebugOverlay } from "./components/debug/DebugOverlay";
+import { usePlayerHeroStore, type HeroClass } from "@/lib/playerHero";
 
 // SSR 비활성화
 const GameCanvas = dynamic(
@@ -53,8 +54,6 @@ export default function PracticePage() {
   const nextWaveInfo = useGameStore((s) => s.nextWaveInfo);
   const currentWaveInfo = useGameStore((s) => s.currentWaveInfo);
   const prepTimeLeft = useGameStore((s) => s.prepTimeLeft);
-  const maintenanceHistory = useGameStore((s) => s.maintenanceHistory);
-  const waypoints = useGameStore((s) => s.waypoints);
 
   const initGame = useGameStore((s) => s.initGame);
   const startWave = useGameStore((s) => s.startWave);
@@ -63,7 +62,16 @@ export default function PracticePage() {
   const sellTower = useGameStore((s) => s.sellTower);
   const selectSlot = useGameStore((s) => s.selectSlot);
   const selectTower = useGameStore((s) => s.selectTower);
-  const getTotalMaintenance = useGameStore((s) => s.getTotalMaintenance);
+
+  // 상점 시스템
+  const openShop = useGameStore((s) => s.openShop);
+  const openShopModal = useGameStore((s) => s.openShopModal);
+  const closeShopModal = useGameStore((s) => s.closeShopModal);
+
+  // 플레이어 영웅 시스템
+  const heroClass = usePlayerHeroStore((s) => s.heroClass);
+  const selectHero = usePlayerHeroStore((s) => s.selectHero);
+  const [showHeroSelect, setShowHeroSelect] = useState(false);
 
   // 선택된 타워 정보
   const selectedTower = selectedTowerId
@@ -75,12 +83,7 @@ export default function PracticePage() {
   const isCombat = phase === "combat";
   const isGameOver = phase === "gameover";
 
-  // 유지비 계산
-  const totalMaintenance = getTotalMaintenance();
-  const canAffordMaintenance = gold >= totalMaintenance;
-
   // 가챠 시스템 연동
-  const setCoreHp = useGameStore((s) => s.setCoreHp);
   const setGold = useGameStore((s) => s.setGold);
 
   const handleSpendGold = useCallback((amount: number): boolean => {
@@ -95,28 +98,23 @@ export default function PracticePage() {
     setGold(currentGold + amount);
   }, [setGold]);
 
-  // 스킬바용 게임 상태 인터페이스
-  const gameStateInterface: GameStoreInterface = useMemo(() => ({
-    gold,
-    coreHp,
-    maxCoreHp,
-    phase,
-    setGold,
-    setCoreHp,
-    addGold: handleAddGold,
-  }), [gold, coreHp, maxCoreHp, phase, setGold, setCoreHp, handleAddGold]);
+  // 게임 시작 핸들러 (영웅 선택 모달 표시)
+  const handleStartGame = useCallback(() => {
+    setShowHeroSelect(true);
+  }, []);
 
-  // 현재 표시할 웨이브 정보
-  const displayWaveInfo = isPrep ? nextWaveInfo : currentWaveInfo;
+  // 영웅 선택 완료 핸들러
+  const handleHeroSelect = useCallback((selectedClass: HeroClass) => {
+    selectHero(selectedClass);
+    setShowHeroSelect(false);
+    initGame();
+  }, [selectHero, initGame]);
 
   // 도움말 다이얼로그 훅
   const helpDialog = useHelpDialog();
 
   // 치트 이스터에그 훅 (Tab + 7979)
   useCheatEasterEgg();
-
-  // 유지비 배율 (다음 웨이브 기준)
-  const waveMaintenanceModifier = nextWaveInfo?.maintenanceModifier ?? 1.0;
 
   // 배치된 타워 수
   const towerCount = towerSlots.filter((s) => s.tower !== null).length;
@@ -153,11 +151,6 @@ export default function PracticePage() {
             <div className="flex items-center gap-6 text-sm">
               <div className="flex items-center gap-2">
                 <span className="text-yellow-500 font-bold">💰 {gold}</span>
-                {isPrep && totalMaintenance > 0 && (
-                  <span className={`text-xs ${canAffordMaintenance ? 'text-muted-foreground' : 'text-red-500 font-semibold'}`}>
-                    (-{totalMaintenance})
-                  </span>
-                )}
               </div>
               <div className="flex items-center gap-2">
                 <span className="text-muted-foreground">Wave</span>
@@ -186,39 +179,18 @@ export default function PracticePage() {
         ) : (
           <div className="flex flex-col lg:flex-row gap-6">
             {/* 게임 캔버스 */}
-            <div className="flex-1">
-              {/* 스킬바 & 버프 표시 (전투 중) */}
-              {isCombat && (
-                <div className="mb-3 space-y-2">
-                  <SkillBar gameState={gameStateInterface} disabled={!isCombat} />
-                  <BuffDisplay />
-                </div>
-              )}
-
+            <div className="flex-1 flex flex-col">
               <GameCanvas />
 
-              {/* 캔버스 하단 안내 */}
-              {isPrep && (
-                <div className="mt-3 space-y-2">
-                  {/* 경고 메시지 */}
-                  {nextWaveInfo && (
-                    <div className={`text-center p-2 rounded-lg text-sm ${
-                      nextWaveInfo.maintenanceModifier >= 2
-                        ? 'bg-red-500/20 text-red-400 font-medium'
-                        : nextWaveInfo.maintenanceModifier > 1
-                        ? 'bg-amber-500/20 text-amber-400'
-                        : 'bg-secondary/50 text-muted-foreground'
-                    }`}>
-                      {nextWaveInfo.warningText}
-                    </div>
-                  )}
+              {/* 플레이어 영웅 스킬 HUD (전투 중) - 캔버스 바로 아래 */}
+              {(isPrep || isCombat) && heroClass && <SkillHUD />}
 
-                  {/* 유지비 경고 */}
-                  {!canAffordMaintenance && totalMaintenance > 0 && (
-                    <div className="text-center p-2 rounded-lg bg-red-500/30 text-red-300 text-sm font-medium">
-                      ⚠️ 유지비 부족! 웨이브 시작 시 모든 타워가 약화됩니다
-                    </div>
-                  )}
+              {/* 캔버스 하단 안내 */}
+              {isPrep && nextWaveInfo && (
+                <div className="mt-2">
+                  <div className="text-center p-2 rounded-lg text-sm bg-secondary/50 text-muted-foreground">
+                    {nextWaveInfo.warningText}
+                  </div>
                 </div>
               )}
             </div>
@@ -230,7 +202,7 @@ export default function PracticePage() {
                 <h3 className="font-semibold text-foreground">게임 제어</h3>
 
                 {isIdle && (
-                  <Button onClick={initGame} className="w-full" size="lg">
+                  <Button onClick={handleStartGame} className="w-full" size="lg">
                     게임 시작
                   </Button>
                 )}
@@ -247,29 +219,9 @@ export default function PracticePage() {
                       </span>
                     </div>
 
-                    <Button
-                      onClick={startWave}
-                      className={`w-full ${!canAffordMaintenance ? 'bg-red-500 hover:bg-red-600' : ''}`}
-                      size="lg"
-                    >
+                    <Button onClick={startWave} className="w-full" size="lg">
                       Wave {wave + 1} 시작
                     </Button>
-
-                    {/* 유지비 정보 */}
-                    {totalMaintenance > 0 && (
-                      <div className={`text-xs text-center p-2 rounded-lg ${
-                        canAffordMaintenance
-                          ? 'bg-secondary/50 text-muted-foreground'
-                          : 'bg-red-500/20 text-red-400'
-                      }`}>
-                        유지비: {totalMaintenance} 골드
-                        {nextWaveInfo && nextWaveInfo.maintenanceModifier > 1 && (
-                          <span className="text-amber-400 ml-1">
-                            (x{nextWaveInfo.maintenanceModifier})
-                          </span>
-                        )}
-                      </div>
-                    )}
                   </div>
                 )}
 
@@ -280,6 +232,18 @@ export default function PracticePage() {
                       전투 중...
                     </span>
                   </div>
+                )}
+
+                {/* 장비 상점 버튼 */}
+                {(isPrep || isCombat) && (
+                  <Button
+                    onClick={() => openShopModal("GEAR")}
+                    size="sm"
+                    variant="outline"
+                    className="w-full text-xs"
+                  >
+                    ⚔ 장비 상점
+                  </Button>
                 )}
               </div>
 
@@ -323,13 +287,10 @@ export default function PracticePage() {
                     </div>
                   </div>
 
-                  {/* 보상/비용 정보 */}
-                  <div className="grid grid-cols-2 gap-2 text-xs">
-                    <div className={`p-2 rounded-lg ${nextWaveInfo.goldModifier >= 1 ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'}`}>
+                  {/* 보상 정보 */}
+                  <div className="text-xs">
+                    <div className={`p-2 rounded-lg text-center ${nextWaveInfo.goldModifier >= 1 ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'}`}>
                       골드 보상: x{nextWaveInfo.goldModifier}
-                    </div>
-                    <div className={`p-2 rounded-lg ${nextWaveInfo.maintenanceModifier <= 1 ? 'bg-green-500/20 text-green-400' : 'bg-amber-500/20 text-amber-400'}`}>
-                      유지비: x{nextWaveInfo.maintenanceModifier}
                     </div>
                   </div>
 
@@ -357,16 +318,26 @@ export default function PracticePage() {
                     </button>
                   </div>
 
+                  {/* 추가 타워 비용 증가 안내 */}
+                  {towerCount > 0 && (
+                    <div className="text-xs text-amber-400 bg-amber-500/10 p-2 rounded-lg text-center">
+                      ⚠️ {towerCount + 1}번째 타워 - 비용 {Math.round((Math.pow(1.15, towerCount) - 1) * 100)}% 증가
+                    </div>
+                  )}
+
                   <div className="space-y-2">
                     {(Object.keys(TOWER_CONFIGS) as TowerType[]).map((type) => {
                       const config = TOWER_CONFIGS[type];
-                      const canAfford = gold >= config.cost;
+                      // 동적 비용 계산 (n번째 타워)
+                      const dynamicCost = getTowerBuildCostForUI(type, towerCount);
+                      const canAfford = gold >= dynamicCost;
 
                       return (
                         <TowerBuildButton
                           key={type}
                           type={type}
                           config={config}
+                          dynamicCost={dynamicCost}
                           canAfford={canAfford}
                           onClick={() => buildTower(selectedSlotId, type)}
                         />
@@ -466,23 +437,37 @@ export default function PracticePage() {
                       <span className="text-xs text-muted-foreground">Lv.{MAX_TOWER_LEVEL}</span>
                     </div>
 
-                    {/* 업그레이드 버튼 */}
-                    {selectedTower.level < MAX_TOWER_LEVEL && (
-                      <div>
-                        <Button
-                          onClick={() => upgradeTower(selectedTowerId!)}
-                          disabled={gold < TOWER_CONFIGS[selectedTower.type].upgradeCost(selectedTower.level)}
-                          className="w-full"
-                          variant="outline"
-                        >
-                          업그레이드 (💰 {TOWER_CONFIGS[selectedTower.type].upgradeCost(selectedTower.level)})
-                        </Button>
-                        <p className="text-xs text-center text-muted-foreground mt-1">
-                          {selectedTower.level <= 3 ? "공격력 +25%" : selectedTower.level <= 6 ? "공격력 +18%" : "공격력 +12%"}
-                          {selectedTower.level <= 5 ? ", 사거리 +12" : ", 사거리 +8"}
-                        </p>
-                      </div>
-                    )}
+                    {/* 업그레이드 버튼 - 새 밸런스 시스템 */}
+                    {selectedTower.level < MAX_TOWER_LEVEL && (() => {
+                      const upgradeCost = getUpgradeCostForUI(selectedTower.type, selectedTower.level);
+                      const preview = getUpgradePreview(
+                        selectedTower.type,
+                        selectedTower.level,
+                        { damage: selectedTower.damage, fireRate: selectedTower.fireRate, range: selectedTower.range }
+                      );
+                      const canAffordUpgrade = gold >= upgradeCost;
+
+                      return (
+                        <div>
+                          <Button
+                            onClick={() => upgradeTower(selectedTowerId!)}
+                            disabled={!canAffordUpgrade}
+                            className="w-full"
+                            variant="outline"
+                          >
+                            업그레이드 (💰 {upgradeCost})
+                          </Button>
+                          <div className="text-xs text-center mt-1 space-y-0.5">
+                            <p className="text-green-400">
+                              데미지 {preview.damageIncrease} | DPS {preview.dpsIncrease}
+                            </p>
+                            <p className="text-muted-foreground">
+                              다음: 공격력 {preview.newStats.damage} | 사거리 {preview.newStats.range}
+                            </p>
+                          </div>
+                        </div>
+                      );
+                    })()}
                     {selectedTower.level >= MAX_TOWER_LEVEL && (
                       <div className="text-center p-2 rounded-lg bg-yellow-500/20">
                         <span className="text-yellow-500 font-semibold text-sm">✨ 최대 레벨 달성!</span>
@@ -501,38 +486,12 @@ export default function PracticePage() {
                 </div>
               )}
 
-              {/* 스틱맨 패널 (전투 중) */}
-              {(isPrep || isCombat) && (
-                <StickmanPanel
-                  gold={gold}
-                  onSpendGold={handleSpendGold}
-                  waypoints={waypoints}
-                  phase={phase}
-                />
-              )}
-
               {/* 전략 카드 패널 (준비/전투 중 표시) */}
               {(isIdle || isPrep || isCombat) && (
                 <CardPanel
                   gold={gold}
                   onSpendGold={handleSpendGold}
                 />
-              )}
-
-              {/* 유지비 카드 (게임 진행 중) */}
-              {(isPrep || isCombat) && (
-                <MaintenanceCard
-                  wave={wave}
-                  towerCount={towerCount}
-                  waveMaintenanceModifier={waveMaintenanceModifier}
-                  gold={gold}
-                  maintenanceHistory={maintenanceHistory}
-                />
-              )}
-
-              {/* 디버그 패널 (개발 모드) */}
-              {process.env.NODE_ENV === "development" && (isIdle || isPrep || isCombat) && (
-                <DebugPanel gold={gold} />
               )}
 
               {/* 리스크 가이드 */}
@@ -561,10 +520,10 @@ export default function PracticePage() {
                 <div className="rounded-xl border border-dashed border-border bg-secondary/30 p-4 space-y-3">
                   <h3 className="font-semibold text-foreground">게임 방법</h3>
                   <ul className="text-sm text-muted-foreground space-y-1">
+                    <li>• 영웅을 선택하고 방향키(↑↓←→)로 이동</li>
+                    <li>• Q/W/E 키로 스킬 사용</li>
                     <li>• 빈 슬롯(+)을 클릭해 자산 배치</li>
-                    <li>• 각 자산은 유지비가 있음 (매 웨이브 징수)</li>
                     <li>• 자산마다 강점과 약점이 있음</li>
-                    <li>• 시장 상황에 따라 유지비가 변동</li>
                     <li>• 기회비용 적(황금색)은 빨리 잡지 않으면 골드를 훔쳐감!</li>
                   </ul>
 
@@ -586,6 +545,39 @@ export default function PracticePage() {
 
       {/* 치트 패널 (Tab + 7979로 열기) */}
       <CheatPanel />
+
+      {/* 장비 상점 모달 */}
+      <GearShopModal
+        isOpen={openShop === "GEAR"}
+        onClose={closeShopModal}
+        gold={gold}
+        onSpendGold={handleSpendGold}
+        onAddGold={handleAddGold}
+      />
+
+      {/* 영웅 교체 상점 모달 */}
+      <HeroChangeShopModal
+        isOpen={openShop === "HERO_CHANGE"}
+        onClose={closeShopModal}
+      />
+
+      {/* 스킬 강화 상점 모달 */}
+      <SkillShopModal
+        isOpen={openShop === "SKILL"}
+        onClose={closeShopModal}
+        gold={gold}
+        onSpendGold={handleSpendGold}
+      />
+
+      {/* 영웅 선택 모달 */}
+      <HeroSelectModal
+        open={showHeroSelect}
+        onSelect={handleHeroSelect}
+        onClose={() => setShowHeroSelect(false)}
+      />
+
+      {/* 디버그 오버레이 (F1로 토글) */}
+      <DebugOverlay />
     </div>
   );
 }
@@ -597,15 +589,19 @@ export default function PracticePage() {
 function TowerBuildButton({
   type,
   config,
+  dynamicCost,
   canAfford,
   onClick,
 }: {
   type: TowerType;
   config: (typeof TOWER_CONFIGS)[TowerType];
+  dynamicCost: number;
   canAfford: boolean;
   onClick: () => void;
 }) {
   const color = TOWER_COLORS[type];
+  const baseCost = config.cost;
+  const hasIncrease = dynamicCost > baseCost;
 
   return (
     <button
@@ -629,13 +625,20 @@ function TowerBuildButton({
         <div className="flex-1">
           <div className="flex items-center justify-between">
             <p className="font-medium text-foreground">{config.name}</p>
-            <span
-              className={`text-sm font-bold ${
-                canAfford ? "text-yellow-500" : "text-muted-foreground"
-              }`}
-            >
-              💰 {config.cost}
-            </span>
+            <div className="text-right">
+              <span
+                className={`text-sm font-bold ${
+                  canAfford ? "text-yellow-500" : "text-muted-foreground"
+                }`}
+              >
+                💰 {dynamicCost}
+              </span>
+              {hasIncrease && (
+                <span className="text-xs text-amber-400 ml-1">
+                  (+{Math.round((dynamicCost - baseCost) / baseCost * 100)}%)
+                </span>
+              )}
+            </div>
           </div>
           <p className="text-xs text-muted-foreground">{config.description}</p>
           <div className="flex items-center gap-2 mt-1">

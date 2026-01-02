@@ -10,15 +10,16 @@ import {
   applyRangeModifier,
   applyEnemySpeedModifier,
   applyGoldRewardModifier,
+  updateGachaSystems,
+  // 하위 호환성 스텁 (제거된 시스템)
   applyMaintenanceCostModifier,
   calculateHeroMaintenance,
-  updateGachaSystems,
+  updateHeroCombat,
+  cleanupHeroesOnGameOver,
   useHeroStore,
   MAINTENANCE_CONFIG,
   type MaintenanceResult,
   type DeployedHero,
-  updateHeroCombat,
-  cleanupHeroesOnGameOver,
   type HeroProjectile,
 } from "@/lib/gacha";
 import {
@@ -35,6 +36,24 @@ import {
   getAggressiveCritDamage,
   getAggressiveSplashDamage,
   rollAggressiveAttack,
+  // 새 밸런스 시스템
+  STARTING_GOLD,
+  TOWER_BUILD_COSTS,
+  ADDITIONAL_TOWER_COST_MULTIPLIER,
+  UPGRADE_BASE_COSTS,
+  MAX_TOWER_LEVEL,
+  calculateUpgradeCost,
+  calculateTowerStats,
+  TOWER_BASE_STATS,
+  ENEMY_BASE_STATS,
+  BASE_KILL_REWARDS,
+  calculateEnemyHPScale,
+  calculateSpawnScale,
+  calculateSpeedScale,
+  calculateWaveClearBonus,
+  calculateInterest,
+  SPIKE_WAVES,
+  getDifficultySettings,
 } from "@/lib/balance";
 
 // ============================================
@@ -65,6 +84,19 @@ export type MarketPhase =
   | "BUBBLE";     // 과열: 보스 등장
 
 export type InvestorType = "안정추구형" | "균형투자형" | "공격투자형" | "현금보유형" | "무계획형";
+
+/** 상점 타입 */
+export type ShopType = "SKILL" | "GEAR" | "HERO_CHANGE";
+
+/** 상점 정보 */
+export interface Shop {
+  id: string;
+  type: ShopType;
+  x: number;
+  y: number;
+  radius: number;  // 상호작용 범위
+  name: string;
+}
 
 // ============================================
 // 인터페이스
@@ -210,96 +242,101 @@ export interface GameStats {
 // 상수 정의
 // ============================================
 
-/** 최대 타워 레벨 */
-export const MAX_TOWER_LEVEL = 10;
+/** 최대 타워 레벨 - 이제 balance/constants.ts에서 가져옴 */
+export { MAX_TOWER_LEVEL } from "@/lib/balance";
 
-/** 업그레이드 비용 계산 (지수적 증가) */
-const createUpgradeCostFn = (base: number, multiplier: number) => (level: number): number => {
-  // 레벨 1->2: base, 레벨 9->10: 훨씬 비쌈
-  // 공식: base * (1.35 ^ (level - 1)) * multiplier
-  return Math.floor(base * Math.pow(1.35, level - 1) * multiplier);
-};
+/**
+ * 타워 건설 비용 계산 (n번째 타워)
+ * 파오캐식: 추가 타워일수록 비용 증가
+ */
+function getTowerBuildCost(towerType: TowerType, existingTowerCount: number): number {
+  const baseCost = TOWER_BUILD_COSTS[towerType];
+  const difficulty = getDifficultySettings();
+  // n번째 타워 건설 시 비용 증가 (1.15^(n-1))
+  const additionalMultiplier = Math.pow(ADDITIONAL_TOWER_COST_MULTIPLIER, existingTowerCount);
+  return Math.floor(baseCost * additionalMultiplier * difficulty.towerCostMultiplier);
+}
 
-/** 타워 설정 - 명확한 trade-off */
+/** 타워 설정 - 새 밸런스 시스템 적용 */
 export const TOWER_CONFIGS: Record<TowerType, TowerConfig> = {
   STABILITY: {
-    name: "안정형 자산",
-    cost: 60,
-    maintenance: 8,   // 15 → 8 (유지비 인하)
-    range: 130,
-    damage: 12,
-    fireRate: 600,
-    description: "변동성/악재에 강함, 기회비용에 약함",
-    weakness: "기회비용 적에게 약함 (느린 공격)",
-    strongAgainst: ["VOLATILITY", "BAD_NEWS"],
-    weakAgainst: ["OPPORTUNITY"],
-    upgradeCost: createUpgradeCostFn(30, 1.0),  // 30, 40, 55, 74, 100...
+    name: TOWER_BASE_STATS.STABILITY.name,
+    cost: TOWER_BUILD_COSTS.STABILITY,  // 95 (시작골드 100으로 1개만 가능)
+    maintenance: TOWER_BASE_STATS.STABILITY.maintenance,
+    range: TOWER_BASE_STATS.STABILITY.range,
+    damage: TOWER_BASE_STATS.STABILITY.damage,
+    fireRate: TOWER_BASE_STATS.STABILITY.fireRate,
+    description: TOWER_BASE_STATS.STABILITY.description,
+    weakness: TOWER_BASE_STATS.STABILITY.weakness,
+    strongAgainst: TOWER_BASE_STATS.STABILITY.strongAgainst,
+    weakAgainst: TOWER_BASE_STATS.STABILITY.weakAgainst,
+    upgradeCost: (level: number) => calculateUpgradeCost("STABILITY", level),
   },
   GROWTH: {
-    name: "성장형 자산",
-    cost: 80,
-    maintenance: 5,   // 8 → 5 (유지비 인하)
-    range: 110,
-    damage: 18,
-    fireRate: 700,
-    description: "균형잡힌 성능, 레벨업 효과 좋음",
-    weakness: "과열 국면에서 효율 저하",
-    strongAgainst: ["BAD_NEWS"],
-    weakAgainst: ["OVERHEAT"],
-    upgradeCost: createUpgradeCostFn(35, 1.1),  // 38, 52, 70, 95, 128...
+    name: TOWER_BASE_STATS.GROWTH.name,
+    cost: TOWER_BUILD_COSTS.GROWTH,  // 120
+    maintenance: TOWER_BASE_STATS.GROWTH.maintenance,
+    range: TOWER_BASE_STATS.GROWTH.range,
+    damage: TOWER_BASE_STATS.GROWTH.damage,
+    fireRate: TOWER_BASE_STATS.GROWTH.fireRate,
+    description: TOWER_BASE_STATS.GROWTH.description,
+    weakness: TOWER_BASE_STATS.GROWTH.weakness,
+    strongAgainst: TOWER_BASE_STATS.GROWTH.strongAgainst,
+    weakAgainst: TOWER_BASE_STATS.GROWTH.weakAgainst,
+    upgradeCost: (level: number) => calculateUpgradeCost("GROWTH", level),
   },
   AGGRESSIVE: {
-    name: "기회추구 자산",
-    cost: 100,
-    maintenance: 3,   // 5 → 3 (유지비 인하)
-    range: 90,
-    damage: 35,
-    fireRate: 1000,
-    description: "빠른 처치, 기회비용 적에 특효",
-    weakness: "변동성에 취약 (느린 공격속도)",
-    strongAgainst: ["OPPORTUNITY", "OVERHEAT"],
-    weakAgainst: ["VOLATILITY"],
-    upgradeCost: createUpgradeCostFn(45, 1.2),  // 54, 73, 98, 133, 179...
+    name: TOWER_BASE_STATS.AGGRESSIVE.name,
+    cost: TOWER_BUILD_COSTS.AGGRESSIVE,  // 150
+    maintenance: TOWER_BASE_STATS.AGGRESSIVE.maintenance,
+    range: TOWER_BASE_STATS.AGGRESSIVE.range,
+    damage: TOWER_BASE_STATS.AGGRESSIVE.damage,
+    fireRate: TOWER_BASE_STATS.AGGRESSIVE.fireRate,
+    description: TOWER_BASE_STATS.AGGRESSIVE.description,
+    weakness: TOWER_BASE_STATS.AGGRESSIVE.weakness,
+    strongAgainst: TOWER_BASE_STATS.AGGRESSIVE.strongAgainst,
+    weakAgainst: TOWER_BASE_STATS.AGGRESSIVE.weakAgainst,
+    upgradeCost: (level: number) => calculateUpgradeCost("AGGRESSIVE", level),
   },
 };
 
-/** 적 설정 - RPG 밸런스: 초반 쉬움, 중반 도전, 후반 극한 */
+/** 적 설정 - 새 밸런스 시스템 적용 */
 export const ENEMY_CONFIGS: Record<EnemyType, EnemyConfig> = {
   VOLATILITY: {
-    name: "변동성",
-    hp: 20,           // 25 → 20 (초반 더 쉽게)
-    speed: 1.8,       // 2.0 → 1.8 (약간 느리게)
-    radius: 10,
-    goldReward: 10,   // 6 → 10 (보상 증가!)
-    goldSteal: 0,
-    description: "빠르고 많이 온다",
+    name: ENEMY_BASE_STATS.VOLATILITY.name,
+    hp: ENEMY_BASE_STATS.VOLATILITY.hp,
+    speed: ENEMY_BASE_STATS.VOLATILITY.speed,
+    radius: ENEMY_BASE_STATS.VOLATILITY.radius,
+    goldReward: BASE_KILL_REWARDS.VOLATILITY,
+    goldSteal: ENEMY_BASE_STATS.VOLATILITY.goldSteal,
+    description: ENEMY_BASE_STATS.VOLATILITY.description,
   },
   BAD_NEWS: {
-    name: "악재",
-    hp: 80,           // 100 → 80 (초반 완화)
-    speed: 0.55,      // 0.5 → 0.55
-    radius: 18,
-    goldReward: 25,   // 15 → 25 (보상 증가!)
-    goldSteal: 0,
-    description: "느리지만 단단하다",
+    name: ENEMY_BASE_STATS.BAD_NEWS.name,
+    hp: ENEMY_BASE_STATS.BAD_NEWS.hp,
+    speed: ENEMY_BASE_STATS.BAD_NEWS.speed,
+    radius: ENEMY_BASE_STATS.BAD_NEWS.radius,
+    goldReward: BASE_KILL_REWARDS.BAD_NEWS,
+    goldSteal: ENEMY_BASE_STATS.BAD_NEWS.goldSteal,
+    description: ENEMY_BASE_STATS.BAD_NEWS.description,
   },
   OPPORTUNITY: {
-    name: "기회비용",
-    hp: 50,           // 70 → 50 (잡기 쉽게)
-    speed: 1.5,       // 1.4 → 1.5 (더 빠르게 - 긴장감)
-    radius: 14,
-    goldReward: 20,   // 12 → 20 (보상 증가!)
-    goldSteal: 40,    // 50 → 40 (덜 훔침)
-    description: "놓치면 손해가 크다",
+    name: ENEMY_BASE_STATS.OPPORTUNITY.name,
+    hp: ENEMY_BASE_STATS.OPPORTUNITY.hp,
+    speed: ENEMY_BASE_STATS.OPPORTUNITY.speed,
+    radius: ENEMY_BASE_STATS.OPPORTUNITY.radius,
+    goldReward: BASE_KILL_REWARDS.OPPORTUNITY,
+    goldSteal: ENEMY_BASE_STATS.OPPORTUNITY.goldSteal,
+    description: ENEMY_BASE_STATS.OPPORTUNITY.description,
   },
   OVERHEAT: {
-    name: "과열",
-    hp: 250,          // 350 → 250 (보스 완화)
-    speed: 0.45,      // 0.4 → 0.45
-    radius: 24,
-    goldReward: 60,   // 40 → 60 (보스 보상 증가!)
-    goldSteal: 0,
-    description: "강력한 보스급 리스크",
+    name: ENEMY_BASE_STATS.OVERHEAT.name,
+    hp: ENEMY_BASE_STATS.OVERHEAT.hp,
+    speed: ENEMY_BASE_STATS.OVERHEAT.speed,
+    radius: ENEMY_BASE_STATS.OVERHEAT.radius,
+    goldReward: BASE_KILL_REWARDS.OVERHEAT,
+    goldSteal: ENEMY_BASE_STATS.OVERHEAT.goldSteal,
+    description: ENEMY_BASE_STATS.OVERHEAT.description,
   },
 };
 
@@ -564,6 +601,40 @@ const createTowerSlots = (width: number, height: number): TowerSlot[] => {
   ];
 };
 
+/**
+ * 상점 생성 - ㄷ자 경로의 양쪽에 위치
+ * - 영웅 교체 상점: 시작 위치 근처
+ * - 장비 상점: ㄷ자 오른쪽 (wp[4] 근처)
+ */
+const createShops = (width: number, height: number): Shop[] => {
+  return [
+    {
+      id: "shop-hero",
+      type: "HERO_CHANGE",
+      x: width * 0.08,
+      y: height * 0.55,
+      radius: 60,
+      name: "영웅 교체",
+    },
+    {
+      id: "shop-gear",
+      type: "GEAR",
+      x: width * 0.52,
+      y: height * 0.18,
+      radius: 60,
+      name: "장비 상점",
+    },
+    {
+      id: "shop-skill",
+      type: "SKILL",
+      x: width * 0.92,
+      y: height * 0.55,
+      radius: 60,
+      name: "스킬 강화",
+    },
+  ];
+};
+
 // ============================================
 // 초기 통계
 // ============================================
@@ -618,6 +689,12 @@ interface GameState {
   // 유지비 기록 (11웨이브 이후)
   maintenanceHistory: MaintenanceResult[];
 
+  // 상점 시스템
+  shops: Shop[];
+  nearbyShop: Shop | null;    // 영웅이 근처에 있는 상점
+  openShop: ShopType | null;  // 현재 열린 상점 모달
+  isPaused: boolean;          // 게임 일시정지 상태
+
   canvasWidth: number;
   canvasHeight: number;
   coreX: number;
@@ -651,6 +728,12 @@ interface GameState {
   payMaintenance: () => void;
   addHitEffect: (effect: Omit<HitEffect, "id" | "createdAt">) => void;
 
+  // 상점 시스템
+  setNearbyShop: (shop: Shop | null) => void;
+  openShopModal: (type: ShopType) => void;
+  closeShopModal: () => void;
+  togglePause: () => void;
+
   // 캔버스
   setCanvasSize: (width: number, height: number) => void;
 
@@ -664,16 +747,12 @@ interface GameState {
 }
 
 export const useGameStore = create<GameState>((set, get) => {
-  // 개발 모드에서 전역 접근 허용 (테스트용)
-  if (typeof window !== 'undefined') {
-    (window as any).__GAME_STORE__ = { set, get };
-  }
   return {
   phase: "idle",
   wave: 0,
-  coreHp: 20,      // 15 → 20 (RPG: 조금 더 여유)
+  coreHp: 20,
   maxCoreHp: 20,
-  gold: 150,       // 100 → 150 (RPG: 초반 전략 선택 가능)
+  gold: STARTING_GOLD,  // 100 (타워 1개만 가능 - 파오캐식 타이트 경제)
 
   selectedSlotId: null,
   selectedTowerId: null,
@@ -693,6 +772,12 @@ export const useGameStore = create<GameState>((set, get) => {
   prepStartTime: 0,
 
   maintenanceHistory: [],
+
+  // 상점 시스템
+  shops: [],
+  nearbyShop: null,
+  openShop: null,
+  isPaused: false,
 
   canvasWidth: 800,
   canvasHeight: 600,
@@ -717,7 +802,7 @@ export const useGameStore = create<GameState>((set, get) => {
       wave: 0,
       coreHp: 20,
       maxCoreHp: 20,
-      gold: 150,
+      gold: STARTING_GOLD,  // 100 (파오캐식 타이트 경제)
       selectedSlotId: null,
       selectedTowerId: null,
       enemies: [],
@@ -732,9 +817,14 @@ export const useGameStore = create<GameState>((set, get) => {
       prepTimeLeft: 18,        // 25 → 18 (빠른 페이스)
       prepStartTime: performance.now(),
       maintenanceHistory: [],
+      // 상점 시스템 초기화
+      shops: createShops(canvasWidth, canvasHeight),
+      nearbyShop: null,
+      openShop: null,
+      isPaused: false,
       coreX: lastWp.x,
       coreY: lastWp.y,
-      stats: { ...createInitialStats(), startTime: Date.now(), avgGoldHeld: [150] },
+      stats: { ...createInitialStats(), startTime: Date.now(), avgGoldHeld: [STARTING_GOLD] },
       investorType: null,
     });
   },
@@ -756,12 +846,17 @@ export const useGameStore = create<GameState>((set, get) => {
     // 현재 골드 기록
     const currentGold = get().gold;
 
+    // 새 밸런스: 스폰 수 계산
+    const difficulty = getDifficultySettings();
+    const spawnScale = calculateSpawnScale(newWave);
+    const enemyCount = Math.round(waveInfo.enemyCount * spawnScale * difficulty.enemySpawnMultiplier);
+
     set({
       phase: "combat",
       wave: newWave,
       currentWaveInfo: waveInfo,
       nextWaveInfo: nextWaveInfo,
-      enemiesToSpawn: waveInfo.enemyCount,
+      enemiesToSpawn: enemyCount,
       nextSpawnTime: performance.now() + 800,
       selectedSlotId: null,
       selectedTowerId: null,
@@ -916,7 +1011,7 @@ export const useGameStore = create<GameState>((set, get) => {
       phase: "idle",
       wave: 0,
       coreHp: 20,
-      gold: 150,
+      gold: STARTING_GOLD,  // 100 (파오캐식)
       selectedSlotId: null,
       selectedTowerId: null,
       enemies: [],
@@ -929,6 +1024,11 @@ export const useGameStore = create<GameState>((set, get) => {
       nextWaveInfo: null,
       prepTimeLeft: 0,
       maintenanceHistory: [],
+      // 상점 시스템 리셋
+      shops: [],
+      nearbyShop: null,
+      openShop: null,
+      isPaused: false,
       stats: createInitialStats(),
       investorType: null,
     });
@@ -954,31 +1054,36 @@ export const useGameStore = create<GameState>((set, get) => {
     const { gold, towerSlots, stats, phase } = get();
     if (phase !== "prep" && phase !== "combat") return false;  // 전투 중에도 건설 가능
 
-    const config = TOWER_CONFIGS[towerType];
-    if (gold < config.cost) return false;
+    // 현재 보유 타워 수
+    const existingTowerCount = towerSlots.filter(s => s.tower !== null).length;
+
+    // 추가 타워일수록 비용 증가 (파오캐식)
+    const buildCost = getTowerBuildCost(towerType, existingTowerCount);
+    if (gold < buildCost) return false;
 
     const slot = towerSlots.find(s => s.id === slotId);
     if (!slot || slot.tower) return false;
 
+    const baseStats = TOWER_BASE_STATS[towerType];
     const newTower: Tower = {
-      id: `tower-${Date.now()}`,
+      id: `tower-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       type: towerType,
       x: slot.x,
       y: slot.y,
       level: 1,
-      range: config.range,
-      damage: config.damage,
-      fireRate: config.fireRate,
+      range: baseStats.range,
+      damage: baseStats.damage,
+      fireRate: baseStats.fireRate,
       lastFired: 0,
       weakened: false,
-      growthStacks: towerType === "GROWTH" ? 0 : undefined, // GROWTH 타워 스택
+      growthStacks: towerType === "GROWTH" ? 0 : undefined,
     };
 
     const newTowersBuilt = { ...stats.towersBuilt };
     newTowersBuilt[towerType] = (newTowersBuilt[towerType] || 0) + 1;
 
     set({
-      gold: gold - config.cost,
+      gold: gold - buildCost,
       towerSlots: towerSlots.map(s =>
         s.id === slotId ? { ...s, tower: newTower } : s
       ),
@@ -986,7 +1091,7 @@ export const useGameStore = create<GameState>((set, get) => {
       selectedTowerId: newTower.id,
       stats: {
         ...stats,
-        goldSpent: stats.goldSpent + config.cost,
+        goldSpent: stats.goldSpent + buildCost,
         towersBuilt: newTowersBuilt,
       },
     });
@@ -996,39 +1101,36 @@ export const useGameStore = create<GameState>((set, get) => {
 
   upgradeTower: (towerId) => {
     const { gold, towerSlots, stats, phase } = get();
-    if (phase !== "prep" && phase !== "combat") return false;  // 전투 중에도 업그레이드 가능
+    if (phase !== "prep" && phase !== "combat") return false;
 
     const slot = towerSlots.find(s => s.tower?.id === towerId);
     if (!slot || !slot.tower) return false;
 
     const tower = slot.tower;
-    const config = TOWER_CONFIGS[tower.type];
-    const cost = config.upgradeCost(tower.level);
+
+    // 최대 레벨 체크 (MAX_TOWER_LEVEL = 12)
+    if (tower.level >= MAX_TOWER_LEVEL) return false;
+
+    // 업그레이드 비용 계산 (파오캐식 급격한 증가)
+    const difficulty = getDifficultySettings();
+    const baseCost = calculateUpgradeCost(tower.type, tower.level);
+    const cost = Math.floor(baseCost * difficulty.upgradeCostMultiplier);
 
     if (gold < cost) return false;
-    if (tower.level >= MAX_TOWER_LEVEL) return false; // 최대 레벨 10
 
-    // 레벨별 스탯 증가량 (점감 효과)
-    // 초반 레벨: 큰 효과, 후반 레벨: 작은 효과
-    const level = tower.level;
-
-    // 데미지: 레벨 1-3은 25%, 4-6은 18%, 7-10은 12%
-    const damageMultiplier = level <= 3 ? 1.25 : level <= 6 ? 1.18 : 1.12;
-
-    // 범위: 레벨 1-5는 +12, 6-10은 +8
-    const rangeIncrease = level <= 5 ? 12 : 8;
-
-    // 공격속도: 최소값 제한 (타워별로 다름)
-    // STABILITY: 최소 350ms, GROWTH: 최소 400ms, AGGRESSIVE: 최소 500ms
-    const minFireRate = tower.type === "STABILITY" ? 350 : tower.type === "GROWTH" ? 400 : 500;
-    const fireRateReduction = level <= 3 ? 50 : level <= 6 ? 35 : 20;
+    // 새 밸런스 시스템: 레벨에 따른 스탯 계산
+    const newStats = calculateTowerStats(
+      tower.type,
+      TOWER_BASE_STATS[tower.type],
+      tower.level + 1
+    );
 
     const upgradedTower: Tower = {
       ...tower,
       level: tower.level + 1,
-      damage: Math.floor(tower.damage * damageMultiplier),
-      range: tower.range + rangeIncrease,
-      fireRate: Math.max(minFireRate, tower.fireRate - fireRateReduction),
+      damage: newStats.damage,
+      range: newStats.range,
+      fireRate: newStats.fireRate,
     };
 
     set({
@@ -1070,8 +1172,11 @@ export const useGameStore = create<GameState>((set, get) => {
   // ============================================
 
   updatePrepTimer: (deltaTime) => {
-    const { phase, prepTimeLeft } = get();
+    const { phase, prepTimeLeft, isPaused } = get();
     if (phase !== "prep") return;
+
+    // 일시정지 상태에서는 타이머 멈춤
+    if (isPaused) return;
 
     const newTime = prepTimeLeft - deltaTime / 1000;
     if (newTime <= 0) {
@@ -1089,6 +1194,9 @@ export const useGameStore = create<GameState>((set, get) => {
   updateGame: (deltaTime, currentTime) => {
     const state = get();
     if (state.phase !== "combat") return;
+
+    // 일시정지 상태에서는 게임 로직 업데이트 안 함
+    if (state.isPaused) return;
 
     // 가챠 시스템 업데이트 (쿨다운, 임시 버프 등)
     updateGachaSystems(deltaTime);
@@ -1311,12 +1419,17 @@ export const useGameStore = create<GameState>((set, get) => {
       finalState.enemies.length === 0 &&
       finalState.phase === "combat"
     ) {
-      // 웨이브 클리어 보너스 - RPG 스타일: 웨이브 진행에 따라 증가
-      const baseBonus = 25;  // 15 → 25 (기본 보상 증가)
-      const waveScaleBonus = finalState.wave * 5;  // 웨이브당 +5 골드
-      const waveBonus = Math.floor((baseBonus + waveScaleBonus) * (currentWaveInfo?.goldModifier || 1));
+      // 파오캐식 보상 시스템:
+      // 1. 웨이브 클리어 보너스
+      const waveBonus = calculateWaveClearBonus(finalState.wave, currentWaveInfo?.goldModifier || 1);
 
-      // HP 회복 - 5웨이브마다 1 HP 회복 (보스전 후 보너스)
+      // 2. 이자 보너스 (보유 골드의 3%, 최대 30)
+      const interest = calculateInterest(finalState.gold);
+
+      // 총 보상
+      const totalReward = waveBonus + interest;
+
+      // HP 회복 - 5웨이브마다 1 HP, 보스전(BUBBLE) 후 2 HP
       const isBossWave = currentWaveInfo?.marketPhase === "BUBBLE";
       const hpRecovery = isBossWave ? 2 : (finalState.wave % 5 === 0 ? 1 : 0);
       const newHp = Math.min(finalState.maxCoreHp, finalState.coreHp + hpRecovery);
@@ -1337,14 +1450,14 @@ export const useGameStore = create<GameState>((set, get) => {
 
       set({
         phase: "prep",
-        gold: finalState.gold + waveBonus,
+        gold: finalState.gold + totalReward,
         coreHp: newHp,
-        prepTimeLeft: 15, // 20 → 15초 (빠른 페이스)
+        prepTimeLeft: 15, // 15초 준비 시간
         prepStartTime: performance.now(),
         towerSlots: updatedTowerSlots,
         stats: {
           ...finalState.stats,
-          goldEarned: finalState.stats.goldEarned + waveBonus,
+          goldEarned: finalState.stats.goldEarned + totalReward,
         },
       });
     }
@@ -1358,33 +1471,34 @@ export const useGameStore = create<GameState>((set, get) => {
     const types = currentWaveInfo.enemyTypes;
     const type = types[Math.floor(Math.random() * types.length)];
 
-    const config = ENEMY_CONFIGS[type];
+    const baseStats = ENEMY_BASE_STATS[type];
     const startWp = waypoints[0];
+    const difficulty = getDifficultySettings();
 
-    // 난이도 스케일링 - RPG 밸런스: 점진적 상승
-    // HP: 웨이브 1-5는 완만, 이후 점진적 증가
-    // 웨이브 1: 1.0x, 웨이브 5: 1.15x, 웨이브 10: 1.6x, 웨이브 15: 2.2x
-    const baseScale = wave <= 5 ? (wave - 1) * 0.04 : 0.16 + (wave - 5) * 0.09;
-    const expScale = Math.pow(Math.max(0, wave - 5) / 15, 1.3) * 0.3;
-    const hpMultiplier = 1 + baseScale + expScale;
-    // 속도: 웨이브가 높을수록 조금씩 빨라짐 (최대 1.4배)
-    const speedMultiplier = Math.min(1.4, 1 + (wave - 1) * 0.025);
+    // 새 밸런스: 웨이브 기반 스케일링 (파오캐식)
+    const hpScale = calculateEnemyHPScale(wave) * difficulty.enemyHPMultiplier;
+    const speedScale = calculateSpeedScale(wave);
+    const goldRewardScale = difficulty.goldRewardMultiplier;
+
+    // 스파이크 웨이브 표시
+    const isSpikeWave = SPIKE_WAVES.includes(wave);
+
     // 골드 도둑: 후반 웨이브에서 더 많이 훔침
-    const stealMultiplier = 1 + Math.floor(wave / 5) * 0.3;
+    const stealMultiplier = 1 + Math.floor(wave / 5) * 0.25;
 
     const newEnemy: Enemy = {
       id: `enemy-${wave}-${Date.now()}-${Math.random()}`,
       type,
       x: startWp.x,
       y: startWp.y + (Math.random() - 0.5) * 20,
-      hp: Math.floor(config.hp * hpMultiplier),
-      maxHp: Math.floor(config.hp * hpMultiplier),
-      speed: config.speed * speedMultiplier,
-      radius: config.radius,
+      hp: Math.floor(baseStats.hp * hpScale),
+      maxHp: Math.floor(baseStats.hp * hpScale),
+      speed: baseStats.speed * speedScale,
+      radius: baseStats.radius,
       currentWaypointIndex: 1,
-      goldReward: Math.floor(config.goldReward * (currentWaveInfo.goldModifier || 1)),
-      goldSteal: Math.floor(config.goldSteal * stealMultiplier),
-      slowDebuffs: [], // STABILITY 슬로우 디버프
+      goldReward: Math.floor(BASE_KILL_REWARDS[type] * (currentWaveInfo.goldModifier || 1) * goldRewardScale),
+      goldSteal: Math.floor(baseStats.goldSteal * stealMultiplier),
+      slowDebuffs: [],
     };
 
     set(state => ({
@@ -1591,6 +1705,35 @@ export const useGameStore = create<GameState>((set, get) => {
     });
   },
 
+  // ============================================
+  // 상점 시스템
+  // ============================================
+
+  setNearbyShop: (shop) => {
+    set({ nearbyShop: shop });
+  },
+
+  openShopModal: (type) => {
+    set({
+      openShop: type,
+      isPaused: true,  // 상점 열면 자동 일시정지
+    });
+  },
+
+  closeShopModal: () => {
+    set({
+      openShop: null,
+      isPaused: false,  // 상점 닫으면 재개
+    });
+  },
+
+  togglePause: () => {
+    const { isPaused, openShop } = get();
+    // 상점이 열려있으면 일시정지 토글 불가
+    if (openShop) return;
+    set({ isPaused: !isPaused });
+  },
+
   setCanvasSize: (width, height) => {
     set({
       canvasWidth: width,
@@ -1641,4 +1784,9 @@ export const useGameStore = create<GameState>((set, get) => {
     // 그 외 균형
     return "균형투자형";
   },
-}});  // return + create 닫기
+}});
+
+// 디버깅용 전역 변수 노출
+if (typeof window !== "undefined") {
+  (window as unknown as { __GAME_STORE__: typeof useGameStore }).__GAME_STORE__ = useGameStore;
+}
