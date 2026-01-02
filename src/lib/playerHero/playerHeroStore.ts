@@ -980,6 +980,8 @@ export const usePlayerHeroStore = create<PlayerHeroStore>((set, get) => ({
             startTime: currentTime,
             duration,
             direction: state.facingDirection,
+            startX: state.x,
+            startY: state.y,
             damageApplied: false,
           },
           isCasting: true,
@@ -1023,6 +1025,8 @@ export const usePlayerHeroStore = create<PlayerHeroStore>((set, get) => ({
             startTime: currentTime,
             duration,
             direction: state.facingDirection,
+            startX: state.x,
+            startY: state.y,
             damageApplied: false,
           },
           isCasting: true,
@@ -1350,9 +1354,13 @@ export const usePlayerHeroStore = create<PlayerHeroStore>((set, get) => ({
         const angle = activeAction.direction || state.facingDirection;
         const fireballDistance = 80; // 전방 폭발 위치
 
+        // 스킬 시작 시 저장된 위치 사용 (없으면 현재 위치 fallback)
+        const skillOriginX = activeAction.startX ?? state.x;
+        const skillOriginY = (activeAction.startY ?? state.y) - heroSpriteOffset;
+
         // 화염구 발사 위치 (영웅 전방)
-        const targetX = effectX + Math.cos(angle) * fireballDistance;
-        const targetY = effectY + Math.sin(angle) * fireballDistance;
+        const targetX = skillOriginX + Math.cos(angle) * fireballDistance;
+        const targetY = skillOriginY + Math.sin(angle) * fireballDistance;
 
         state.addVisualEffect({
           type: "fireball",
@@ -1428,9 +1436,13 @@ export const usePlayerHeroStore = create<PlayerHeroStore>((set, get) => ({
         const angle = activeAction.direction || state.facingDirection;
         const meteorDistance = 100; // 전방 메테오 위치
 
+        // 스킬 시작 시 저장된 위치 사용 (없으면 현재 위치 fallback)
+        const skillOriginX = activeAction.startX ?? state.x;
+        const skillOriginY = (activeAction.startY ?? state.y) - heroSpriteOffset;
+
         // 메테오 착탄 위치 (영웅 전방)
-        const targetX = effectX + Math.cos(angle) * meteorDistance;
-        const targetY = effectY + Math.sin(angle) * meteorDistance;
+        const targetX = skillOriginX + Math.cos(angle) * meteorDistance;
+        const targetY = skillOriginY + Math.sin(angle) * meteorDistance;
 
         // 메테오 경고 마커 표시
         state.addVisualEffect({
